@@ -1,10 +1,11 @@
 import json
+from hashlib import sha256
 from types import SimpleNamespace
 
 import pytest
 
 from server.registered_dispatch import DispatchError, RegisteredDispatch
-from server.registered_receipts import RegisteredReceipts
+from server.registered_receipts import RegisteredReceipts, canonical
 from server.store import Store
 
 
@@ -143,3 +144,28 @@ def test_observe_activation_verifies_the_staged_reference_and_never_rewrites_it(
     restarted = RegisteredReceipts(Store(tmp_path / "hub.sqlite3"))
     entry, = restarted.page("NQ", "commissioning", None)["entries"]
     assert entry["receipt"] == receipt and entry["activation"] == applied["activation"]
+
+
+def test_customer_response_requires_the_recipient_release_hash_and_distinct_e30():
+    release = {"releaseId": "NQ-E20", "releaseRevision": "R2", "baselineId": "NQ-BASE",
+               "recipientId": "north-quay-owner", "packageSha256": "b" * 64}
+    at = "2026-12-25T15:30:00Z"
+
+    def evidence(response):
+        digest = sha256(canonical(response).encode()).hexdigest()
+        return {"requestId": "req-e21", "sha256": digest, "response": response,
+                "acceptanceStatus": {"purpose": "E30", "transferId": "NQ-E20/R2", "requestId": "req-e21",
+                                     "recipientId": "north-quay-owner", "status": "accepted", "sourceSha256": digest,
+                                     "releaseId": "NQ-E20", "baselineId": "NQ-BASE", "recordedAt": at}}
+
+    response = {"purpose": "E21", "subjectId": "NQ-E20", "actorId": "north-quay-owner", "outcome": "accepted",
+                "packageSha256": release["packageSha256"], "notes": [], "recordedAt": at}
+    verified = evidence(response)
+    RegisteredDispatch.check_customer_response(verified, release)
+    with pytest.raises(DispatchError, match="invalid_customer_response"):
+        RegisteredDispatch.check_customer_response(evidence(response | {"actorId": "wrong-owner"}), release)
+    with pytest.raises(DispatchError, match="invalid_customer_response"):
+        RegisteredDispatch.check_customer_response(evidence(response | {"packageSha256": "c" * 64}), release)
+    with pytest.raises(DispatchError, match="invalid_delivery_status"):
+        RegisteredDispatch.check_customer_response(verified | {
+            "acceptanceStatus": verified["acceptanceStatus"] | {"status": "prepared"}}, release)

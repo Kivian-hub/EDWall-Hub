@@ -48,6 +48,7 @@ def render_hub(project, modules, server=None):
         "SERVER_APP": "" if server is None else "\n".join(
             inline_script(ROOT.joinpath("src/server", name).read_text(encoding="utf-8"))
             for name in ("transfer-map.js", "baselines.js", "navigation.js", "registered-receipts.js",
+                         "registered-deliveries.js",
                          "workspace.js", "ew02.js", "ew04.js")
         ),
     }

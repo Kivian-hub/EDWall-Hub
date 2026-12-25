@@ -61,6 +61,7 @@ async function refreshWorkspace() {
   syncEw02Route();
   syncEw04Route();
   refreshRegisteredReceipts();
+  loadRegisteredDeliveries();
 }
 
 async function sendRegistration() {
@@ -154,6 +155,7 @@ renderServerPanel();
 syncTransferMap();
 syncBaselineCatalog();
 refreshRegisteredReceipts();
+loadRegisteredDeliveries();
 byId("language").addEventListener("change", () => {
   sessionStorage.setItem("hub-language", language);
   renderServerPanel();
@@ -161,6 +163,7 @@ byId("language").addEventListener("change", () => {
   renderBaselineCatalog();
   renderBaselineNavigation();
   renderRegisteredReceipts();
+  renderRegisteredDeliveries();
 });
 byId("theme").addEventListener("click", () => sessionStorage.setItem("hub-theme", theme));
 window.addEventListener("pageshow", (event) => { if (event.persisted) location.reload(); });

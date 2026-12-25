@@ -1,12 +1,13 @@
 """Stage a package at an operator-registered Handover loopback receiver."""
 
 from datetime import datetime
+from hashlib import sha256
 from http import HTTPStatus
 from http.client import HTTPConnection, HTTPException
 import json
 import re
 
-from server.registered_receipts import ReceiptConflict
+from server.registered_receipts import ReceiptConflict, canonical
 
 MAX_DISPATCH = 8 * 1024 * 1024
 MAX_RESPONSE = 16 * 1024
@@ -14,6 +15,7 @@ ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,95}")
 SHA = re.compile(r"[0-9a-f]{64}")
 SESSION = re.compile(r"[A-Za-z0-9_-]{24,256}")
 MAX_GENERATION = 2**53 - 1
+MAX_DELIVERY_RESPONSE = 256 * 1024
 FLOWS = {"E04": ("E25", "standard", "edwall-standard"),
          "E16": ("E26", "validated", "edwall-audit"),
          "E17": ("E27", "model-release", "edwall-3d")}
@@ -41,13 +43,19 @@ def valid_receipt(value, required, extra=()):
             or any(value[key] != wanted for key, wanted in required.items())
             or not matches(ID, value["requestId"]) or not isinstance(value["actorId"], str)
             or not value["actorId"].strip() or len(value["actorId"]) > 80
-            or not isinstance(value["recordedAt"], str)):
+                or not utc(value["recordedAt"])):
+        return False
+    return True
+
+
+def utc(value):
+    if not isinstance(value, str):
         return False
     try:
-        stamp = datetime.strptime(value["recordedAt"], "%Y-%m-%dT%H:%M:%SZ")
+        stamp = datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ")
     except ValueError:
         return False
-    return stamp.strftime("%Y-%m-%dT%H:%M:%SZ") == value["recordedAt"]
+    return stamp.strftime("%Y-%m-%dT%H:%M:%SZ") == value
 
 
 class RegisteredDispatch:
@@ -80,15 +88,15 @@ class RegisteredDispatch:
         self.scope = config["scope"]
         self.policy_digest = config["policySha256"]
 
-    def receive(self, method, body=None, *, path="/receive", session=None):
+    def receive(self, method, body=None, *, path="/receive", session=None, limit=MAX_RESPONSE):
         connection = HTTPConnection("127.0.0.1", self.port, timeout=10)
         try:
             connection.request(method, path, body=body,
                                headers={"Origin": self.origin, "Content-Type": "application/json",
                                         "Cookie": "ew05_session=" + (session if session is not None else self.session)})
             reply = connection.getresponse()
-            raw = reply.read(MAX_RESPONSE + 1)
-            if len(raw) > MAX_RESPONSE:
+            raw = reply.read(limit + 1)
+            if len(raw) > limit:
                 raise DispatchError(HTTPStatus.BAD_GATEWAY, "receiver_response_too_large")
             value = json.loads(raw)
             if type(value) is not dict:
@@ -192,6 +200,92 @@ class RegisteredDispatch:
         except ReceiptConflict as error:
             raise DispatchError(HTTPStatus.CONFLICT, str(error)) from error
         return {"state": "applied", "activation": observation}
+
+    def observe_delivery(self):
+        if self.read_session is None:
+            raise DispatchError(HTTPStatus.NOT_FOUND, "delivery_observation_disabled")
+        self.check_descriptor(*self.receive("GET", path="/receive/status", session=self.read_session))
+        status, view = self.receive("GET", path="/delivery", session=self.read_session, limit=MAX_DELIVERY_RESPONSE)
+        if status != HTTPStatus.OK or view.keys() != {"schema", "issue", "decision"} or (
+                view["schema"] != "handover-local-delivery/1"):
+            raise DispatchError(HTTPStatus.BAD_GATEWAY, "delivery_observation_unavailable")
+        issue, decision = view["issue"], view["decision"]
+        if issue is None and decision is None:
+            return {"state": "awaiting_issue"}
+        self.check_issue(issue)
+        if decision is not None:
+            self.check_customer_response(decision, issue["release"])
+        try:
+            self.journal.record_delivery(self.project, self.scope, issue, decision)
+        except ReceiptConflict as error:
+            raise DispatchError(HTTPStatus.CONFLICT, str(error)) from error
+        return {"state": "issued" if decision is None else "customer_response"}
+
+    def check_issue(self, issue):
+        if (type(issue) is not dict or issue.keys() != {"release", "inputs", "baselineSha256", "archiveSha256",
+                                                      "assessmentSha256", "policySha256", "issuedAt", "issuerId",
+                                                      "deliveryStatus"}
+                or issue["policySha256"] != self.policy_digest or not utc(issue["issuedAt"])
+                or not isinstance(issue["issuerId"], str) or not 0 < len(issue["issuerId"].strip()) <= 80
+                or not all(matches(SHA, issue[field]) for field in ("baselineSha256", "archiveSha256",
+                                                                   "assessmentSha256"))):
+            raise DispatchError(HTTPStatus.BAD_GATEWAY, "invalid_delivery_issue")
+        release = issue["release"]
+        release_fields = {"purpose", "releaseId", "releaseRevision", "baselineId", "baselineRevision",
+                          "recipientId", "scope", "items", "files", "exceptions", "packageSha256"}
+        if (type(release) is not dict or release.keys() != release_fields or release["purpose"] != "E20"
+                or not all(matches(ID, release[k]) for k in ("releaseId", "releaseRevision", "baselineId",
+                                                            "baselineRevision", "recipientId"))
+                or type(release["scope"]) is not dict or release["scope"].get("projectId") != self.project
+                or release["scope"].get("scopeId") != self.scope or release["scope"].get("synthetic") is not True
+                or release["scope"].get("recipientId") != release["recipientId"]
+                or not all(isinstance(release[k], list) for k in ("items", "files", "exceptions"))):
+            raise DispatchError(HTTPStatus.BAD_GATEWAY, "invalid_delivery_release")
+        manifest = {key: value for key, value in release.items() if key != "packageSha256"}
+        if sha256(canonical(manifest).encode()).hexdigest() != release["packageSha256"]:
+            raise DispatchError(HTTPStatus.BAD_GATEWAY, "delivery_package_pin_mismatch")
+        self.check_e30(issue["deliveryStatus"], release, "prepared", issue["archiveSha256"],
+                       "E20-ISSUE", issue["issuedAt"])
+        baseline = self.registry.baseline(self.project, release["baselineId"], release["baselineRevision"])
+        if baseline is None or baseline["sha256"] != issue["baselineSha256"]:
+            raise DispatchError(HTTPStatus.CONFLICT, "delivery_baseline_pin_mismatch")
+        pins = {}
+        for flow, (inventory, kind, producer) in FLOWS.items():
+            entry = baseline["inputs"].get(inventory)
+            if entry is None or entry["producer"] != producer:
+                raise DispatchError(HTTPStatus.CONFLICT, "delivery_publication_missing")
+            pins[flow] = {"projectId": self.project, "packageId": entry["packageId"], "revision": entry["revision"],
+                          "kind": kind, "manifestSha256": entry["sha256"]}
+        if issue["inputs"] != pins or not self.journal.has_activations(self.project, self.scope, pins):
+            raise DispatchError(HTTPStatus.CONFLICT, "delivery_activations_unverified")
+
+    @staticmethod
+    def check_customer_response(decision, release):
+        if type(decision) is not dict or decision.keys() != {"requestId", "response", "sha256", "acceptanceStatus"} or (
+                not matches(ID, decision["requestId"])):
+            raise DispatchError(HTTPStatus.BAD_GATEWAY, "invalid_customer_response")
+        reply = decision["response"]
+        if (type(reply) is not dict or reply.keys() != {"purpose", "subjectId", "actorId", "outcome",
+                                                       "packageSha256", "notes", "recordedAt"}
+                or reply["purpose"] != "E21" or reply["subjectId"] != release["releaseId"]
+                or reply["actorId"] != release["recipientId"] or reply["packageSha256"] != release["packageSha256"]
+                or reply["outcome"] not in ("accepted", "accepted_with_comments", "rejected")
+                or not utc(reply["recordedAt"]) or type(reply["notes"]) is not list or len(reply["notes"]) > 4
+                or not all(isinstance(note, str) and 0 < len(note.strip()) and len(note) <= 512 for note in reply["notes"])
+                or sha256(canonical(reply).encode()).hexdigest() != decision["sha256"]):
+            raise DispatchError(HTTPStatus.BAD_GATEWAY, "invalid_customer_response")
+        state = "rejected" if reply["outcome"] == "rejected" else "accepted"
+        RegisteredDispatch.check_e30(decision["acceptanceStatus"], release, state, decision["sha256"],
+                                     decision["requestId"], reply["recordedAt"])
+
+    @staticmethod
+    def check_e30(value, release, state, pin, request_id, recorded_at):
+        expected = {"purpose": "E30", "transferId": release["releaseId"] + "/" + release["releaseRevision"],
+                    "requestId": request_id, "recipientId": release["recipientId"], "status": state,
+                    "sourceSha256": pin, "releaseId": release["releaseId"], "baselineId": release["baselineId"],
+                    "recordedAt": recorded_at}
+        if value != expected:
+            raise DispatchError(HTTPStatus.BAD_GATEWAY, "invalid_delivery_status")
 
     @staticmethod
     def valid_previous(previous, current, generation):

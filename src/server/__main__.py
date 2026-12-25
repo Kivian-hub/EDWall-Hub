@@ -162,6 +162,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/handover/receipts":
             self.handover_receipts(role, urlsplit(self.path).query)
             return
+        if path == "/api/handover/deliveries":
+            self.handover_deliveries(role)
+            return
         if path == "/api/baselines":
             self.baseline_command(user, role, query=urlsplit(self.path).query)
             return
@@ -231,6 +234,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/handover/activation-status":
                 self.observe_handover_activation(token)
+                return
+            if path == "/api/handover/observe-delivery":
+                self.observe_handover_delivery(token)
                 return
             body = self.json_body()
             if path == "/api/login":
@@ -337,6 +343,40 @@ class Handler(BaseHTTPRequestHandler):
                 self.error(error.status, str(error))
             else:
                 self.reply(HTTPStatus.OK, result)
+
+    def handover_deliveries(self, role):
+        dispatcher = self.server.handover_dispatch
+        if dispatcher is None:
+            self.error(HTTPStatus.NOT_FOUND, "not_found")
+        elif role != "coordinator":
+            self.error(HTTPStatus.FORBIDDEN, "forbidden")
+        else:
+            try:
+                deliveries = dispatcher.journal.deliveries(dispatcher.project, dispatcher.scope)
+            except sqlite3.OperationalError:
+                self.error(HTTPStatus.SERVICE_UNAVAILABLE, "workspace_unavailable")
+            else:
+                self.reply(HTTPStatus.OK, {"deliveries": deliveries})
+
+    def observe_handover_delivery(self, token):
+        dispatcher = self.server.handover_dispatch
+        if dispatcher is None or dispatcher.read_session is None:
+            self.error(HTTPStatus.NOT_FOUND, "not_found")
+            return
+        _, role = self.server.current_user(token)
+        if not role:
+            self.error(HTTPStatus.UNAUTHORIZED, "sign_in_required")
+        elif role != "coordinator":
+            self.error(HTTPStatus.FORBIDDEN, "forbidden")
+        else:
+            if self.json_body(1024, object_pairs_hook=unique_members):
+                raise ValueError("invalid_request")
+            try:
+                state = dispatcher.observe_delivery()
+            except DispatchError as error:
+                self.error(error.status, str(error))
+            else:
+                self.reply(HTTPStatus.OK, state)
 
     def navigation_query(self, role, source, query):
         navigation = self.server.navigation
