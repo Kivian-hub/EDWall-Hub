@@ -1,0 +1,4 @@
+package_id,document_id,materials,predecessors,document
+WP-01,LOAD-01,yes,yes,yes
+WP-02,DOC-02,yes,yes,unknown
+WP-03,DOC-03,yes,yes,yes

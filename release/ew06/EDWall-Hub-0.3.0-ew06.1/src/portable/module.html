@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>EDWall · @@MODULE@@ demonstration</title>
+<style>@@STYLE@@</style>
+</head>
+<body>
+<header><div class="frame toolbar"><div class="brand"><strong>EDWall</strong><i>@@MODULE@@</i></div></div></header>
+<main class="frame">
+  <div class="title"><div><h1>@@MODULE@@</h1><p id="caption">@@EDITION@@ demonstration entry point</p></div></div>
+  <section class="panel">
+    <div class="panel-head"><h2 id="heading">Launch context</h2></div>
+    <dl class="details" id="context"></dl>
+  </section>
+  <section class="panel block" id="file-exchange" data-module="@@MODULE@@" hidden></section>
+</main>
+<footer class="frame"><span id="footer">Synthetic demonstration data</span></footer>
+<script>
+const params = new URLSearchParams(location.search);
+const russian = params.get("lang") === "ru";
+document.documentElement.lang = russian ? "ru" : "en";
+document.documentElement.dataset.theme = params.get("theme") === "dark" ? "dark" : "light";
+if (russian) {
+  document.getElementById("caption").textContent = "Демонстрационная точка входа · @@EDITION@@";
+  document.getElementById("heading").textContent = "Контекст запуска";
+  document.getElementById("footer").textContent = "Синтетические демонстрационные данные";
+}
+for (const [key, en, ru] of [
+  ["project", "Project", "Проект"], ["revision", "Project revision", "Ревизия проекта"],
+  ["tag", "Tag", "Тег"], ["attribute", "Attribute", "Атрибут"],
+  ["recordRevision", "Record revision", "Ревизия записи"]
+]) {
+  const line = document.createElement("div");
+  const label = document.createElement("dt");
+  const value = document.createElement("dd");
+  label.textContent = russian ? ru : en;
+  value.textContent = params.get(key) || (russian ? "Без контекста" : "No context");
+  line.append(label, value);
+  document.getElementById("context").append(line);
+}
+@@MODULE_EXCHANGE@@
+</script>
+</body>
+</html>

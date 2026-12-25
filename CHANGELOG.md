@@ -1,0 +1,33 @@
+# Changelog
+
+## [ew07-hub-0.3.0-candidate.1] — 2026-12-25
+
+Local GitHub preparation candidate; **not published, not product acceptance**. Runtime code is unchanged from the accepted EW-06 training-structural package except test-only clean-checkout guards described below.
+
+### Added
+- `LICENSE` (MIT), `NOTICE`, `.gitattributes`, `.github/workflows/ci.yml`, `requirements-dev.txt`, `SECURITY.md`, `RELEASE-NOTES-EW07.md`.
+- `scripts/secrets_scan.py` — offline high-confidence secret-indicator scan for tracked files and git history.
+- `fixtures/ew04-exchange-status-ledger.json` — tracked synthetic EW-04 training ledger for a clean-checkout EW-04 status test.
+- Local repository candidate on branch `main` with a local candidate tag; no git remote is configured.
+
+### Changed
+- README rewritten as a self-contained repository README without machine-local absolute paths. Historical EW-06 material remains unchanged under `release/ew06/`.
+- `.gitignore` hardened for local evidence, caches, database/runtime files, keys/env files and internal coordination notes.
+- EW-04 status tests use the tracked synthetic ledger when `.local` is absent; E26 optional Contracts-helper tests skip cleanly when `edwall_contracts` is not present.
+- EW-02/CT-3 optional tests still skip when their external accepted fixtures are absent. No product runtime behaviour changed.
+
+### Verification (local, offline)
+- Working tree: `python -B -m pytest -ra src/tests` → **45 passed**, exit 0.
+- Clean indexed copy (no `.local`, no Contracts): **31 passed, 9 skipped**, exit 0; skips are optional external fixtures/Contracts helper.
+- Secrets indicator scan of tracked files and history: 0 findings (see EW-07 evidence outside the repository).
+- No network, push, fetch or publication action was performed.
+
+### Known limitations
+- Training-structural only; `productAcceptance=false`, `publication=false`; this is not a production release.
+- Server loopback only (no TLS/SSO/LAN); Portable state is in memory; optional CT-3/EW-02/EW-04/baseline panels require pinned `.local` inputs not present in a clean checkout.
+- Full local test count relies on optional external fixtures owned by the broader EDWall workspace; clean checkout skips those tests.
+- ATLAS residual items: 200% zoom/live screen-reader coverage is tracked separately in EW-07; clean Windows used Edge, WSL used Chromium. Physical phone excluded by the user.
+
+## [0.3.0 / EDWall-Hub-0.3.0-ew06.1] — 2026-12-25
+
+Accepted EW-06 training-structural Hub release package (archive f2f8c663…, record 873611f7…), preserved byte-identical under `release/ew06/`. Includes Portable/Server routing, demo exchange, local Server registry/concurrency and documented scope limits. See `release/ew06/EDWall-Hub-0.3.0-ew06.1/RELEASE-NOTES.md`.

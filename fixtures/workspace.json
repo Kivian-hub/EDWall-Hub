@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "edition": "1.2",
+  "reservedPorts": [],
+  "products": [
+    {
+      "id": "TectumImpact.Standard",
+      "dataDir": null,
+      "writeRoots": [],
+      "ports": [
+        0
+      ]
+    },
+    {
+      "id": "TectumImpact.Portal",
+      "dataDir": null,
+      "writeRoots": [],
+      "ports": [
+        0
+      ]
+    },
+    {
+      "id": "TectumImpact.Core",
+      "dataDir": null,
+      "writeRoots": [],
+      "ports": [
+        0
+      ]
+    },
+    {
+      "id": "TectumImpact.Handover",
+      "dataDir": null,
+      "writeRoots": [],
+      "ports": [
+        0
+      ]
+    },
+    {
+      "id": "TectumImpact.Audit",
+      "dataDir": null,
+      "writeRoots": [],
+      "ports": [
+        0
+      ]
+    },
+    {
+      "id": "TectumImpact.Ready",
+      "dataDir": null,
+      "writeRoots": [],
+      "ports": [
+        0
+      ]
+    },
+    {
+      "id": "TectumImpact.Impact",
+      "dataDir": null,
+      "writeRoots": [],
+      "ports": [
+        0
+      ]
+    },
+    {
+      "id": "TectumImpact.Shell",
+      "dataDir": null,
+      "writeRoots": [],
+      "ports": [
+        0
+      ]
+    },
+    {
+      "id": "OpenPlantLab",
+      "dataDir": null,
+      "writeRoots": [],
+      "ports": [
+        0
+      ]
+    }
+  ]
+}

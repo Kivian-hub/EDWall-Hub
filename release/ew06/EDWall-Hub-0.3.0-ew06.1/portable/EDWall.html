@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>EDWall · Hub</title>
+<style>/* EDWall • Атлас 1.0 | portable copy · UTF-8 */
+:root{
+ color-scheme:light;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Courier New",monospace;
+ --step:4px;--gutter:clamp(24px,4.3vw,80px);--gap:clamp(25px,3vw,56px);
+ --radius:1px;--control:42px;--focus:#126f9c;
+ --warn:#935607;--warnbg:#fff0cf;--bad:#a93633;--badbg:#ffebe8;--good:#126953;--goodbg:#dff5eb;
+ --bluebg:#e4f3fc;--select3d:#d95d24;
+ --paper:#f8f7ef;--surface:#fdfcf6;--ink:#173b34;--muted:#51685f;--line:#c9d1c6;--wash:#edf1e9;
+ --accent:#124f43;--active:#a14021;--tint:#e3eee4;--link:#095b4f;--sheet:#f6f7ee;--tone:#dce6da;
+ --dim:#af4a24;--rule:#647d72;--grid:#47745915;--on:#fff;--row:49px;--serif:Georgia,'Times New Roman',serif;
+}
+:root[data-theme=dark]{
+ color-scheme:dark;--focus:#86d1f7;--bluebg:#183d53;--select3d:#ff8a4e;
+ --paper:#101f20;--surface:#162829;--ink:#e1eee5;--muted:#abc1b8;--line:#394f4e;--wash:#1a3131;--accent:#a7ddc4;--on:#102b25;
+ --active:#ffb685;--link:#a6dfcb;--tint:#22433f;--sheet:#14292b;--tone:#244443;--dim:#ffab75;--rule:#7a9a92;--grid:#8edec514;
+ --good:#94dfbd;--goodbg:#204139;--warn:#ffcf87;--warnbg:#49371e;--bad:#ffb19b;--badbg:#512f2a;
+}
+:root[data-density=compact]{--row:41px}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--sans); }
+a { color: var(--link); text-underline-offset: 4px; }
+button, input, select { font: inherit; color: inherit; min-height: var(--control); border: 1px solid var(--rule); border-radius: var(--radius); background: var(--surface); padding: 7px 12px; }
+button { cursor: pointer; }
+button:hover { background: var(--wash); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+h1, h2, h3, p, dl { margin: 0; }
+h1, h2 { font-family: var(--serif); font-weight: 400; line-height: 1.12; }
+h1 { font-size: clamp(34px, 5vw, 62px); letter-spacing: -.045em; }
+h2 { font-size: clamp(22px, 2.5vw, 28px); letter-spacing: -.03em; }
+h3 { font-size: 16px; }
+code, .mono { font-family: var(--mono); }
+header { border-bottom: 1px solid var(--ink); background: var(--surface); }
+.frame { max-width: 1536px; margin-inline: auto; padding-inline: var(--gutter); }
+.toolbar, .brand, nav, .settings, .context, .title, .panel-head, .stamp, .actions, footer, .search { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.toolbar { min-height: 72px; padding-block: 9px; gap: clamp(12px, 3vw, 44px); }
+.brand { gap: 10px; font-size: 21px; }
+.brand i { border-left: 1px solid var(--rule); padding-left: 10px; font-family: var(--serif); }
+.mark { width: 28px; height: 28px; background: currentColor; clip-path: polygon(0 0, 67% 0, 67% 23%, 0 23%, 0 36%, 31% 36%, 31% 61%, 0 61%, 0 75%, 100% 75%, 100% 100%, 0 100%, 0 61%, 43% 61%, 43% 36%, 100% 36%, 100% 61%, 0 61%); }
+nav a { padding: 8px 0; text-decoration: none; border-bottom: 1px solid var(--rule); }
+.settings { margin-left: auto; gap: 8px; }
+.context { padding-block: 16px; border-bottom: 1px solid var(--line); color: var(--muted); }
+.context select { max-width: 100%; }
+.title { justify-content: space-between; padding-block: clamp(24px, 4vw, 54px) 26px; }
+#project-scope { color: var(--muted); margin-top: 7px; }
+.primary, .primary:hover { background: var(--accent); color: var(--on); }
+.layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 18px; }
+.panel { border: 1px solid var(--rule); background: var(--surface); min-width: 0; overflow-wrap: anywhere; }
+.panel-head { justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.module-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.module-grid article { padding: 13px; border: 1px solid var(--line); margin: -1px; }
+.module-grid p { margin: 5px 0 12px; }
+.details { padding: 0 16px; }
+.details div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.details div:last-child { border: 0; }
+dt, .small { color: var(--muted); }
+dd { margin: 0; }
+.block, .exchange { margin-top: 18px; }
+.server { margin-bottom: 18px; }
+.diagram { padding: 18px; display: grid; gap: 10px; background: linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 24px 24px, var(--sheet); }
+.lane { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) minmax(0, 1fr); align-items: stretch; }
+.node { display: grid; place-content: center; text-align: center; border: 1px solid var(--rule); background: var(--surface); padding: 5px; }
+.edge { position: relative; text-align: center; border-inline: 0; padding-inline: 5px 18px; border-block: 1px dashed var(--rule); }
+.edge::after { content: "→"; position: absolute; right: 3px; top: 50%; transform: translateY(-50%); }
+.edge[aria-pressed=true], tr.selected { background: var(--tint); }
+.edge small, .edge code { display: block; overflow-wrap: anywhere; }
+.stamp { justify-content: space-between; padding: 8px 16px; border-top: 1px solid var(--rule); font-size: 13px; }
+.status { display: inline-block; padding: 2px 7px; background: var(--wash); color: var(--muted); }
+.status.pending { color: var(--warn); background: var(--warnbg); }
+.status.applied { color: var(--good); background: var(--goodbg); }
+.route-actions { padding: 12px 16px; }
+.exchange-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.exchange-controls [role=status] { width: 100%; }
+.recipient { display: flex; align-items: center; gap: 10px; }
+.ct3-scope { overflow-wrap: anywhere; }
+#baseline-catalog, #baseline-navigation { overflow-wrap: anywhere; }
+#nav-results { padding: 0; margin: 0; }
+.ct3-scope fieldset { display: flex; flex-wrap: wrap; gap: 12px; min-width: 0; border: 1px solid var(--line); }
+.ct3-scope select { min-width: 0; max-width: 100%; }
+.ct3-scope .actions { justify-content: start; }
+.ct3-scope td button { text-align: left; }
+.table { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--line); }
+th { background: var(--wash); font-weight: 600; }
+.search { padding: 12px 16px; }
+.search input { flex: 1 1 240px; min-width: 0; }
+.result { padding: 10px 16px; border-top: 1px solid var(--line); display: flex; gap: 10px 16px; flex-wrap: wrap; align-items: baseline; }
+footer { justify-content: space-between; padding-block: 24px; color: var(--muted); }
+#notice { padding: 10px 16px; margin-bottom: 12px; background: var(--warnbg); color: var(--warn); }
+dialog { width: min(440px, 92vw); padding: 0; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); }
+dialog::backdrop { background: #08141188; }
+dialog p, .actions { padding: 14px 16px; }
+.actions { justify-content: end; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 1000px) { .module-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .toolbar { gap: 10px 16px; }
+  .diagram { padding: 10px; }
+  .lane { font-size: 13px; }
+}
+.ew04-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+.ew04-block { min-width: 0; padding: 0 0 8px; border-right: 1px solid var(--line); }
+.ew04-block:last-child { border-right: 0; }
+.ew04-block > h3 { padding: 10px 16px 0; }
+.ew04-block > .small { padding: 4px 16px; }
+.ew04-block[data-recorded=no] { background: var(--wash); }
+.ew04-block .details div { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 5px 16px; }
+.ew04-block .details dd { overflow-wrap: anywhere; }
+.ew04-transfer + .ew04-transfer { border-top: 1px solid var(--rule); }
+@media (max-width: 760px) {
+  .ew04-grid { grid-template-columns: 1fr; }
+  .ew04-block { border-right: 0; border-bottom: 1px solid var(--line); }
+  .ew04-block:last-child { border-bottom: 0; }
+}
+.ew04-return, .ew04-release, .ew04-response { border-top: 1px solid var(--rule); padding-bottom: 8px; }
+.ew04-return > h3, .ew04-release > h3, .ew04-response > h3 { padding: 10px 16px 0; }
+.ew04-return .details div, .ew04-release .details div, .ew04-response .details div { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 5px 16px; }
+.ew04-return .details dd, .ew04-release .details dd, .ew04-response .details dd { overflow-wrap: anywhere; }</style>
+</head>
+<body>
+<header>
+  <div class="frame toolbar">
+    <div class="brand"><span aria-hidden="true" class="mark"></span><strong>EDWall</strong><i>Hub</i></div>
+    <nav aria-label="Hub"><a href="#workspace" data-text="projects"></a><a href="#exchange" data-text="exchange"></a></nav>
+    <div class="settings">
+      <button type="button" id="theme" aria-pressed="false"></button>
+      <label class="sr" for="language" data-text="language"></label>
+      <select id="language"><option value="en">EN</option><option value="ru">RU</option></select>
+    </div>
+  </div>
+</header>
+<main class="frame" id="workspace">
+  <div class="context">
+    <label for="projects" data-text="project"></label><select id="projects"></select>
+    <span class="mono" id="context"></span>
+  </div>
+  <div class="title">
+    <div><h1 id="project-name"></h1><p id="project-scope"></p></div>
+    <button type="button" class="primary" id="open-file" data-text="openFile"></button>
+    <input type="file" id="project-file" accept=".json,application/json" hidden>
+  </div>
+  <p id="notice" role="status" hidden></p>
+  <div id="server-panel" hidden></div>
+  <div class="layout">
+    <section class="panel" aria-labelledby="modules-title">
+      <div class="panel-head"><h2 id="modules-title" data-text="modules"></h2><span class="mono" id="module-count"></span></div>
+      <div id="modules" class="module-grid"></div>
+    </section>
+    <section class="panel" aria-labelledby="passport-title">
+      <div class="panel-head"><h2 id="passport-title" data-text="passport"></h2></div>
+      <dl id="passport" class="details"></dl>
+    </section>
+  </div>
+  <section class="panel block" id="baseline-catalog" hidden></section>
+  <section class="panel block" id="baseline-navigation" hidden></section>
+  <section class="panel block" id="ew02-route" hidden></section>
+  <section class="panel block" id="ew04-exchange-status" hidden></section>
+  <section class="panel block" id="ct3-exchange" hidden></section>
+  <div class="layout exchange" id="exchange">
+    <section class="panel" aria-labelledby="flow-title">
+      <div class="panel-head"><h2 id="flow-title" data-text="flow"></h2><span class="small" data-text="direct"></span></div>
+      <div id="diagram" class="diagram"></div>
+      <div class="stamp"><span data-text="exchange"></span><code id="diagram-revision"></code><span data-text="sheet"></span></div>
+    </section>
+    <section class="panel" aria-labelledby="route-title">
+      <div class="panel-head"><h2 id="route-title" data-text="route"></h2><code id="route-id"></code></div>
+      <div id="route" aria-live="polite"></div>
+    </section>
+  </div>
+  <section class="panel block" aria-labelledby="register-title">
+    <div class="panel-head"><h2 id="register-title" data-text="register"></h2></div>
+    <div class="table" id="register"></div>
+  </section>
+  <section class="panel block" aria-labelledby="index-title">
+    <div class="panel-head"><h2 id="index-title" data-text="index"></h2></div>
+    <div class="search">
+      <label for="query" data-text="query"></label><input id="query" type="search" autocomplete="off">
+      <span id="count" class="mono" role="status"></span>
+    </div>
+    <div id="results"></div>
+  </section>
+</main>
+<footer class="frame"><span>EDWall Hub · 0.3.0 · Portable</span><span data-text="demo"></span></footer>
+<dialog id="preview" aria-labelledby="preview-title">
+    <div class="panel-head"><h2 id="preview-title" data-text="reviewFile"></h2></div>
+    <p id="preview-summary"></p>
+    <div class="actions">
+      <button type="button" value="cancel" data-text="cancel"></button>
+      <button type="button" value="apply" class="primary" data-text="apply"></button>
+    </div>
+</dialog>
+<script type="application/json" id="fixture">{"schema": "edwall.hub.demo/1", "project": {"id": "EPC-042", "revision": "C04", "site": "PS-01", "name": {"en": "Pump station", "ru": "Насосная станция"}, "scope": {"en": "Detailed engineering", "ru": "Рабочая документация"}, "timezone": "UTC"}, "modules": [{"id": "Standard", "edition": "Portable", "version": "2.4", "demoEntry": true}, {"id": "Audit", "edition": "Portable", "version": "1.2", "demoEntry": true}, {"id": "3D", "edition": "Portable", "version": null, "demoEntry": false}, {"id": "Handover", "edition": "Portable", "version": null, "demoEntry": false}], "routes": [{"id": "E02", "from": "Standard", "to": "Audit", "package": "standard", "issued": "STD-05", "applied": "STD-04", "state": "pending", "operation": "OP-042-005", "at": "2026-12-23T09:10:00Z", "evidence": "Standard / export / STD-05", "receipt": {"id": "ACK-042-004", "revision": "STD-04", "at": "2026-12-22T15:20:00Z"}}, {"id": "E12", "from": "Audit", "to": "3D", "package": "validated", "issued": "VAL-08", "applied": null, "state": "unavailable", "operation": "OP-042-008", "at": "2026-12-23T09:40:00Z", "evidence": "Audit / publication register / VAL-08", "receipt": null}, {"id": "E16", "from": "Audit", "to": "Handover", "package": "validated", "issued": "VAL-08", "applied": null, "state": "unavailable", "operation": "OP-042-009", "at": "2026-12-23T09:45:00Z", "evidence": "Audit / publication register / VAL-08", "receipt": null}], "records": [{"tag": "M-102", "name": {"en": "Electric motor", "ru": "Электродвигатель"}, "document": "PS-01-M102-DS", "attribute": "MOT.POWER", "module": "Audit", "revision": "C02", "evidence": "PS-01-M102-DS / C02 / p. 4"}, {"tag": "P-102", "name": {"en": "Process pump", "ru": "Технологический насос"}, "document": "PS-01-P102-DS", "attribute": "PMP.HEAD", "module": "Standard", "revision": "STD-05", "evidence": "Standard / STD-05 / PMP.HEAD"}]}</script>
+<script type="application/json" id="profile">{"modules": ["Standard", "Audit"], "server": null}</script>
+<script type="application/json" id="publications">{
+  "project": "EPC-042",
+  "revision": "C04",
+  "publications": [
+    {
+      "from": "Standard",
+      "package": "standard",
+      "revision": "STD-05",
+      "records": ["MOT.POWER", "PMP.HEAD"],
+      "previous": {"revision": "STD-04", "records": ["MOT.POWER"]}
+    },
+    {
+      "from": "Audit",
+      "package": "validated",
+      "revision": "VAL-08",
+      "records": ["P-102 / PMP.HEAD"],
+      "previous": null
+    }
+  ]
+}
+</script>
+<script>
+"use strict";
+const strings = {
+  en: {
+    projects: "Projects", exchange: "Exchange", language: "Language", project: "Project",
+    theme: "Dark theme", openFile: "Open project file", modules: "Module catalog",
+    passport: "Project passport", flow: "Data flow", direct: "Direct module exchange",
+    sheet: "Sheet 01", route: "Route details", register: "Transfer register",
+    index: "Project index", query: "Exact tag, document or attribute", demo: "Synthetic demonstration data",
+    reviewFile: "Review project file", cancel: "Cancel", apply: "Open project",
+    id: "Project ID", site: "Site", revision: "Revision", timezone: "Time zone", source: "Project file",
+    bundled: "Built-in example", available: "Demo available", unavailable: "Module unavailable",
+    serverWorkspace: "Local workspace", outstanding: "Open transfer", none: "None",
+    launch: "Open demo", issued: "Issued", applied: "Applied", pending: "Awaiting confirmation",
+    unsent: "No confirmed revision", missing: "No receipt", operation: "Operation",
+    evidence: "Evidence locator", updated: "Last event", receipt: "Last receipt",
+    state: "State", direction: "Direction", package: "Package", rejected: "Rejected by recipient",
+    download: "Save route summary", noResults: "No exact matches in this revision.",
+    invalid: "Unable to open this file. Select a valid Hub demo project JSON.",
+    conflict: "This project revision is already open with different content.",
+    tooLarge: "Select a project file under 1 MB.", emptyRoutes: "No routes in this revision."
+  },
+  ru: {
+    projects: "Проекты", exchange: "Обмен", language: "Язык", project: "Проект",
+    theme: "Тёмная тема", openFile: "Открыть файл проекта", modules: "Каталог модулей",
+    passport: "Паспорт проекта", flow: "Потоки данных", direct: "Прямой обмен модулей",
+    sheet: "Лист 01", route: "Сведения о маршруте", register: "Журнал передач",
+    index: "Указатель проекта", query: "Точный тег, документ или атрибут", demo: "Синтетические демонстрационные данные",
+    reviewFile: "Проверка файла проекта", cancel: "Отмена", apply: "Открыть проект",
+    id: "ID проекта", site: "Установка", revision: "Ревизия", timezone: "Часовой пояс", source: "Файл проекта",
+    bundled: "Встроенный пример", available: "Стенд доступен", unavailable: "Модуль недоступен",
+    serverWorkspace: "Локальная рабочая область", outstanding: "Открытая передача", none: "Нет",
+    launch: "Открыть стенд", issued: "Выпущено", applied: "Применено", pending: "Ожидается подтверждение",
+    unsent: "Нет подтверждённой ревизии", missing: "Нет квитанции", operation: "Операция",
+    evidence: "Адрес доказательства", updated: "Последнее событие", receipt: "Последняя квитанция",
+    state: "Состояние", direction: "Направление", package: "Пакет", rejected: "Отклонено получателем",
+    download: "Сохранить сводку маршрута", noResults: "В этой ревизии точных совпадений нет.",
+    invalid: "Не удалось открыть файл. Выберите корректный JSON демонстрационного проекта Hub.",
+    conflict: "Эта ревизия проекта уже открыта с другим содержимым.",
+    tooLarge: "Выберите файл проекта размером до 1 МБ.", emptyRoutes: "В этой ревизии маршрутов нет."
+  }
+};
+
+const exchangeText = {
+  en: {
+    compose: "Prepare demo package", receive: "Open demo package", readReceipt: "Open demo receipt",
+    export: "Save package", cancel: "Cancel", retry: "Save again for this recipient",
+    records: "Publication entries", added: "Added", removed: "Removed", previous: "Compared with",
+    unknownBase: "Previous contents unavailable", empty: "None", recipients: "Recipients",
+    awaiting: "Saved locally · awaiting receipt", rejected: "Rejected by recipient", applied: "Applied",
+    appliedButton: "Confirm demo application", rejectButton: "Reject demo package",
+    invalidPackage: "Invalid package or wrong recipient.", invalidReceipt: "Receipt does not match an exported branch.",
+    alreadyReceived: "This branch has a different final receipt.",
+    savedReceipt: "Demo receipt saved.", noRecipient: "Choose at least one recipient.",
+    fileLimit: "Choose a JSON file under 256 KB."
+  },
+  ru: {
+    compose: "Подготовить демопакет", receive: "Открыть демопакет", readReceipt: "Открыть демоквитанцию",
+    export: "Сохранить пакет", cancel: "Отмена", retry: "Сохранить повторно для этого получателя",
+    records: "Состав публикации", added: "Добавлено", removed: "Убрано", previous: "Сравнение с",
+    unknownBase: "Состав предыдущей ревизии недоступен", empty: "Нет", recipients: "Получатели",
+    awaiting: "Сохранено локально · ожидается квитанция", rejected: "Отклонено получателем", applied: "Применено",
+    appliedButton: "Подтвердить применение в стенде", rejectButton: "Отклонить демопакет",
+    invalidPackage: "Некорректный пакет или другой получатель.", invalidReceipt: "Квитанция не соответствует выгруженной ветви.",
+    alreadyReceived: "У ветви уже есть другая итоговая квитанция.",
+    savedReceipt: "Демоквитанция сохранена.", noRecipient: "Выберите хотя бы одного получателя.",
+    fileLimit: "Выберите файл JSON размером до 256 КБ."
+  }
+};
+
+const packageSchema = "edwall.hub.transfer.demo/1";
+const receiptSchema = "edwall.hub.receipt.demo/1";
+const textField = (value) => typeof value === "string" && value.length > 0 && value.length <= 240;
+const branchFields = ["route", "operation", "receiver", "previous"];
+
+function publicationFor(release, data, route) {
+  const {id, revision} = data.project;
+  if (id !== release.project || revision !== release.revision) return undefined;
+  return release.publications.find((item) => item.from === route.from
+    && item.package === route.package && item.revision === route.issued);
+}
+
+function makePackage(data, publication, routes, id = crypto.randomUUID()) {
+  return {
+    schema: packageSchema, id, project: data.project.id, revision: data.project.revision,
+    from: publication.from, package: publication.package, issued: publication.revision,
+    records: publication.records,
+    branches: routes.map((route) => ({
+      route: route.id, operation: route.operation, receiver: route.to, previous: route.applied
+    }))
+  };
+}
+
+function addressedBranch(packet, receiver, fixture, release) {
+  if (packet?.schema !== packageSchema || !textField(packet.id)
+      || !Array.isArray(packet.branches) || !packet.branches.length
+      || packet.project !== fixture.project.id || packet.revision !== fixture.project.revision) return undefined;
+  const operations = new Set();
+  for (const branch of packet.branches) {
+    if (!branch || operations.has(branch.operation)) return undefined;
+    operations.add(branch.operation);
+    const route = fixture.routes.find((item) => item.operation === branch.operation);
+    if (!route || route.id !== branch.route || route.to !== branch.receiver || route.applied !== branch.previous
+        || route.from !== packet.from || route.package !== packet.package || route.issued !== packet.issued) return undefined;
+    const publication = publicationFor(release, fixture, route);
+    if (!publication || JSON.stringify(packet.records) !== JSON.stringify(publication.records)) return undefined;
+  }
+  return packet.branches.find((branch) => branch.receiver === receiver);
+}
+
+function makeReceipt(packet, branch, state) {
+  return {
+    schema: receiptSchema, id: packet.id + "/" + branch.operation,
+    packet: packet.id, project: packet.project, revision: packet.revision, from: packet.from,
+    package: packet.package, issued: packet.issued, ...branch,
+    state, applied: state === "applied" ? packet.issued : branch.previous,
+    at: new Date().toISOString()
+  };
+}
+
+function matchesReceipt(packet, branch, receipt) {
+  if (receipt?.schema !== receiptSchema || !["applied", "rejected"].includes(receipt.state)
+      || typeof receipt.at !== "string" || !Number.isFinite(Date.parse(receipt.at))) return false;
+  const expected = makeReceipt(packet, branch, receipt.state);
+  return [...branchFields, "id", "packet", "project", "revision", "from", "package", "issued", "applied"]
+    .every((key) => receipt[key] === expected[key]);
+}
+
+function saveJson(data, filename) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2) + "\n"], {type: "application/json"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function chooseExchangeFile(label, onFile, onError) {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = ".json,application/json";
+  input.setAttribute("aria-label", label);
+  input.addEventListener("change", async () => {
+    const file = input.files[0];
+    input.value = "";
+    if (!file) return;
+    if (file.size > 256 * 1024) {
+      onError("fileLimit");
+      return;
+    }
+    try {
+      onFile(JSON.parse(await file.text()));
+    } catch {
+      onError();
+    }
+  });
+  return input;
+}
+
+const demoPublications = JSON.parse(document.getElementById("publications").textContent);
+const transferTracking = new WeakMap();
+
+function visibleRoutes(workspace) {
+  const tracked = transferTracking.get(workspace);
+  if (!tracked) return workspace.data.routes;
+  return workspace.data.routes.map((route) => {
+    const transfer = tracked.get(route.operation);
+    if (!transfer) return route;
+    const receipt = transfer.receipt;
+    if (!receipt) return {...route, state: "pending", at: transfer.exportedAt};
+    if (receipt.state === "rejected") return {...route, state: "rejected", at: receipt.at, lastReceipt: receipt};
+    return {
+      ...route, state: "applied", at: receipt.at, applied: receipt.applied,
+      receipt: {id: receipt.id, revision: receipt.applied, at: receipt.at}
+    };
+  });
+}
+
+function publicationDetails(route) {
+  const item = publicationFor(demoPublications, active.data, route);
+  const node = element("section", undefined, "route-actions");
+  if (!item) return node;
+  const t = exchangeText[language];
+  node.append(element("h3", t.records), element("p", item.records.join(" · "), "mono"));
+  if (!item.previous || item.previous.revision !== route.applied) {
+    if (route.applied !== route.issued) node.append(element("p", t.unknownBase, "small"));
+    return node;
+  }
+  const added = item.records.filter((record) => !item.previous.records.includes(record));
+  const removed = item.previous.records.filter((record) => !item.records.includes(record));
+  node.append(element("p", t.previous + " " + item.previous.revision),
+    element("p", t.added + " · " + (added.join(", ") || t.empty)),
+    element("p", t.removed + " · " + (removed.join(", ") || t.empty)));
+  return node;
+}
+
+function redrawExchange() {
+  renderCatalog();
+  renderFlow();
+  byId("route-id").tabIndex = -1;
+  byId("route-id").focus();
+}
+
+function composePackage(route, item) {
+  const t = exchangeText[language];
+  const dialog = element("dialog");
+  const heading = element("h2", t.recipients);
+  heading.id = "package-heading";
+  dialog.setAttribute("aria-labelledby", heading.id);
+  const title = element("div", undefined, "panel-head");
+  title.append(heading);
+  const candidates = visibleRoutes(active).filter((candidate) =>
+    publicationFor(demoPublications, active.data, candidate) === item
+    && candidate.state !== "applied" && !transferTracking.get(active)?.has(candidate.operation));
+  const choices = element("div", undefined, "route-actions");
+  const selections = candidates.map((candidate) => {
+    const checkbox = element("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = candidate.operation === route.operation;
+    const label = element("label", undefined, "recipient");
+    label.append(checkbox, document.createTextNode(candidate.to + " · " + candidate.id));
+    choices.append(label);
+    return checkbox;
+  });
+  const status = element("p");
+  status.setAttribute("role", "status");
+  choices.append(status);
+  const buttons = element("div", undefined, "actions");
+  buttons.append(control(t.cancel, () => dialog.close()), control(t.export, () => {
+    const selected = candidates.filter((_, index) => selections[index].checked);
+    if (!selected.length) {
+      status.textContent = t.noRecipient;
+      return;
+    }
+    const packet = makePackage(active.data, item, selected);
+    const tracked = transferTracking.get(active) ?? new Map();
+    const exportedAt = new Date().toISOString();
+    for (const branch of packet.branches) tracked.set(branch.operation, {packet, branch, exportedAt});
+    transferTracking.set(active, tracked);
+    saveJson(packet, "EDWall-demo-package.json");
+    dialog.close();
+    redrawExchange();
+  }, "primary"));
+  dialog.append(title, choices, buttons);
+  dialog.addEventListener("close", () => dialog.remove(), {once: true});
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+function portableExchange(route) {
+  const t = exchangeText[language];
+  const container = element("div", undefined, "exchange-controls");
+  const status = element("div");
+  status.setAttribute("role", "status");
+  const tracked = transferTracking.get(active);
+  const transfer = tracked?.get(route.operation);
+  const item = publicationFor(demoPublications, active.data, route);
+  if (item && !transfer && route.state !== "applied") {
+    container.append(control(t.compose, () => composePackage(route, item)));
+  }
+  if (transfer && transfer.receipt?.state !== "applied") {
+    container.append(control(t.retry, () => {
+      const packet = {...transfer.packet, branches: [transfer.branch]};
+      if (transfer.receipt?.state === "rejected") {
+        packet.id = crypto.randomUUID();
+        tracked.set(route.operation, {packet, branch: transfer.branch, exportedAt: new Date().toISOString()});
+        redrawExchange();
+      }
+      saveJson(packet, "EDWall-demo-retry.json");
+    }));
+  }
+  if (tracked?.size) {
+    const workspace = active;
+    const input = chooseExchangeFile(t.readReceipt, (receipt) => {
+      if (workspace !== active) return;
+      const branch = tracked.get(receipt?.operation);
+      if (!branch || !matchesReceipt(branch.packet, branch.branch, receipt)) {
+        status.textContent = t.invalidReceipt;
+        return;
+      }
+      if (branch.receipt) {
+        status.textContent = branch.receipt.state === receipt.state ? t[receipt.state] : t.alreadyReceived;
+        return;
+      }
+      branch.receipt = receipt;
+      active.operation = receipt.operation;
+      redrawExchange();
+    }, (key) => { status.textContent = t[key ?? "invalidReceipt"]; });
+    input.hidden = true;
+    container.append(control(t.readReceipt, () => input.click()), input);
+  }
+  if (transfer) status.textContent = t[transfer.receipt?.state ?? "awaiting"];
+  container.append(status);
+  return container;
+}
+
+const byId = (id) => document.getElementById(id);
+const profile = JSON.parse(byId("profile").textContent);
+const moduleIds = new Set(["Standard", "Audit", "3D", "Handover"]);
+const entries = new Map(profile.modules.filter((name) => moduleIds.has(name)).map((name) => [name, name + ".html"]));
+const hasEntry = (module) => module.demoEntry && entries.has(module.id);
+const validText = (value) => typeof value === "string" && value.trim() && value.length <= 240;
+const localized = (value) => validText(value?.en) && validText(value?.ru);
+const unique = (values) => new Set(values).size === values.length;
+const utc = (value) => typeof value === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(value)
+  && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value.replace("Z", ".000Z");
+
+function validate(data) {
+  if (data?.schema !== "edwall.hub.demo/1") return false;
+  const {project, modules, routes, records} = data;
+  if (!project || ![project.id, project.revision, project.site, project.timezone].every(validText)
+      || !localized(project.name) || !localized(project.scope)) return false;
+  if (!Array.isArray(modules) || modules.length !== moduleIds.size || !modules.every((module) =>
+    module && moduleIds.has(module.id) && ["Portable", "Server"].includes(module.edition)
+    && (module.version === null || validText(module.version)) && typeof module.demoEntry === "boolean"
+    && (!module.demoEntry || validText(module.version)))
+    || !unique(modules.map(({id}) => id))) return false;
+  if (!Array.isArray(routes) || !routes.every((route) =>
+    route && [route.id, route.package, route.issued, route.operation, route.evidence].every(validText)
+    && utc(route.at) && moduleIds.has(route.from) && moduleIds.has(route.to) && route.from !== route.to
+    && ["applied", "pending", "unavailable"].includes(route.state)
+    && (route.state === "applied" ? route.issued === route.applied : route.issued !== route.applied)
+    && (route.applied === null ? route.receipt === null : validText(route.applied) && route.receipt
+      && validText(route.receipt.id) && route.receipt.revision === route.applied && utc(route.receipt.at)))
+    || !unique(routes.map(({operation}) => operation))) return false;
+  return Array.isArray(records) && records.every((record) =>
+    record && [record.tag, record.document, record.attribute, record.revision, record.evidence].every(validText)
+    && localized(record.name) && moduleIds.has(record.module));
+}
+
+function element(tag, value, className) {
+  const item = document.createElement(tag);
+  if (value !== undefined) item.textContent = value;
+  if (className) item.className = className;
+  return item;
+}
+
+function details(rows) {
+  const list = element("dl", undefined, "details");
+  for (const [key, value] of rows) {
+    const row = element("div");
+    row.append(element("dt", tr(key)), element("dd", value));
+    list.append(row);
+  }
+  return list;
+}
+
+function control(label, action, className) {
+  const button = element("button", label, className);
+  button.type = "button";
+  button.addEventListener("click", action);
+  return button;
+}
+
+const fixture = JSON.parse(byId("fixture").textContent);
+if (!validate(fixture)) throw new Error("Invalid bundled Hub project");
+const catalog = [{data: fixture, filename: null, query: "", operation: fixture.routes[0]?.operation}];
+let active = catalog[0];
+let pendingFile;
+let importRequest = 0;
+let language = "en";
+let theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+const tr = (key) => strings[language][key];
+const directed = (route) => route.from + " → " + route.to;
+const status = (route) => element("span", tr(route.state), "status " + route.state);
+const applied = (route) => route.applied ?? tr("unsent");
+
+function launch(module, record) {
+  if (!hasEntry(module)) return element("span", tr("unavailable"), "status");
+  const {id, revision} = active.data.project;
+  const params = new URLSearchParams({project: id, revision, lang: language, theme});
+  if (record) {
+    params.set("tag", record.tag);
+    params.set("attribute", record.attribute);
+    params.set("recordRevision", record.revision);
+  }
+  const link = element("a", tr("launch") + " · " + module.id);
+  link.href = entries.get(module.id) + "?" + params;
+  link.target = "_blank";
+  link.rel = "noopener";
+  return link;
+}
+
+function renderCatalog() {
+  const {project, modules} = active.data;
+  byId("projects").replaceChildren(...catalog.map(({data}, index) => {
+    const option = element("option", data.project.id + " / " + data.project.revision);
+    option.value = index;
+    return option;
+  }));
+  byId("projects").value = catalog.indexOf(active);
+  byId("context").textContent = project.id + " / " + project.site + " / " + project.revision
+    + (profile.server ? " · Server" : " · Portable");
+  byId("project-name").textContent = project.name[language];
+  byId("project-scope").textContent = project.scope[language];
+  byId("diagram-revision").textContent = project.id + " / " + project.revision;
+  byId("module-count").textContent = modules.filter(hasEntry).length + " / " + modules.length;
+  const pending = visibleRoutes(active).find(({state}) => state !== "applied");
+  byId("passport").replaceChildren(...details([
+    ["id", project.id], ["site", project.site], ["revision", project.revision],
+    ["timezone", project.timezone], ["source", profile.server ? tr("serverWorkspace") : active.filename ?? tr("bundled")],
+    ["outstanding", pending ? pending.operation + " · " + tr(pending.state) : tr("none")]
+  ]).children);
+  byId("modules").replaceChildren(...modules.map((module) => {
+    const card = element("article");
+    card.append(element("h3", module.id), element("p", module.version
+      ? module.edition + " / " + module.version : module.edition, "small"), launch(module));
+    return card;
+  }));
+}
+
+function saveRoute(route) {
+  const {id, revision} = active.data.project;
+  const summary = {schema: "edwall.hub.route-summary.demo/1", project: id, revision, route};
+  saveJson(summary, "EDWall-route-summary.json");
+}
+
+function selectRoute(operation) {
+  active.operation = operation;
+  renderRoute();
+  for (const button of document.querySelectorAll("[data-operation]")) {
+    const selected = button.dataset.operation === operation;
+    button.setAttribute("aria-pressed", selected);
+    button.closest("tr")?.classList.toggle("selected", selected);
+  }
+}
+
+function routeControl(route, label, className) {
+  const button = control(label, () => selectRoute(route.operation), className);
+  button.dataset.operation = route.operation;
+  button.setAttribute("aria-pressed", route.operation === active.operation);
+  return button;
+}
+
+function renderRoute() {
+  const route = visibleRoutes(active).find(({operation}) => operation === active.operation);
+  byId("route-id").textContent = route?.operation ?? "";
+  if (!route) {
+    byId("route").replaceChildren(element("p", tr("emptyRoutes"), "route-actions"));
+    return;
+  }
+  const actions = element("div", undefined, "route-actions");
+  actions.append(control(tr("download"), () => saveRoute(route)));
+  const lastReceipt = route.lastReceipt ?? route.receipt;
+  byId("route").replaceChildren(details([
+    ["direction", directed(route)], ["package", route.id + " / " + route.package],
+    ["issued", route.issued], ["applied", applied(route)], ["state", tr(route.state)],
+    ["receipt", lastReceipt ? lastReceipt.id + " · " + lastReceipt.at : tr("missing")],
+    ["updated", route.at], ["evidence", route.evidence]
+  ]), publicationDetails(route), actions);
+  if (!profile.server) actions.append(portableExchange(route));
+}
+
+function renderFlow() {
+  const routes = visibleRoutes(active);
+  byId("diagram").replaceChildren(...routes.map((route) => {
+    const lane = element("div", undefined, "lane");
+    const edge = routeControl(route, route.id + " · " + route.package, "edge");
+    edge.append(element("code", route.issued + " → " + applied(route)), element("small", tr(route.state)));
+    lane.append(element("div", route.from, "node"), edge, element("div", route.to, "node"));
+    return lane;
+  }));
+  const table = element("table");
+  const heading = table.createTHead().insertRow();
+  for (const key of ["direction", "package", "issued", "applied", "state", "operation"]) {
+    const cell = element("th", tr(key));
+    cell.scope = "col";
+    heading.append(cell);
+  }
+  const body = table.createTBody();
+  for (const route of routes) {
+    const row = body.insertRow();
+    row.classList.toggle("selected", route.operation === active.operation);
+    for (const value of [directed(route), route.package, route.issued, applied(route)]) {
+      row.insertCell().textContent = value;
+    }
+    row.insertCell().append(status(route));
+    row.insertCell().append(routeControl(route, route.operation, "mono"));
+  }
+  byId("register").replaceChildren(table);
+  renderRoute();
+}
+
+function renderSearch() {
+  const query = active.query;
+  const records = active.data.records.filter((item) => !query || [item.tag, item.document, item.attribute].includes(query));
+  byId("count").textContent = records.length + " / " + active.data.records.length;
+  byId("results").replaceChildren(...records.map((item) => {
+    const row = element("div", undefined, "result");
+    const module = active.data.modules.find(({id}) => id === item.module);
+    row.append(element("code", item.tag), element("strong", item.name[language]),
+      element("code", item.attribute), element("span", item.evidence, "small"), launch(module, item));
+    return row;
+  }));
+  if (!records.length) byId("results").append(element("p", tr("noResults"), "result"));
+}
+
+function render() {
+  document.documentElement.lang = language;
+  for (const item of document.querySelectorAll("[data-text]")) item.textContent = tr(item.dataset.text);
+  byId("theme").textContent = tr("theme");
+  byId("query").value = active.query;
+  renderCatalog();
+  renderFlow();
+  renderSearch();
+}
+
+function notice(key) {
+  byId("notice").dataset.key = key ?? "";
+  byId("notice").textContent = key ? tr(key) : "";
+  byId("notice").hidden = !key;
+}
+
+function setTheme() {
+  document.documentElement.dataset.theme = theme;
+  byId("theme").setAttribute("aria-pressed", theme === "dark");
+}
+
+byId("theme").addEventListener("click", () => {
+  theme = theme === "light" ? "dark" : "light";
+  setTheme();
+  renderCatalog();
+  renderSearch();
+});
+byId("language").addEventListener("change", (event) => {
+  language = event.target.value;
+  render();
+  notice(byId("notice").dataset.key);
+});
+byId("projects").addEventListener("change", (event) => {
+  active = catalog[Number(event.target.value)];
+  notice();
+  render();
+});
+byId("query").addEventListener("input", (event) => {
+  active.query = event.target.value;
+  renderSearch();
+});
+byId("open-file").addEventListener("click", () => byId("project-file").click());
+byId("project-file").addEventListener("change", async (event) => {
+  const sequence = ++importRequest;
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+  if (file.size > 1024 * 1024) return notice("tooLarge");
+  try {
+    const data = JSON.parse(await file.text());
+    if (sequence !== importRequest) return;
+    if (!validate(data)) return notice("invalid");
+    const existing = catalog.find(({data: {project}}) => project.id === data.project.id
+      && project.revision === data.project.revision);
+    if (existing && JSON.stringify(existing.data) !== JSON.stringify(data)) return notice("conflict");
+    pendingFile = existing ?? {data, filename: file.name, query: "", operation: data.routes[0]?.operation};
+    notice();
+    byId("preview-summary").textContent = file.name + " · " + data.project.id + " / " + data.project.revision
+      + " · " + data.project.name[language];
+    byId("preview").showModal();
+  } catch {
+    if (sequence === importRequest) notice("invalid");
+  }
+});
+function closePreview(apply) {
+  if (pendingFile && apply) {
+    if (!catalog.includes(pendingFile)) catalog.push(pendingFile);
+    active = pendingFile;
+    render();
+  }
+  pendingFile = null;
+  byId("preview").close();
+  byId("open-file").focus();
+}
+byId("preview").querySelector("[value=apply]").addEventListener("click", () => closePreview(true));
+byId("preview").querySelector("[value=cancel]").addEventListener("click", () => closePreview(false));
+byId("preview").addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closePreview(false);
+});
+
+setTheme();
+render();
+
+
+</script>
+</body>
+</html>

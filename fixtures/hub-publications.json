@@ -1,0 +1,20 @@
+{
+  "project": "EPC-042",
+  "revision": "C04",
+  "publications": [
+    {
+      "from": "Standard",
+      "package": "standard",
+      "revision": "STD-05",
+      "records": ["MOT.POWER", "PMP.HEAD"],
+      "previous": {"revision": "STD-04", "records": ["MOT.POWER"]}
+    },
+    {
+      "from": "Audit",
+      "package": "validated",
+      "revision": "VAL-08",
+      "records": ["P-102 / PMP.HEAD"],
+      "previous": null
+    }
+  ]
+}

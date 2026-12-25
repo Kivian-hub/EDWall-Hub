@@ -1,0 +1,5 @@
+# Preserve exact bytes: release bundles and fixtures carry recorded SHA-256 values.
+* -text
+*.zip binary
+*.png binary
+*.pdf binary

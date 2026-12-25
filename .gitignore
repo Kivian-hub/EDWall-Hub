@@ -1,0 +1,30 @@
+# Local evidence, caches, generated data and secrets never belong to the repository
+.local/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+node_modules/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+*.pem
+*.key
+*.pfx
+*.p12
+.env
+.env.*
+# Internal coordination notes are kept locally and not published in this candidate
+/AGENTS.md
+/START.md
+/PLAN.md
+/release/**/__pycache__/
+/release/**/*.pyc

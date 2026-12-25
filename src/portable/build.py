@@ -1,0 +1,88 @@
+"""Build the offline Hub and its independent demonstration entry points."""
+
+import argparse
+import json
+from html import escape
+from pathlib import Path
+
+
+SOURCE = Path(__file__).resolve().parent
+ROOT = SOURCE.parents[1]
+OUTPUT = ROOT / "portable"
+MODULES = ("Standard", "Audit", "3D", "Handover")
+
+
+def inline_script(value):
+    return value.replace("</", "<\\/")
+
+
+def sample_project(modules):
+    data = json.loads((ROOT / "fixtures/hub-project.json").read_text(encoding="utf-8"))
+    for module in data["modules"]:
+        module["demoEntry"] = module["id"] in modules
+        if module["demoEntry"] and module["version"] is None:
+            module["version"] = "0.1.0-demo"
+    return data
+
+
+def style():
+    return "".join(SOURCE.joinpath(name).read_text(encoding="utf-8") for name in ("atlas.css", "hub.css"))
+
+
+def publications():
+    return inline_script(ROOT.joinpath("fixtures/hub-publications.json").read_text(encoding="utf-8"))
+
+
+def render_hub(project, modules, server=None):
+    assets = {
+        "STYLE": style(),
+        "FIXTURE": inline_script(json.dumps(project, ensure_ascii=False)),
+        "STRINGS": inline_script(SOURCE.joinpath("strings.js").read_text(encoding="utf-8")),
+        "APP": inline_script(SOURCE.joinpath("hub.js").read_text(encoding="utf-8")),
+        "PROFILE": inline_script(json.dumps({"modules": modules, "server": server}, ensure_ascii=False)),
+        "EDITION": "Server" if server is not None else "Portable",
+        "CONNECT": "'none'" if server is None else "'self'",
+        "PUBLICATIONS": publications(),
+        "EXCHANGE": inline_script(SOURCE.joinpath("exchange.js").read_text(encoding="utf-8")),
+        "HUB_EXCHANGE": inline_script(SOURCE.joinpath("hub-exchange.js").read_text(encoding="utf-8")),
+        "SERVER_APP": "" if server is None else "\n".join(
+            inline_script(ROOT.joinpath("src/server", name).read_text(encoding="utf-8"))
+            for name in ("transfer-map.js", "baselines.js", "navigation.js", "workspace.js", "ew02.js", "ew04.js")
+        ),
+    }
+    page = SOURCE.joinpath("hub.html").read_text(encoding="utf-8")
+    for name, content in assets.items():
+        page = page.replace(f"@@{name}@@", content)
+    return page
+
+
+def render_module(name, edition="Portable"):
+    module_page = SOURCE.joinpath("module.html").read_text(encoding="utf-8")
+    exchange = ""
+    if edition == "Portable":
+        data = inline_script(json.dumps(sample_project(MODULES), ensure_ascii=False))
+        fixture = f"const moduleFixture = {data};\nconst modulePublications = {publications()};\n"
+        exchange = fixture + inline_script(SOURCE.joinpath("exchange.js").read_text(encoding="utf-8"))
+        exchange += "\n" + inline_script(SOURCE.joinpath("module-exchange.js").read_text(encoding="utf-8"))
+    return (module_page.replace("@@STYLE@@", style()).replace("@@MODULE@@", escape(name))
+            .replace("@@EDITION@@", edition).replace("@@MODULE_EXCHANGE@@", exchange))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--modules", nargs="*", choices=MODULES)
+    parser.add_argument("--output", type=Path, default=OUTPUT)
+    args = parser.parse_args()
+    modules = (MODULES[:2] if args.modules is None
+               else tuple(name for name in MODULES if name in args.modules))
+    output = args.output.resolve()
+    if output == ROOT or not output.is_relative_to(ROOT) or output.is_relative_to(ROOT / "legacy"):
+        parser.error("Choose a Hub build directory outside legacy")
+    output.mkdir(exist_ok=True, parents=True)
+    (output / "EDWall.html").write_text(render_hub(sample_project(modules), modules), encoding="utf-8", newline="\n")
+    for name in modules:
+        (output / f"{name}.html").write_text(render_module(name), encoding="utf-8", newline="\n")
+
+
+if __name__ == "__main__":
+    main()

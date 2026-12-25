@@ -1,0 +1,34 @@
+{
+  "schema": "ew06-hub-release-update-rollback-summary-1",
+  "release": "EDWall-Hub-0.3.0-ew06.1",
+  "testResult": "allPass true",
+  "note": "training-structural; previous pair = EW-05 delivered Hub portable+server zips; update is packaging/metadata (runtime files same) plus new data case; rollback restores old program+SQLite bytes and workspace state. Exact per-step hashes: Hub/.local/checks/ew06-hub-release/update-rollback-result.json.",
+  "oldArchives": {
+    "portableZipSha256": "b9a6ce35763b883c2b48830fceeaf7ab94d155af57bf09b238669876113ad6f1",
+    "serverZipSha256": "24f3b6bf34f02cb313fd2f0a948b38a4bac04e950219655cb24088693b5cedb8"
+  },
+  "baseline": {
+    "revision": 1,
+    "modules": [
+      "Standard",
+      "Audit",
+      "3D"
+    ]
+  },
+  "afterUpdate": {
+    "revisionAfterNewCase": 2
+  },
+  "afterRollback": {
+    "revision": 1,
+    "equalsBaseline": true
+  },
+  "checks": {
+    "programRestored": true,
+    "dbRestored": true,
+    "stateRestored": true,
+    "updateAcceptedNewCase": true,
+    "consistentPair": true
+  },
+  "allPass": true,
+  "newArchiveNote": "Exact new archive SHA-256 is in external Hub/.local/checks/ew06-hub-release/build-release-result.json and in the accompanying manifest; not embedded here to avoid self-reference."
+}

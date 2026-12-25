@@ -1,0 +1,24 @@
+{
+  "revision": "STD-1",
+  "class_rules": [
+    {
+      "kind": "pump",
+      "field": "power",
+      "unit": "kW",
+      "required": true,
+      "exclusive_minimum": "0"
+    }
+  ],
+  "cross_checks": [
+    {
+      "left": "loads.motor_id",
+      "right": "equipment.entity_id",
+      "kind": "motor",
+      "compare": [
+        "power",
+        "unit"
+      ],
+      "relation": "exact_numeric_and_unit"
+    }
+  ]
+}

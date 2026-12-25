@@ -1,0 +1,7 @@
+from_id,to_id,relation,status
+EQ-02,L-101,reflected_in,confirmed
+L-101,LOAD-01,row_of,confirmed
+LOAD-01,WP-01,required_for,confirmed
+EQ-02,EQ-01,drives,confirmed
+EQ-01,WP-01,required_for,confirmed
+EQ-02,EQ-03,drives,candidate

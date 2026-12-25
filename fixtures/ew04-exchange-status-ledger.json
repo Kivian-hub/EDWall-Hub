@@ -1,0 +1,162 @@
+{
+  "schemaVersion": "ew04-hub-exchange-status-1",
+  "scope": "training-structural",
+  "training": true,
+  "generatedAt": "2026-12-24T14:58:07Z",
+  "transfers": [
+    {
+      "transferId": "EW04-E17-R3-3D-HANDOVER",
+      "projectId": "PS-01",
+      "route": "3D → Handover",
+      "packageId": "EW03-E17-MODEL-01",
+      "revision": "R3",
+      "dispatch": {
+        "from": "3D",
+        "to": "Handover",
+        "at": "2026-12-24T12:45:48Z",
+        "request": ".local/dh-coordination/requests/20261224-1545-3D-to-Handover.md",
+        "requestStatus": "ANSWERED",
+        "manifestSha256": "b43a2191803a9517a30fd6d33bbbc3ae1eae6b9b27a5babd5d6f719f3e06fa7b",
+        "payloadSha256": "efaee5a392c556868d9f9333a5fe324928d77a5ded0d09e0edfbdcdaf244eb96"
+      },
+      "receipt": {
+        "id": "HO-EW04-E17-R3-ACCEPT-01",
+        "sha256": "dcbfb19a5d8858b9d8ba2c3cd844fcd4572daa1e97a2f4a18f72e3dd4c8fbb69",
+        "at": "2026-12-24T12:48:40Z",
+        "evidence": "Handover/.local/checks/ew04-e17-r3-receive/receipt.json",
+        "verifierExit": 0,
+        "verifierChecks": 126,
+        "closurePassed": true
+      },
+      "decision": {
+        "value": "accepted-training-structural",
+        "recipient": "Handover",
+        "productAcceptance": false,
+        "publication": false,
+        "profileState": "draft"
+      }
+    },
+    {
+      "transferId": "EW04-TRAINING-RETURN-DATA-01",
+      "projectId": "EW04-TRAINING",
+      "route": "Handover → Audit",
+      "packageId": "EW04-TRAINING-RETURN-DATA-01",
+      "revision": "R1",
+      "dispatch": null,
+      "receipt": null,
+      "decision": null,
+      "returnRequest": {
+        "kind": "return-data",
+        "preparedAt": "2026-12-24T13:23:00Z",
+        "manifestSha256": "298313f4ed4dcec38e190a66ecb50640ce2d9e6bf4c9a8a3c30a2688016edec9",
+        "payloadSha256": "fa57f85cdc9aebdeb1408ad130c451a95c91429a8279b5fdd68a352a1a5e52d3",
+        "manifest": "Contracts/fixtures/ew04-training-contracts-0.1.0/return-data/manifest.json",
+        "payload": "Contracts/fixtures/ew04-training-contracts-0.1.0/return-data/files/data/payload.json",
+        "status": "open",
+        "reason": "Training-only data return: source evidence for the power attribute is missing",
+        "responsibleId": "audit-training-owner",
+        "dueAt": "2026-12-31T17:00:00Z",
+        "evidence": [
+          "EW04-TRAINING-EVIDENCE-01#/source/row-7"
+        ],
+        "subject": {
+          "kind": "attribute",
+          "objectId": "EW04-TRAINING-OBJECT-01",
+          "propertyId": "power"
+        }
+      }
+    },
+    {
+      "transferId": "EW04-TRAINING-RETURN-MODEL-01",
+      "projectId": "EW04-TRAINING",
+      "route": "Handover → 3D",
+      "packageId": "EW04-TRAINING-RETURN-MODEL-01",
+      "revision": "R1",
+      "dispatch": null,
+      "receipt": null,
+      "decision": null,
+      "returnRequest": {
+        "kind": "return-model",
+        "preparedAt": "2026-12-24T13:24:00Z",
+        "manifestSha256": "3d96c42cdf4ca5197ceb56a931be363c11aa03f9cc77c70db1e9dce9cd926606",
+        "payloadSha256": "920dd0a879b819d27e00f1214377ff83d99dae652755df96b3603830c8a6e9f9",
+        "manifest": "Contracts/fixtures/ew04-training-contracts-0.1.0/return-model/manifest.json",
+        "payload": "Contracts/fixtures/ew04-training-contracts-0.1.0/return-model/files/data/payload.json",
+        "status": "open",
+        "reason": "Training-only model return: the saved view shows a mismatch with the requirement",
+        "responsibleId": "3d-training-owner",
+        "dueAt": "2026-12-31T17:00:00Z",
+        "evidence": [
+          "EW04-TRAINING-EVIDENCE-02#/view/EW04-TRAINING-VIEW-01"
+        ],
+        "snapshotId": "EW04-TRAINING-SNAPSHOT-01",
+        "modelRevision": "M-EW04-TRAINING-1",
+        "elementId": "G-EW04-TRAINING-01",
+        "savedViewId": "EW04-TRAINING-VIEW-01",
+        "requirement": "Training-only requirement: the element name and power binding must match the accepted slice"
+      }
+    },
+    {
+      "transferId": "EW04-E17-R4-3D-HANDOVER",
+      "projectId": "PS-01",
+      "route": "3D → Handover",
+      "packageId": "EW03-E17-MODEL-01",
+      "revision": "R4",
+      "dispatch": {
+        "from": "3D",
+        "to": "Handover",
+        "at": "2026-12-24T14:33:19Z",
+        "request": ".local/dh-coordination/requests/20261224-1733-3D-to-Handover.md",
+        "requestStatus": "ANSWERED",
+        "manifestSha256": "5eb30adf7d050320791cf69948ec6dc6e2003d5588c93ee2be81348fab930cd9",
+        "payloadSha256": "31a3d8d0816942098d14119445971055694cf6af5463f820215098db9fc41c74"
+      },
+      "receipt": {
+        "id": "HO-EW04-E17-R4-ACCEPT-01",
+        "sha256": "674096ea16671f4421812686c9fd921e29b08b76090b0d37bf0a634b508a9375",
+        "at": "2026-12-24T14:35:12Z",
+        "evidence": "Handover/.local/checks/ew04-e17-r4-receive/receipt.json",
+        "verifierExit": 0,
+        "verifierChecks": 52,
+        "closurePassed": true
+      },
+      "decision": {
+        "value": "accepted-training-structural",
+        "recipient": "Handover",
+        "productAcceptance": false,
+        "publication": false,
+        "profileState": "draft"
+      },
+      "release": {
+        "baseline": {
+          "packageId": "HO-EW04-R4-BASELINE-TRAIN",
+          "revision": "1",
+          "manifestSha256": "d2acce47839164c15a4e9053a57deb0adf4000ebd04fef36601150842b2ec66f",
+          "payloadSha256": "dd6d500ff0cff0d0e1ca51d3db953fc93ac026023d669d6cc1e24738851b685a",
+          "evidence": "Handover/.local/checks/ew04-r4-release/out/baseline-package/manifest.json"
+        },
+        "set": {
+          "packageId": "HO-EW04-R4-RELEASE-TRAIN-01",
+          "revision": "1",
+          "manifestSha256": "9f691a4b4f7e7ab85797a3fa43012b6865473de2773a58ffbace86afe40927ec",
+          "payloadSha256": "8b6370ac07e3122d1c41a0f836cd42b3781456f0e871d666160bfdd2a653e91d",
+          "evidence": "Handover/.local/checks/ew04-r4-release/out/handover-set/manifest.json"
+        },
+        "compositionSha256": "f09b1a7a89da361208e74adc2abfe31b834c5cf17b285e6885d0f2b46e261a0f",
+        "decisionId": "HO-EW04-R4-RELEASE-TRAIN-DECISION-02",
+        "decisionSha256": "1df678baff022fecb9493d9bc8c1c110706410594d4a714135eb85b1ca6d3a6c"
+      },
+      "response": {
+        "packageId": "HO-EW04-R4-CUSTOMER-RESPONSE-TRAIN-01",
+        "revision": "1",
+        "manifestSha256": "5cf458f84d27bab8ae4f992e434de6e40628e1a811762b92798c50adb4641e23",
+        "payloadSha256": "a8dcfe0e60fb163ef2386cec05a6ac143cb42363c153ae61da61f4a158839f94",
+        "outcome": "accepted-training",
+        "actorId": "synthetic-customer-EW04",
+        "recordedAt": "2026-12-24T14:54:20Z",
+        "recordSha256": "0413d9d18876b6662b178ac06607ce2c332bbc1e0663f8d3d5e4b9daaa6312d4",
+        "evidence": "Handover/.local/checks/ew04-r4-response-nohub/out/response-record.json"
+      }
+    }
+  ]
+}
