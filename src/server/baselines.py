@@ -178,7 +178,14 @@ class Recovery:
             review.append(self.active)
         diff = []
         if self.candidate:
-            diff = self.publications.algorithms(self.active) + self.publications.algorithms(self.candidate)
+            active_algs = self.publications.algorithms(self.active)
+            candidate_algs = self.publications.algorithms(self.candidate)
+            active_set = set(active_algs)
+            candidate_set = set(candidate_algs)
+            diff = list(dict.fromkeys(
+                [item for item in candidate_algs if item not in active_set]
+                + [item for item in active_algs if item not in candidate_set]
+            ))
         return {"state": "recovered", "synthetic": True, "projectId": self.publications.project,
                 "active": self.active, "generation": self.generation, "candidate": self.candidate,
                 "waiting": self.waiting(), "reviewRequired": review, "algorithmDiff": diff,

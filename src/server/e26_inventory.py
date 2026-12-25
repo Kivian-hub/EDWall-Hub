@@ -20,12 +20,20 @@ def _contract_module(name: str) -> bool:
 
 
 def _load_contract_helpers():
-    """Load Contracts helpers, then restore the process module state.
+    """Load Contracts helpers, preferring an installed edwall-contracts package.
 
-    Hub's pinned CT-3 tests import another edwall_contracts copy from
-    .local/contracts. Leaving this verifier's imports in sys.modules would
-    make those imports resolve to the working-tree Contracts package.
+    When not installed, loads from working-tree Contracts/src and restores
+    sys.modules so Hub's pinned CT-3 tests (which import another edwall_contracts
+    copy from .local/contracts) are not polluted.
     """
+    try:
+        from edwall_contracts.package import inspect_package, verify_closure
+        from edwall_contracts.profiles import resolve_profile
+        from tectum.contracts.validation import ContractError
+        if (Path(resolve_profile.__globals__.get("__file__", "")).resolve().parent / "profiles-0.1.6.json").is_file():
+            return inspect_package, verify_closure, resolve_profile, ContractError
+    except ImportError:
+        pass
     saved_path = list(sys.path)
     saved_modules = {name: module for name, module in list(sys.modules.items())
                      if _contract_module(name)}
@@ -85,15 +93,27 @@ def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _within(root: Path, relative: str) -> Path:
+    _require(isinstance(relative, str) and bool(relative) and not Path(relative).is_absolute(),
+             "FILE_PATH", f"unsafe relative path: {relative!r}")
+    base = root.resolve()
+    candidate = base / relative
+    resolved = candidate.resolve()
+    _require(resolved == candidate and resolved.is_relative_to(base),
+             "FILE_PATH", f"path escapes root: {relative!r}")
+    return resolved
+
+
 def read_wire(directory: Path, *, training: bool = True, purpose: str | None = None) -> dict:
     """Read a wire directory and let Contracts validate the envelope and bytes."""
     directory = Path(directory)
-    raw = (directory / "manifest.json").read_bytes()
+    raw = _within(directory, "manifest.json").read_bytes()
     manifest = json.loads(raw)
-    files = {row["path"]: (directory / "files" / row["path"]).read_bytes()
+    files_root = directory / "files"
+    files = {row["path"]: _within(files_root, row["path"]).read_bytes()
              for row in manifest["files"]}
-    present = {path.relative_to(directory / "files").as_posix()
-               for path in (directory / "files").rglob("*") if path.is_file()}
+    present = {path.relative_to(files_root).as_posix()
+               for path in files_root.rglob("*") if path.is_file()}
     _require(present == set(files), "FILE_INVENTORY", f"{directory}: files differ from manifest")
     selected = manifest["purpose"] if purpose is None else purpose
     packet = inspect_package(raw, files, project_id=manifest["projectId"], purpose=selected,
@@ -115,7 +135,8 @@ def _resolve_reference(ref, field: str, index: int, project: str, by_identity: d
     return target
 
 
-def validate_inventory_details(manifest: dict, payload: dict, dependencies: list[dict]) -> dict:
+def validate_inventory_details(manifest: dict, payload: dict, dependencies: list[dict],
+                               *, closure_identities: set | None = None) -> dict:
     """Validate the reference depth and agreed-fact lookups left to the recipient."""
     _require(type(payload) is dict and set(payload) == INVENTORY_FIELDS, "INVENTORY_FIELDS", "exact required fields")
     by_identity = {(d["manifest"]["projectId"], d["manifest"]["packageId"], d["manifest"]["revision"]): d
@@ -156,8 +177,10 @@ def validate_inventory_details(manifest: dict, payload: dict, dependencies: list
         _require(type(fact) is dict, "AGREED_FACT_SHAPE", f"agreedFacts[{index}]")
         if fact.get("kind") == "value":
             _require(set(fact) == VALUE_FIELDS, "AGREED_FACT_SHAPE", f"agreedFacts[{index}]")
-            target = by_identity.get((manifest["projectId"], fact["packageId"], fact["revision"]))
-            _require(target is not None, "AGREED_FACT_UNAVAILABLE", f"agreedFacts[{index}]")
+            fact_identity = (manifest["projectId"], fact["packageId"], fact["revision"])
+            target = by_identity.get(fact_identity)
+            _require(target is not None and (closure_identities is None or fact_identity in closure_identities),
+                     "AGREED_FACT_UNAVAILABLE", f"agreedFacts[{index}]")
             _require(target["manifestSha256"] == fact["manifestSha256"], "AGREED_FACT_MISMATCH",
                      f"agreedFacts[{index}]")
             matches = [value for value in target["payload"].get("values", [])
@@ -166,11 +189,15 @@ def validate_inventory_details(manifest: dict, payload: dict, dependencies: list
                        and value.get("propertyId") == fact["propertyId"]
                        and value.get("decisionId") == fact["decisionId"]]
             _require(len(matches) == 1, "AGREED_FACT_NOT_FOUND", f"agreedFacts[{index}]")
-            fact_values.add((fact["objectId"], fact["propertyId"], fact["decisionId"]))
+            fact_key = (fact["objectId"], fact["propertyId"], fact["decisionId"])
+            _require(fact_key not in fact_values, "DUPLICATE_AGREED_FACT", f"agreedFacts[{index}]")
+            fact_values.add(fact_key)
         elif fact.get("kind") == "link":
             _require(set(fact) == LINK_FIELDS, "AGREED_FACT_SHAPE", f"agreedFacts[{index}]")
-            target = by_identity.get((manifest["projectId"], fact["packageId"], fact["revision"]))
-            _require(target is not None, "AGREED_FACT_UNAVAILABLE", f"agreedFacts[{index}]")
+            fact_identity = (manifest["projectId"], fact["packageId"], fact["revision"])
+            target = by_identity.get(fact_identity)
+            _require(target is not None and (closure_identities is None or fact_identity in closure_identities),
+                     "AGREED_FACT_UNAVAILABLE", f"agreedFacts[{index}]")
             _require(target["manifestSha256"] == fact["manifestSha256"], "AGREED_FACT_MISMATCH",
                      f"agreedFacts[{index}]")
             matches = [link for link in target["payload"].get("links", [])
@@ -180,7 +207,9 @@ def validate_inventory_details(manifest: dict, payload: dict, dependencies: list
                        and link.get("targetId") == fact["targetId"]
                        and link.get("decisionId") == fact["decisionId"]]
             _require(len(matches) == 1, "AGREED_FACT_NOT_FOUND", f"agreedFacts[{index}]")
-            fact_links.add((fact["objectId"], fact["relationId"], fact["targetId"], fact["decisionId"]))
+            fact_key = (fact["objectId"], fact["relationId"], fact["targetId"], fact["decisionId"])
+            _require(fact_key not in fact_links, "DUPLICATE_AGREED_FACT", f"agreedFacts[{index}]")
+            fact_links.add(fact_key)
         else:
             _require(False, "AGREED_FACT_KIND", f"agreedFacts[{index}]")
 
@@ -200,7 +229,9 @@ def verify_e26_inventory(inventory_dir: Path, dependency_dirs: list[Path]) -> di
     by_identity = {d["packet"].identity: d["packet"] for d in dependencies}
     _require(len(by_identity) == len(dependencies), "DUPLICATE_PACKAGE", "dependency identities")
     chain = verify_closure(root["packet"], lambda pin: by_identity.get(pin.identity), training=True)
-    details = validate_inventory_details(manifest, root["payload"], dependencies)
+    chain_identities = {p.identity for p in chain}
+    details = validate_inventory_details(manifest, root["payload"], dependencies,
+                                         closure_identities=chain_identities)
     return {"manifestSha256": root["manifestSha256"], "payloadSha256": root["payloadSha256"],
             "profile": {"kind": profile.kind, "producer": profile.producer,
                         "profileVersion": profile.profile_version, "purpose": profile.purpose,

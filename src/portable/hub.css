@@ -50,6 +50,7 @@ dd { margin: 0; }
 .status { display: inline-block; padding: 2px 7px; background: var(--wash); color: var(--muted); }
 .status.pending { color: var(--warn); background: var(--warnbg); }
 .status.applied { color: var(--good); background: var(--goodbg); }
+.status.rejected { color: var(--bad); background: var(--badbg); }
 .route-actions { padding: 12px 16px; }
 .exchange-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .exchange-controls [role=status] { width: 100%; }

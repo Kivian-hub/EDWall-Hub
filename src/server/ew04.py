@@ -111,7 +111,7 @@ def _validate_response(block):
         raise ValueError("EW-04 response digest is invalid")
     if not _utc(block["recordedAt"]):
         raise ValueError("EW-04 response time is invalid")
-    if "training" not in block["outcome"]:
+    if not re.fullmatch(r"[a-z]+-training(?:-structural)?", block["outcome"]):
         raise ValueError("EW-04 response outcome must stay training-only")
 
 
@@ -152,6 +152,8 @@ def validate_ledger(data):
             for key in ("from", "to", "at", "request", "requestStatus"):
                 if not _text(dispatch[key]):
                     raise ValueError("EW-04 dispatch field is invalid")
+            if not _utc(dispatch["at"]):
+                raise ValueError("EW-04 dispatch time is invalid")
             if not _sha(dispatch["manifestSha256"]) or not _sha(dispatch["payloadSha256"]):
                 raise ValueError("EW-04 dispatch digest is invalid")
         if receipt is not None:
@@ -159,6 +161,8 @@ def validate_ledger(data):
             for key in ("id", "at", "evidence"):
                 if not _text(receipt[key]):
                     raise ValueError("EW-04 receipt field is invalid")
+            if not _utc(receipt["at"]):
+                raise ValueError("EW-04 receipt time is invalid")
             if not _sha(receipt["sha256"]):
                 raise ValueError("EW-04 receipt digest is invalid")
             if (type(receipt["verifierExit"]) is not int or type(receipt["verifierChecks"]) is not int

@@ -4,7 +4,8 @@ const ew02Text = {
     scope: "Training structural; receipt verified against the active receiver revision",
     loading: "Loading the EW-02 route…",
     unavailable: "The EW-02 route is unavailable.",
-    summary: "16 rows · 16/16 passed · 64/64 checks",
+    rowsLabel: "rows",
+    passedLabel: "passed",
     cells: "checks",
     active: "Active revision",
     receipt: "Hub receipt",
@@ -18,7 +19,8 @@ const ew02Text = {
     scope: "Учебная структурная проверка; квитанция сверена с активной ревизией получателя",
     loading: "Загрузка маршрута EW-02…",
     unavailable: "Маршрут EW-02 недоступен.",
-    summary: "16 строк · 16/16 пройдено · 64/64 проверок",
+    rowsLabel: "строк",
+    passedLabel: "пройдено",
     cells: "проверок",
     active: "Активная ревизия",
     receipt: "Квитанция Hub",
@@ -91,8 +93,12 @@ function renderEw02() {
   if (ew02Busy) { panel.append(element("p", ew02T("loading"))); return; }
   if (!ew02Data) { panel.append(element("p", ew02T("unavailable") + (ew02Message ? " · " + ew02Message : ""))); return; }
   const summary = ew02Data.summary;
-  panel.append(element("p", ew02T("summary") + " · " + summary.hubPass + "/" + summary.rows
-    + " PASS · " + summary.hubCellsPass + " " + ew02T("cells"), "small"));
+  const rowCount = summary && Number.isInteger(summary.rows) ? summary.rows : ew02Data.rows.length;
+  const passCount = summary && Number.isInteger(summary.hubPass) ? summary.hubPass : "—";
+  const cellsText = summary && Number.isInteger(summary.hubCellsPass)
+    ? " · " + summary.hubCellsPass + " " + ew02T("cells") : "";
+  panel.append(element("p", rowCount + " " + ew02T("rowsLabel") + " · "
+    + passCount + "/" + rowCount + " " + ew02T("passedLabel") + cellsText, "small"));
   const notice = element("p", "", "small");
   notice.setAttribute("role", "status");
   if (ew02Message) {

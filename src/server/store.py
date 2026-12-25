@@ -47,6 +47,8 @@ class Store:
     @contextmanager
     def connect(self):
         connection = sqlite3.connect(self.database, timeout=5)
+        connection.execute("PRAGMA journal_mode=WAL")
+        connection.execute("PRAGMA busy_timeout=5000")
         try:
             with connection:
                 yield connection

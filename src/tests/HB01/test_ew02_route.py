@@ -151,13 +151,12 @@ def test_ew02_verify_active_state_comes_from_live_endpoint_not_ledger(accounts):
                               "activePackageId": "live-package-from-3d", "activeDataDigest": "f" * 64}
         status, raw, _ = request(server, "POST", "/api/ew02", body=claim_body(row), cookie=cookie)
         assert status == 409 and json.loads(raw)["error"] == "ACTIVE_REVISION_MISMATCH"
+        # HB-H1: an R1 receipt must not verify against a live R2 active revision
+        # even when the caller mirrors the live revision fields.
         live_claim = dict(claim_body(row), activeRevision="R2", activePackageId="live-package-from-3d",
                           activeDataDigest="f" * 64)
         status, raw, _ = request(server, "POST", "/api/ew02", body=live_claim, cookie=cookie)
-        assert status == 200
-        result = json.loads(raw)
-        assert result["verifiedAgainst"] == "live-3d" and result["activeRevision"] == "R2"
-        assert result["activePackageId"] == "live-package-from-3d"
+        assert status == 409 and json.loads(raw)["error"] == "ACTIVE_REVISION_MISMATCH"
         # The catalog ledger was not mutated by the live answer.
         assert json.loads(request(server, "GET", "/api/ew02", cookie=cookie)[1])["rows"][0]["activeRevision"] == "R1"
 

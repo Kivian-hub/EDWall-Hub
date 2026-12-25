@@ -3,6 +3,7 @@
 import argparse
 import getpass
 import json
+import os
 import secrets
 import sqlite3
 import time
@@ -16,16 +17,18 @@ from urllib.parse import parse_qs, urlsplit
 from portable.build import MODULES, ROOT, render_hub, render_module, style
 from server.ew02 import Ew02Error, Ew02Routes
 from server.ew04 import Ew04Routes
+from server.intake import IntakeStore
 from server.store import Conflict, Forbidden, Store
 
 
 SOURCE = Path(__file__).resolve().parent
 SESSION_AGE = 8 * 60 * 60
+MAX_SESSIONS = 1024
 
 
 class HubServer(ThreadingHTTPServer):
     def __init__(self, store, port, *, transfer_kit=None, baseline_workspace=None, ew02_ledger=None,
-                 ew02_live_url=None, ew04_status_ledger=None):
+                 ew02_live_url=None, ew02_bearer_token=None, ew04_status_ledger=None):
         if transfer_kit is not None:
             from server.transfer import LocalTransfer
             self.transfer = LocalTransfer(store, transfer_kit)
@@ -46,7 +49,8 @@ class HubServer(ThreadingHTTPServer):
         self.ew02 = None
         if ew02_ledger is not None:
             try:
-                self.ew02 = Ew02Routes(ew02_ledger, live_url_template=ew02_live_url)
+                self.ew02 = Ew02Routes(ew02_ledger, live_url_template=ew02_live_url,
+                                       bearer_token=ew02_bearer_token)
             except (OSError, ValueError) as error:
                 raise ValueError(str(error)) from error
         self.ew04 = None
@@ -57,6 +61,7 @@ class HubServer(ThreadingHTTPServer):
                 raise ValueError(str(error)) from error
         super().__init__(("127.0.0.1", port), Handler)
         self.store = store
+        self.intake = IntakeStore(store.database)
         self.origin = f"http://127.0.0.1:{self.server_port}"
         self.sessions = {}
         self.session_lock = Lock()
@@ -66,6 +71,9 @@ class HubServer(ThreadingHTTPServer):
             now = time.monotonic()
             self.sessions = {key: value for key, value in self.sessions.items() if value[1] > now}
             self.sessions.pop(previous, None)
+            while len(self.sessions) >= MAX_SESSIONS:
+                oldest = min(self.sessions, key=lambda key: self.sessions[key][1])
+                self.sessions.pop(oldest, None)
             token = secrets.token_urlsafe(32)
             self.sessions[token] = (user, now + SESSION_AGE)
             return token
@@ -101,6 +109,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
             self.send_header("Referrer-Policy", "no-referrer")
             if cookie is not None:
                 self.send_header("Set-Cookie", cookie)
@@ -158,6 +167,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.error(HTTPStatus.NOT_FOUND, "not_found")
             else:
                 self.reply(HTTPStatus.OK, self.server.ew04.catalog())
+            return
+        if path == "/api/intake":
+            self.reply(HTTPStatus.OK, self.server.intake.snapshot())
             return
         if path in ("/", "/api/workspace"):
             view = self.server.store.workspace()
@@ -218,6 +230,14 @@ class Handler(BaseHTTPRequestHandler):
                 if body:
                     raise ValueError("invalid_request")
                 self.baseline_command(user, role, rebuild=True)
+            elif path in ("/api/intake/E25", "/api/intake/E26", "/api/intake/E27", "/api/intake/E28"):
+                if role != "coordinator":
+                    raise Forbidden
+                self.intake_submit(path.rsplit("/", 1)[1], body)
+            elif path == "/api/intake/E29":
+                if role != "coordinator":
+                    raise Forbidden
+                self.intake_assemble(body)
             else:
                 self.error(HTTPStatus.NOT_FOUND, "not_found")
         except (ValueError, RecursionError, TimeoutError):
@@ -265,6 +285,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if rebuild:
                 result = store.rebuild(lambda: self.server.store.role(user) == "coordinator")
+                if self.server.navigation is not None and self.server.navigation.index.is_file():
+                    self.server.navigation.reload()
             elif query:
                 params = parse_qs(query, strict_parsing=True, max_num_fields=2)
                 if params.keys() != {"package", "revision"}:
@@ -328,6 +350,33 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self.reply(HTTPStatus.OK, result)
 
+    def intake_submit(self, kind, body):
+        try:
+            result = self.server.intake.submit(kind, body)
+        except ValueError as error:
+            message = str(error)
+            status = HTTPStatus.CONFLICT if message == "IDEMPOTENCY_CONFLICT" else HTTPStatus.BAD_REQUEST
+            self.error(status, message)
+        else:
+            self.reply(HTTPStatus.OK, result)
+
+    def intake_assemble(self, body):
+        try:
+            result = self.server.intake.assemble_e29(
+                baseline_id=body.get("baselineId"),
+                project_id=body.get("projectId"),
+                revision=body.get("revision"),
+                refs=body.get("refs"),
+            )
+        except ValueError as error:
+            message = str(error)
+            status = (HTTPStatus.CONFLICT
+                      if message == "IDEMPOTENCY_CONFLICT" or message.startswith("MISSING_BASELINE_INPUTS:")
+                      else HTTPStatus.BAD_REQUEST)
+            self.error(status, message)
+        else:
+            self.reply(HTTPStatus.OK, result)
+
     def login(self, body, previous):
         user, password = body.get("user"), body.get("password")
         if not isinstance(user, str) or not isinstance(password, str):
@@ -388,6 +437,7 @@ def main():
     try:
         server = HubServer(store, args.port, transfer_kit=kit, baseline_workspace=args.baseline_workspace,
                            ew02_ledger=ew02, ew02_live_url=args.ew02_live_url,
+                           ew02_bearer_token=os.environ.get("EDWALL_EW02_BEARER_TOKEN") or None,
                            ew04_status_ledger=ew04)
     except (OSError, ValueError) as error:
         parser.error(str(error))

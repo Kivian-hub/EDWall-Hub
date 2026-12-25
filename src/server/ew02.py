@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 import json
+import re
 from http.client import HTTPException
 from pathlib import Path
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
 class Ew02Error(ValueError):
@@ -20,13 +21,23 @@ REQUIRED_ROW_FIELDS = frozenset({"rowId", "source", "format", "profile", "recipi
                                   "hubReceiptId", "hubReceiptSha256", "activeRevision",
                                   "activePackageId", "activeDataDigest"})
 LIVE_KEYS = ("activeRevision", "activePackageId", "activeDataDigest")
+ROW_ID_PATTERN = re.compile(r"[A-Za-z0-9_-]+")
 MAX_LIVE_BYTES = 262144
+
+
+class _NoRedirectHandler(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise ValueError("HTTP redirects are not permitted")
+
+
+_OPENER = build_opener(_NoRedirectHandler())
 
 
 class Ew02Routes:
     """Read the Hub-path ledger and verify a receipt against the live 3D active revision."""
 
-    def __init__(self, ledger_path: Path, live_url_template: str | None = None):
+    def __init__(self, ledger_path: Path, live_url_template: str | None = None, *,
+                 bearer_token: str | None = None):
         self.path = Path(ledger_path)
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
@@ -44,8 +55,14 @@ class Ew02Routes:
             if row["rowId"] in self._rows:
                 raise ValueError("Duplicate EW-02 row id")
             self._rows[row["rowId"]] = row
+        summary = data.get("summary")
+        if (not isinstance(summary, dict)
+                or type(summary.get("rows")) is not int
+                or type(summary.get("hubPass")) is not int):
+            raise ValueError("EW-02 ledger summary is invalid")
         self._data = data
         self._live_url_template = live_url_template
+        self._bearer_token = bearer_token or None
         if live_url_template is not None:
             parsed = urlsplit(live_url_template.replace("{rowId}", "ew02-01"))
             if parsed.scheme not in ("http", "https") or parsed.hostname not in ("127.0.0.1", "localhost", "::1"):
@@ -57,13 +74,18 @@ class Ew02Routes:
     def _live_endpoint(self, row_id: str) -> str:
         if self._live_url_template is None:
             raise Ew02Error("LIVE_ENDPOINT_UNAVAILABLE")
+        if not isinstance(row_id, str) or not ROW_ID_PATTERN.fullmatch(row_id):
+            raise Ew02Error("INVALID_REQUEST")
         return self._live_url_template.replace("{rowId}", row_id.lower())
 
     def _live_active(self, row_id: str) -> dict:
         url = self._live_endpoint(row_id)
         try:
-            request = Request(url, headers={"Accept": "application/json"})
-            with urlopen(request, timeout=5) as response:
+            headers = {"Accept": "application/json"}
+            if self._bearer_token is not None:
+                headers["Authorization"] = f"Bearer {self._bearer_token}"
+            request = Request(url, headers=headers)
+            with _OPENER.open(request, timeout=5) as response:
                 if response.status != 200:
                     raise Ew02Error("LIVE_ENDPOINT_UNAVAILABLE")
                 raw = response.read(MAX_LIVE_BYTES + 1)
@@ -93,7 +115,7 @@ class Ew02Routes:
                 or request["receiptSha256"] != row["hubReceiptSha256"]):
             raise Ew02Error("RECEIPT_MISMATCH")
         live = self._live_active(row["rowId"])
-        if any(request[key] != live[key] for key in LIVE_KEYS):
+        if any(request[key] != live[key] or row[key] != live[key] for key in LIVE_KEYS):
             raise Ew02Error("ACTIVE_REVISION_MISMATCH")
         return {"verified": True, "rowId": row["rowId"], "receiptId": row["hubReceiptId"],
                 "receiptSha256": row["hubReceiptSha256"], "activeRevision": live["activeRevision"],

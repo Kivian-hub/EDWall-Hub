@@ -9,19 +9,25 @@ from server.baselines import CatalogError, require, within
 class Navigation:
     def __init__(self, baselines, index):
         self.baselines = baselines
-        data = json.loads(index.read_bytes())
+        self.index = index
+        self.reload()
+
+    def reload(self):
+        data = json.loads(self.index.read_bytes())
         require(data["synthetic"] is True, "ACCESS_DENIED", "Expected a synthetic navigation index")
-        self.project = data["projectId"]
-        self.slices = {}
+        project = data["projectId"]
+        slices = {}
         for item in data["slices"]:
             ref = item["reference"]
-            require(ref["projectId"] == self.project and ref["kind"] == "baseline",
+            require(ref["projectId"] == project and ref["kind"] == "baseline",
                     "CATALOG_INVALID", "Navigation reference does not match its scope")
             pin = ref["manifestSha256"]
             records = {record["id"]: record for record in item["records"]}
-            require(pin not in self.slices and len(records) == len(item["records"]),
+            require(pin not in slices and len(records) == len(item["records"]),
                     "CATALOG_INVALID", "Duplicate navigation identity")
-            self.slices[pin] = ref, records
+            slices[pin] = ref, records
+        self.project = project
+        self.slices = slices
 
     def scoped_records(self, context):
         entry = self.slices.get(context["digest"])
