@@ -99,5 +99,15 @@ dialog p, .actions { padding: 14px 16px; }
 }
 .ew04-return, .ew04-release, .ew04-response { border-top: 1px solid var(--rule); padding-bottom: 8px; }
 .ew04-return > h3, .ew04-release > h3, .ew04-response > h3 { padding: 10px 16px 0; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: var(--on); padding: 8px 12px; z-index: 100; }
+.skip-link:focus { left: 12px; top: 12px; }
 .ew04-return .details div, .ew04-release .details div, .ew04-response .details div { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 5px 16px; }
 .ew04-return .details dd, .ew04-release .details dd, .ew04-response .details dd { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+@media print {
+  :root, :root[data-theme="dark"] { color-scheme: light; --paper: #fff; --surface: #fff; --sheet: #fff; --ink: #132c28; --muted: #3e534b; --rule: #476059; --line: #aabeb4; --wash: #edf1ec; --accent: #124f43; --active: #8a3118; }
+  body { background: #fff; }
+  header .settings, .skip-link, #open-file, #project-file, .exchange-controls { display: none; }
+  .frame { padding-inline: 0; }
+  .panel { break-inside: avoid; }
+}

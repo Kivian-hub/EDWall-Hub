@@ -24,4 +24,4 @@ Use the PR template, keep scope focused, include commands/exit/results and docs 
 
 ## Licensing
 
-Contributions are accepted under the MIT License in LICENSE. Do not add third-party code without recording its license/source in docs SBOM and NOTICE.
+Contributions are accepted under the Apache License, Version 2.0 in LICENSE. Do not add third-party code without recording its license/source in docs SBOM and NOTICE.

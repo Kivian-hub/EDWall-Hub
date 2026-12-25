@@ -3,7 +3,7 @@
 EDWall Hub
 Copyright (c) 2026 EDWall Hub contributors
 
-Licensed under the MIT License (see LICENSE).
+Licensed under the Apache License, Version 2.0 (see LICENSE).
 
 No third-party runtime libraries are bundled: Portable is plain HTML/CSS/JS and Server uses the Python standard library. Pytest is a development-only test runner declared in requirements-dev.txt and is not redistributed in this repository.
 

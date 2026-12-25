@@ -2,7 +2,7 @@
 
 EDWall Hub — локальный координационный каталог и учебное рабочее место для маршрутов обмена EDWall. Portable работает из одного HTML-файла; Server даёт локальный вход, роли и журнал ревизий.
 
-> **Статус:** training-structural, локальный кандидат подготовки к GitHub (EW-07). Не опубликован, не является product acceptance или production-релизом. Runtime-содержимое соответствует принятому учебному EW-06 пакету; новые изменения EW-07 относятся к упаковке репозитория, документации и проверкам.
+> **Статус:** training-structural, локальный post-EW-08 кандидат подготовки к GitHub. Не опубликован, не является product acceptance или production-релизом. Runtime включает принятый учебный EW-06 пакет и последующие локальные маршруты E29/E20/E21/E30 (диспетчеризация, квитанции, журнал выдач и замечания заказчика).
 
 ## Состав репозитория
 
@@ -69,4 +69,4 @@ python -B scripts/secrets_scan.py --history
 
 ## Лицензия
 
-MIT — см. [LICENSE](LICENSE), [NOTICE](NOTICE). История изменений — [CHANGELOG.md](CHANGELOG.md).
+Apache-2.0 — см. [LICENSE](LICENSE), [NOTICE](NOTICE). История изменений — [CHANGELOG.md](CHANGELOG.md).

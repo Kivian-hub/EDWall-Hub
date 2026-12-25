@@ -6,7 +6,7 @@ const deliveryText = {
     rejected: "Rejected", issued: "E20 issued", response: "E21 customer response", recipient: "Recipient",
     baseline: "E29 baseline SHA-256", package: "E20 package SHA-256", archive: "Archive SHA-256",
     assessment: "Assessment SHA-256", recorded: "Recorded (UTC)", decisionPin: "E21 SHA-256", actor: "Account",
-    deliveryE30: "E30 delivery", acceptanceE30: "E30 acceptance", prepared: "Prepared", notes: "Customer comments"
+    deliveryE30: "E30 delivery", acceptanceE30: "E30 acceptance", notes: "Customer comments"
   },
   ru: {
     title: "Комплекты выдачи и решения заказчика", refresh: "Сверить с Handover", checking: "Проверка выдачи…",
@@ -15,7 +15,7 @@ const deliveryText = {
     rejected: "Отклонено", issued: "E20 выдан", response: "E21 · Решение заказчика", recipient: "Адресат",
     baseline: "SHA-256 среза E29", package: "SHA-256 комплекта E20", archive: "SHA-256 архива",
     assessment: "SHA-256 расчёта комплектности", recorded: "Зафиксировано (UTC)", decisionPin: "SHA-256 E21",
-    actor: "Учётная запись", deliveryE30: "E30 · Выдача", acceptanceE30: "E30 · Приёмка", prepared: "Подготовлено",
+    actor: "Учётная запись", deliveryE30: "E30 · Выдача", acceptanceE30: "E30 · Приёмка",
     notes: "Замечания заказчика"
   }
 };
