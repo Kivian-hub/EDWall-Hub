@@ -19,6 +19,7 @@ from server.ew02 import Ew02Error, Ew02Routes
 from server.ew04 import Ew04Routes
 from server.intake import IntakeStore
 from server.registered_dispatch import DispatchError, MAX_DISPATCH, RegisteredDispatch, unique_members
+from server.registered_receipts import RegisteredReceipts
 from server.store import Conflict, Forbidden, Store
 
 
@@ -63,7 +64,8 @@ class HubServer(ThreadingHTTPServer):
                 raise ValueError(str(error)) from error
         self.store = store
         self.intake = IntakeStore(store.database)
-        self.handover_dispatch = (RegisteredDispatch(self.intake, handover_registration, handover_session)
+        self.handover_dispatch = (RegisteredDispatch(self.intake, RegisteredReceipts(store),
+                                                     handover_registration, handover_session)
                                   if handover_registration is not None else None)
         super().__init__(("127.0.0.1", port), Handler)
         self.origin = f"http://127.0.0.1:{self.server_port}"
@@ -157,6 +159,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/transfer":
             self.transfer_command(user, role)
             return
+        if path == "/api/handover/receipts":
+            self.handover_receipts(role, urlsplit(self.path).query)
+            return
         if path == "/api/baselines":
             self.baseline_command(user, role, query=urlsplit(self.path).query)
             return
@@ -178,12 +183,13 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/", "/api/workspace"):
             view = self.server.store.workspace()
             view.update(user=user, role=role, transferEnabled=role == "coordinator" and self.server.transfer is not None,
+                        handoverReceiptsEnabled=role == "coordinator" and self.server.handover_dispatch is not None,
                         baselineEnabled=self.server.baselines is not None, navigationEnabled=self.server.navigation is not None,
                         ew02Enabled=self.server.ew02 is not None, ew04Enabled=self.server.ew04 is not None)
             if path == "/api/workspace":
                 self.reply(HTTPStatus.OK, view)
             else:
-                identity = {key: view[key] for key in ("user", "role", "revision", "transferEnabled",
+                identity = {key: view[key] for key in ("user", "role", "revision", "transferEnabled", "handoverReceiptsEnabled",
                                                       "baselineEnabled", "navigationEnabled", "ew02Enabled",
                                                       "ew04Enabled")}
                 self.html(render_hub(view["project"], view["modules"], identity))
@@ -276,6 +282,34 @@ class Handler(BaseHTTPRequestHandler):
                 self.error(error.status, str(error))
             else:
                 self.reply(HTTPStatus.OK, result)
+
+    def handover_receipts(self, role, query):
+        dispatcher = self.server.handover_dispatch
+        if dispatcher is None:
+            self.error(HTTPStatus.NOT_FOUND, "not_found")
+            return
+        if role != "coordinator":
+            self.error(HTTPStatus.FORBIDDEN, "forbidden")
+            return
+        before = None
+        if query:
+            try:
+                params = parse_qs(query, keep_blank_values=True, strict_parsing=True, max_num_fields=1)
+                raw, = params["before"]
+                if not raw.isascii() or not raw.isdecimal() or len(raw) > 19:
+                    raise ValueError
+                before = int(raw)
+                if not 1 <= before <= 2**63 - 1:
+                    raise ValueError
+            except (KeyError, ValueError):
+                self.error(HTTPStatus.BAD_REQUEST, "invalid_cursor")
+                return
+        try:
+            page = dispatcher.journal.page(dispatcher.project, dispatcher.scope, before)
+        except sqlite3.OperationalError:
+            self.error(HTTPStatus.SERVICE_UNAVAILABLE, "workspace_unavailable")
+        else:
+            self.reply(HTTPStatus.OK, page)
 
     def navigation_query(self, role, source, query):
         navigation = self.server.navigation

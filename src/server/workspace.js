@@ -52,12 +52,14 @@ async function refreshWorkspace() {
   identity.navigationEnabled = state.navigationEnabled;
   identity.ew02Enabled = state.ew02Enabled;
   identity.ew04Enabled = state.ew04Enabled;
+  identity.handoverReceiptsEnabled = state.handoverReceiptsEnabled;
   registryRevision = state.revision;
   render();
   syncTransferMap();
   syncBaselineCatalog();
   syncEw02Route();
   syncEw04Route();
+  refreshRegisteredReceipts();
 }
 
 async function sendRegistration() {
@@ -150,12 +152,14 @@ render();
 renderServerPanel();
 syncTransferMap();
 syncBaselineCatalog();
+refreshRegisteredReceipts();
 byId("language").addEventListener("change", () => {
   sessionStorage.setItem("hub-language", language);
   renderServerPanel();
   renderTransferMap();
   renderBaselineCatalog();
   renderBaselineNavigation();
+  renderRegisteredReceipts();
 });
 byId("theme").addEventListener("click", () => sessionStorage.setItem("hub-theme", theme));
 window.addEventListener("pageshow", (event) => { if (event.persisted) location.reload(); });

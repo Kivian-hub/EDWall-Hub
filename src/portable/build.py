@@ -47,7 +47,8 @@ def render_hub(project, modules, server=None):
         "HUB_EXCHANGE": inline_script(SOURCE.joinpath("hub-exchange.js").read_text(encoding="utf-8")),
         "SERVER_APP": "" if server is None else "\n".join(
             inline_script(ROOT.joinpath("src/server", name).read_text(encoding="utf-8"))
-            for name in ("transfer-map.js", "baselines.js", "navigation.js", "workspace.js", "ew02.js", "ew04.js")
+            for name in ("transfer-map.js", "baselines.js", "navigation.js", "registered-receipts.js",
+                         "workspace.js", "ew02.js", "ew04.js")
         ),
     }
     page = SOURCE.joinpath("hub.html").read_text(encoding="utf-8")

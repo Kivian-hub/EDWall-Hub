@@ -1,10 +1,12 @@
 """Stage a package at an operator-registered Handover loopback receiver."""
 
+from datetime import datetime
 from http import HTTPStatus
 from http.client import HTTPConnection, HTTPException
 import json
 import re
 
+from server.registered_receipts import ReceiptConflict
 
 MAX_DISPATCH = 8 * 1024 * 1024
 MAX_RESPONSE = 16 * 1024
@@ -33,7 +35,7 @@ def unique_members(pairs):
 
 
 class RegisteredDispatch:
-    def __init__(self, registry, path, session):
+    def __init__(self, registry, journal, path, session):
         with path.open("rb") as source:
             raw = source.read(MAX_RESPONSE + 1)
         if len(raw) > MAX_RESPONSE:
@@ -51,6 +53,7 @@ class RegisteredDispatch:
         if not matches(re.compile(r"[A-Za-z0-9_-]{24,256}"), session):
             raise ValueError("EDWALL_HANDOVER_SESSION must contain a Handover session token")
         self.registry = registry
+        self.journal = journal
         self.port = int(match[1])
         self.origin = origin
         self.session = session
@@ -99,6 +102,15 @@ class RegisteredDispatch:
                     "kind": kind, "manifestSha256": record["sha256"]}
         if body["reference"] != expected:
             raise DispatchError(HTTPStatus.CONFLICT, "publication_pin_mismatch")
+        context = {
+            "baseline": {"id": body["baselineId"], "revision": body["baselineRevision"],
+                         "sha256": body["baselineSha256"]},
+            "purpose": body["purpose"], "reference": expected, "producer": producer,
+        }
+        try:
+            self.journal.check(self.project, self.scope, body["transferId"], context)
+        except ReceiptConflict as error:
+            raise DispatchError(HTTPStatus.CONFLICT, str(error)) from error
         envelope = {k: body[k] for k in ("purpose", "reference", "transferId", "requestId", "envelope", "parents")}
         wire = json.dumps(envelope, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
         if len(wire) > MAX_DISPATCH:
@@ -115,8 +127,22 @@ class RegisteredDispatch:
                 code = error if matches(ID, error) else "invalid_package"
                 raise DispatchError(status, "receiver_" + code)
             raise DispatchError(HTTPStatus.BAD_GATEWAY, "receiver_rejected_dispatch")
-        required = {"status": "staged", "slot": body["purpose"], "projectId": self.project,
+        required = {"protocolVersion": "0.1.0", "status": "staged", "slot": body["purpose"], "projectId": self.project,
                     "recipientId": "Handover", "reference": expected, "transferId": body["transferId"]}
-        if any(receipt.get(k) != v for k, v in required.items()) or "decisionReceipt" in receipt:
+        if (receipt.keys() != {*required, "requestId", "actorId", "recordedAt"}
+                or any(receipt.get(k) != v for k, v in required.items())
+                or not matches(ID, receipt["requestId"]) or not isinstance(receipt["actorId"], str)
+                or not 0 < len(receipt["actorId"].strip()) <= 80
+                or not isinstance(receipt["recordedAt"], str)):
             raise DispatchError(HTTPStatus.BAD_GATEWAY, "invalid_receiver_receipt")
+        try:
+            stamp = datetime.strptime(receipt["recordedAt"], "%Y-%m-%dT%H:%M:%SZ")
+            if stamp.strftime("%Y-%m-%dT%H:%M:%SZ") != receipt["recordedAt"]:
+                raise ValueError("invalid receipt timestamp")
+        except ValueError as error:
+            raise DispatchError(HTTPStatus.BAD_GATEWAY, "invalid_receiver_receipt") from error
+        try:
+            self.journal.record(self.project, self.scope, body["transferId"], context, self.policy_digest, receipt)
+        except ReceiptConflict as error:
+            raise DispatchError(HTTPStatus.CONFLICT, str(error)) from error
         return receipt
