@@ -49,6 +49,10 @@ python -B scripts/secrets_scan.py --history
 
 ## Границы и безопасность
 
+Для зарегистрированной отправки в Handover запустите Hub с `--handover-registration` и файлом под `.local/`. Поля файла: `schema` со значением `hub-handover-registration/1`, `origin` с адресом `http://127.0.0.1:<port>`, `projectId`, `scope` и `policySha256` из Handover. Передайте сессионный токен отдельной учётной записи Handover с правом `receive-stage` через `EDWALL_HANDOVER_SESSION`. Храните токен вне регистрации и журналов.
+
+Координатор отправляет POST на `/api/handover/dispatch` с полями `projectId`, `baselineId`, `baselineRevision`, `baselineSha256`, `purpose`, `reference`, `transferId`, `requestId`, `envelope`, `parents`. Hub сверяет сохранённый E29, затем проверяет дескриптор получателя и передаёт пакет по зарегистрированному адресу. Ответ содержит техническую квитанцию staging. Активацию выполняет отдельная роль в Handover. При потере ответа повторите отправку с тем же ID передачи.
+
 - Только training-structural: productAcceptance=false, publication=false; реальная продуктовая приёмка и публикация не заявляются.
 - Server — только loopback, SQLite; нет TLS, LAN, SSO, внешних сервисов. Portable хранит состояние в памяти вкладки.
 - Учебные панели CT-3, EW-02, EW-04, baseline требуют отдельных закреплённых входов под `.local` и в репозиторий/архив не входят.

@@ -18,6 +18,7 @@ from portable.build import MODULES, ROOT, render_hub, render_module, style
 from server.ew02 import Ew02Error, Ew02Routes
 from server.ew04 import Ew04Routes
 from server.intake import IntakeStore
+from server.registered_dispatch import DispatchError, MAX_DISPATCH, RegisteredDispatch, unique_members
 from server.store import Conflict, Forbidden, Store
 
 
@@ -28,7 +29,8 @@ MAX_SESSIONS = 1024
 
 class HubServer(ThreadingHTTPServer):
     def __init__(self, store, port, *, transfer_kit=None, baseline_workspace=None, ew02_ledger=None,
-                 ew02_live_url=None, ew02_bearer_token=None, ew04_status_ledger=None):
+                 ew02_live_url=None, ew02_bearer_token=None, ew04_status_ledger=None,
+                 handover_registration=None, handover_session=None):
         if transfer_kit is not None:
             from server.transfer import LocalTransfer
             self.transfer = LocalTransfer(store, transfer_kit)
@@ -59,9 +61,11 @@ class HubServer(ThreadingHTTPServer):
                 self.ew04 = Ew04Routes(ew04_status_ledger)
             except (OSError, ValueError) as error:
                 raise ValueError(str(error)) from error
-        super().__init__(("127.0.0.1", port), Handler)
         self.store = store
         self.intake = IntakeStore(store.database)
+        self.handover_dispatch = (RegisteredDispatch(self.intake, handover_registration, handover_session)
+                                  if handover_registration is not None else None)
+        super().__init__(("127.0.0.1", port), Handler)
         self.origin = f"http://127.0.0.1:{self.server_port}"
         self.sessions = {}
         self.session_lock = Lock()
@@ -190,13 +194,16 @@ class Handler(BaseHTTPRequestHandler):
             return
         self.error(HTTPStatus.NOT_FOUND, "not_found")
 
-    def json_body(self):
+    def json_body(self, maximum=16384, *, object_pairs_hook=None):
         length = self.headers.get("Content-Length", "")
         if self.headers.get_content_type() != "application/json" or not length.isascii() or not length.isdecimal():
             raise ValueError("invalid_request")
-        if len(length) > 5 or not 0 < int(length) <= 16384:
+        if len(length) > len(str(maximum)) or not 0 < int(length) <= maximum:
             raise ValueError("invalid_request")
-        body = json.loads(self.rfile.read(int(length)))
+        raw = self.rfile.read(int(length))
+        if len(raw) != int(length):
+            raise ValueError("invalid_request")
+        body = json.loads(raw, object_pairs_hook=object_pairs_hook)
         if not isinstance(body, dict):
             raise ValueError("invalid_request")
         return body
@@ -209,8 +216,11 @@ class Handler(BaseHTTPRequestHandler):
             return
         path = urlsplit(self.path).path
         try:
-            body = self.json_body()
             token = self.token()
+            if path == "/api/handover/dispatch":
+                self.dispatch_handover(token)
+                return
+            body = self.json_body()
             if path == "/api/login":
                 self.login(body, token)
                 return
@@ -248,6 +258,24 @@ class Handler(BaseHTTPRequestHandler):
             self.error(HTTPStatus.CONFLICT, str(error))
         except sqlite3.OperationalError:
             self.error(HTTPStatus.SERVICE_UNAVAILABLE, "workspace_unavailable")
+
+    def dispatch_handover(self, token):
+        dispatcher = self.server.handover_dispatch
+        if dispatcher is None:
+            self.error(HTTPStatus.NOT_FOUND, "not_found")
+            return
+        _, role = self.server.current_user(token)
+        if not role:
+            self.error(HTTPStatus.UNAUTHORIZED, "sign_in_required")
+        elif role != "coordinator":
+            self.error(HTTPStatus.FORBIDDEN, "forbidden")
+        else:
+            try:
+                result = dispatcher.dispatch(self.json_body(MAX_DISPATCH, object_pairs_hook=unique_members))
+            except DispatchError as error:
+                self.error(error.status, str(error))
+            else:
+                self.reply(HTTPStatus.OK, result)
 
     def navigation_query(self, role, source, query):
         navigation = self.server.navigation
@@ -408,6 +436,8 @@ def main():
                        help="Live 3D active-revision URL template (use {rowId}); loopback HTTP only")
     serve.add_argument("--ew04-status-ledger", type=Path,
                        help="Enable the EW-04 exchange-status training panel from a Hub/.local ledger")
+    serve.add_argument("--handover-registration", type=Path,
+                       help="Register a synthetic loopback Handover receiver from a file under Hub/.local")
     args = parser.parse_args()
     database = args.database.resolve()
     if not database.is_relative_to(ROOT / ".local") or database.suffix != ".sqlite3":
@@ -433,12 +463,16 @@ def main():
     ew04 = args.ew04_status_ledger.resolve() if args.ew04_status_ledger is not None else None
     if ew04 is not None and not ew04.is_relative_to(ROOT / ".local"):
         parser.error("Use an EW-04 exchange-status ledger under Hub/.local")
+    registered = args.handover_registration.resolve() if args.handover_registration is not None else None
+    if registered is not None and not registered.is_relative_to(ROOT / ".local"):
+        parser.error("Use a Handover registration under Hub/.local")
     kit = ROOT / ".local/contracts/ct3-0.1.0" if args.ct3_demo else None
     try:
         server = HubServer(store, args.port, transfer_kit=kit, baseline_workspace=args.baseline_workspace,
                            ew02_ledger=ew02, ew02_live_url=args.ew02_live_url,
                            ew02_bearer_token=os.environ.get("EDWALL_EW02_BEARER_TOKEN") or None,
-                           ew04_status_ledger=ew04)
+                           ew04_status_ledger=ew04, handover_registration=registered,
+                           handover_session=os.environ.get("EDWALL_HANDOVER_SESSION"))
     except (OSError, ValueError) as error:
         parser.error(str(error))
     with server:

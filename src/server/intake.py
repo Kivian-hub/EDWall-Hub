@@ -235,6 +235,15 @@ class IntakeStore:
             "recordedAt": recorded_at,
         }
 
+    def baseline(self, project_id, baseline_id, revision):
+        with self._connect() as connection:
+            row = connection.execute(
+                """SELECT sha256, inputs_json FROM assembled_baselines
+                   WHERE project_id=? AND baseline_id=? AND revision=?""",
+                (project_id, baseline_id, revision),
+            ).fetchone()
+        return None if row is None else {"sha256": row[0], "inputs": json.loads(row[1])}
+
     def snapshot(self):
         with self._connect() as connection:
             inv_rows = connection.execute(
