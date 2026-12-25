@@ -2,8 +2,8 @@
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
   "version": "0.3.0",
-  "generatedAt": "2026-12-25T07:41:43.879901+00:00",
-  "baseCommit": "3a67fcdea0c27e2d35d8cf583ca9fc8aa35f3cb7",
+  "generatedAt": "2026-12-25T08:33:16.295321+00:00",
+  "baseCommit": "4ce440a4e289bc8cbdbbf9fa1a0e86c0d6db3ac5",
   "scope": "local EW-08 candidate working tree; no network data; training-structural only; not a certified SPDX/CycloneDX document",
   "applicationLicense": {
     "name": "MIT",
@@ -57,7 +57,7 @@
   },
   "fileInventory": {
     "count": 159,
-    "aggregateSha256": "1b9b4e91a46af0e9970e7b57442968f4e98e93469a45552523218a1d6bb935cf",
+    "aggregateSha256": "d8297f89e05ed36028c3780019dce97fb080754793bc53a120762d355785ea84",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -102,8 +102,8 @@
       },
       {
         "path": "CHANGELOG.md",
-        "bytes": 3493,
-        "sha256": "bfbfcf37ecd52881d252257f707d599e42061e7abfc4cebc5f9d75afae36c823"
+        "bytes": 4199,
+        "sha256": "f2a2e0073b143ee1a7abbd6828dc32484edc130231e6c83632e850411c45fccd"
       },
       {
         "path": "CODE_OF_CONDUCT.md",
@@ -137,8 +137,8 @@
       },
       {
         "path": "RELEASE-NOTES-EW07.md",
-        "bytes": 2143,
-        "sha256": "bfae8299e44d4ca5d62be34559e13fee107a17b8c137ae1af49126fc679facba"
+        "bytes": 2333,
+        "sha256": "8438904f6ad6a87a4b096b486397387af56e3a0bd9c19e6c85607bf608f08ab7"
       },
       {
         "path": "SECURITY.md",
@@ -157,8 +157,8 @@
       },
       {
         "path": "docs/EW-07-CLAIMS-HUB.md",
-        "bytes": 2450,
-        "sha256": "a0d4dc4ae49d9edcf1fc7a4de5f713221e2724a2b2b53072c8e757ef2c46ea6c"
+        "bytes": 2661,
+        "sha256": "8d8759f3579c63fb064733a9a34851dcfe3460aa237f14c109606b8d13874b07"
       },
       {
         "path": "docs/EW-07-SBOM-HUB.json",
@@ -182,8 +182,8 @@
       },
       {
         "path": "docs/EW-08-RELEASE-DRAFT.md",
-        "bytes": 3254,
-        "sha256": "b1bf4b58da537ff438fefabfb0fcfbdbd243d5e9b74f90845e01003e709d295a"
+        "bytes": 3718,
+        "sha256": "0a91918bcb41167940944b599dbf0f8b1e7ad684ce687368b6a48cf20494d1e0"
       },
       {
         "path": "docs/EW-08-SECURITY-FUZZ-HUB.md",

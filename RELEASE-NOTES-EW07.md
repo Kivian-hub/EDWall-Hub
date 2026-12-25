@@ -11,7 +11,7 @@ Hub 0.3.0 (EW-06 releaseId `EDWall-Hub-0.3.0-ew06.1`) prepared for a possible la
 Evidence is kept in the local EW-07 workspace under `.local/checks/ew07-gh-hub/` (not committed): workflow/CI review, clean-copy transcript, secrets scan JSON/log, pre-commit inventory, git state and hashes. No claim in this file substitutes for that evidence.
 
 - Working tree pytest with local fixtures: 45 passed.
-- Clean indexed copy without `.local` and without Contracts helper: 31 passed, 9 skipped, exit 0.
+- Clean copy without `.local` and with optional Contracts helper unavailable: 31 passed, 14 test functions skipped of 45 (6 E26, 7 EW02, 1 CT3), exit 0. Pytest's bare summary printed 31 passed, 9 skipped because the collection-level E26 module skip covers six tests (F-02 clarification).
 - Secrets scan: 0 unresolved findings (heuristic high-confidence patterns; not a commercial scanner).
 - Local git branch main, local commit and annotated candidate tag; no remote; clean status after commit.
 

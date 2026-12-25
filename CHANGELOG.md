@@ -1,5 +1,9 @@
 # Changelog
 
+## [ew08-hub-0.3.0-candidate.2] — 2026-12-25
+
+Reviewer F-02 claim correction (docs only). Correct clean-clone test-case accounting to **31 passed, 14 skipped of 45 test functions** (6 E26, 7 EW02, 1 CT3); a bare pytest run without edwall_contracts can print 31 passed, 9 skipped because its collection-level module skip covers the six E26 tests. Clarified EW-07 count wording in this changelog and EW-07 claims/release notes. No runtime/test behaviour change. Previous tag ew08-hub-0.3.0-candidate.1 preserved.
+
 ## [ew08-hub-0.3.0-candidate.1] — 2026-12-25
 
 EW-08 local GitHub hardening candidate (not published). Added community files (CONTRIBUTING, CODE_OF_CONDUCT, SUPPORT, issue/PR templates, CODEOWNERS), EW-08 SBOM license/hash inventory, accessibility no-axe audit results summary, HTTP security/fuzz report, and draft GitHub Release materials. EW-06/EW-07 tags and evidence remain unchanged. See docs/EW-08-RELEASE-DRAFT.md and local evidence under .local/checks/ew08/. Automated a11y/security checks are best-effort and not a WCAG/security proof.
@@ -23,7 +27,7 @@ Local GitHub preparation candidate; **not published, not product acceptance**. R
 
 ### Verification (local, offline)
 - Working tree: `python -B -m pytest -ra src/tests` → **45 passed**, exit 0.
-- Clean indexed copy (no `.local`, no Contracts): **31 passed, 9 skipped**, exit 0; skips are optional external fixtures/Contracts helper.
+- Clean copy (no `.local`, optional external fixtures/Contracts helper unavailable): **31 passed, 14 test functions skipped of 45** (6 E26, 7 EW02, 1 CT3), exit 0. A bare pytest summary printed 31 passed, 9 skipped because the missing edwall_contracts helper is a collection-level skip covering six E26 tests (F-02 clarification).
 - Secrets indicator scan of tracked files and history: 0 findings (see EW-07 evidence outside the repository).
 - No network, push, fetch or publication action was performed.
 
