@@ -3,7 +3,7 @@
 import hashlib
 import json
 
-from server.baselines import CatalogError, require, within
+from server.catalog import CatalogError, require, within
 
 
 class Navigation:

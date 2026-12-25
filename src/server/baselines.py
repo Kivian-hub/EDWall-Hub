@@ -8,33 +8,16 @@ from pathlib import Path
 from threading import Lock
 
 from portable.build import ROOT
-
-KIT = ROOT / ".local/contracts/ct3-0.1.0"
+from server.catalog import CatalogError, require, within
 from server.transfer import as_reference, load_contracts, verified_sources
 
+KIT = ROOT / ".local/contracts/ct3-0.1.0"
 _, packages, validation = load_contracts(verified_sources(KIT))
 from edwall_contracts.delivery import RequiredDelivery, confirmed_recipients
 
 
-class CatalogError(Exception):
-    def __init__(self, code, message):
-        super().__init__(message)
-        self.code = code
-
-
-def require(condition, code, message):
-    if not condition:
-        raise CatalogError(code, message)
-
-
 def key(ref):
     return ref["projectId"], ref["packageId"], ref["revision"]
-
-
-def within(root, relative):
-    path = root / relative
-    require(path.resolve() == path and path.is_relative_to(root), "CATALOG_INVALID", "Expected an in-place package member")
-    return path
 
 
 class PublicationCatalog:

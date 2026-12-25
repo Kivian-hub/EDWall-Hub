@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from server.baselines import CatalogError
+from server.catalog import CatalogError
 from server.navigation import Navigation
 
 PROJECT = "proj-synth"
