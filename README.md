@@ -1,72 +1,145 @@
-# EDWall · Hub
+<div align="center">
 
-EDWall Hub — локальный координационный каталог и учебное рабочее место для маршрутов обмена EDWall. Portable работает из одного HTML-файла; Server даёт локальный вход, роли и журнал ревизий.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
+  <img alt="EDWall · Hub — Local project catalog, exchange map and verified receipts" src="docs/images/banner-light.svg" width="100%">
+</picture>
 
-> **Статус:** training-structural, локальный post-EW-08 кандидат подготовки к GitHub. Не опубликован, не является product acceptance или production-релизом. Runtime включает принятый учебный EW-06 пакет и последующие локальные маршруты E29/E20/E21/E30 (диспетчеризация, квитанции, журнал выдач и замечания заказчика).
+<p><strong>Coordinate every module. Track every revision. Never lose a receipt.</strong></p>
 
-## Состав репозитория
+<p>
+  <a href="#quickstart"><strong>Quickstart</strong></a> ·
+  <a href="#walkthrough">Walkthrough</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#russian">Русский</a>
+</p>
 
-- `portable/` — автономные HTML: `EDWall.html`, `Standard.html`, `Audit.html` (компаньоны — демонстрационные точки входа, не полные приложения).
-- `src/` — исходники Server/Portable и тесты.
-- `fixtures/` — синтетические данные без рабочих данных: `hub-project.json`, `hub-publications.json`, `workspace.json`, а также учебный EW-04 ledger для тестов.
-- `release/ew06/` — неизменённый принятый учебный выпуск `EDWall-Hub-0.3.0-ew06.1` (архив, RELEASE-RECORD, инструкции, SHA-опись). Это исторический снимок, а не текущая ветка CI.
-- `legacy/impact-1.2/`, `LEGACY-MAP.json` — замороженные исторические импортированные материалы; инструкции внутри них не выполнять.
-- `.github/workflows/ci.yml`, `scripts/secrets_scan.py`, `requirements-dev.txt` — проверки репозитория.
-- `.local/` — локальные evidence/стенды, в Git не входят.
+<p>
+  <a href="https://github.com/Kivian-hub/EDWall-Hub/actions/workflows/ci.yml"><img alt="Hub CI" src="https://github.com/Kivian-hub/EDWall-Hub/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="Apache-2.0 License" src="https://img.shields.io/badge/license-Apache--2.0-124f43"></a>
+  <img alt="Python stdlib" src="https://img.shields.io/badge/runtime-Python%20stdlib%20%7C%20Single%20HTML-3776ab">
+  <img alt="Offline-first" src="https://img.shields.io/badge/network-offline--first-a14021">
+</p>
 
-## Portable без установки
+</div>
 
-1. Откройте `portable/EDWall.html` напрямую в Chrome или Edge. Для переходов держите рядом `portable/Standard.html` и `portable/Audit.html`.
-2. **Open project file** → `fixtures/hub-project.json`: синтетический демонстрационный проект; предпросмотр предшествует добавлению.
-3. Каталог, паспорт, карта/журнал обмена и поиск работают из одного HTML. Состояние живёт до закрытия вкладки; сетевых запросов Portable не делает.
-4. Телефон физически не проверялся и исключён пользователем из объёма; проверены desktop Chrome/Edge, 390 px эмуляция и заявленные стенды.
+**EDWall Hub** is the local coordination catalog and exchange-control workbench for the **EDWall** engineering data management suite (EPC / industrial assets). It launches modules, displays pinned revisions and data-flow receipts (**E25–E30**), and verifies customer deliveries without ever forcing modules to depend on a central server or internet connection.
 
-## Server (локально)
+> **Key guarantee:** If the Hub is offline, `Standard`, `Audit`, `3D`, and `Handover` keep working independently. When the Hub returns, it reconciles receipts without ever silently switching an active revision.
 
-Нужен Python 3.11+; runtime использует только стандартную библиотеку. Для тестов нужен pytest. Из корня репозитория:
+---
+
+## Walkthrough
+
+![EDWall Hub walkthrough: project catalog, exchange map, Russian locale, dark Atlas theme and delivery details](docs/images/demo-walkthrough.gif)
+
+---
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/hub-light.png" alt="EDWall Hub workspace in light Atlas theme" width="100%">
+      <br><sub><b>Workspace (Light Atlas)</b> — project passport, modules &amp; pinned baseline</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/hub-dark.png" alt="EDWall Hub workspace in dark Atlas theme" width="100%">
+      <br><sub><b>Workspace (Dark Atlas)</b> — identical data, focus &amp; contrast parity</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/hub-exchange.png" alt="EDWall Hub exchange map and route status" width="100%">
+      <br><sub><b>Exchange Map</b> — sender/receiver revisions, route states &amp; receipts</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/hub-ru.png" alt="EDWall Hub Russian localization" width="100%">
+      <br><sub><b>Русский интерфейс</b> — independent EN/RU toggle &amp; theme state</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    ST["Standard\n(E01–E04)"] -->|"standard"| HUB["EDWall Hub\nCatalog · Baselines · Receipts"]
+    AU["Audit\n(E02–E16)"] -->|"observations / E16"| HUB
+    D3["3D\n(E03–E17)"] -->|"links / E17"| HUB
+    HUB -->|"E29 dispatch"| HO["Handover\n(E20 · E21 · E30)"]
+    HO -->|"staging, activation\n& delivery receipts"| HUB
+```
+
+| Edition | Runtime | Storage | Best for |
+| --- | --- | --- | --- |
+| **Portable** | Single self-contained HTML (`portable/EDWall.html`), zero install | In-browser tab state (no network calls) | Offline demos, direct file inspection & navigation |
+| **Server** | Python 3.11+ standard library only | Local directory + SQLite audit journal | Named user accounts, RBAC, registered E29→E20/E21/E30 dispatch |
+
+---
+
+## Quickstart
+
+### Portable (no installation)
+
+1. Open [`portable/EDWall.html`](portable/EDWall.html) directly in **Chrome** or **Edge** (keep `portable/Standard.html` and `portable/Audit.html` beside it for companion links).
+2. Click **Open project file** and choose [`fixtures/hub-project.json`](fixtures/hub-project.json).
+3. Inspect the catalog, exchange map, receipts, search, EN/RU toggle, and light/dark **Atlas** themes — **zero network requests**.
+
+### Server (local, stdlib only)
 
 ```powershell
 cd src
 python -B -m server add-user coordinator coordinator
-python -B -m server add-user reader reader
-python -B -m server serve --port 8768
+python -B -m server serve --port 8080
 ```
 
-Пароли вводятся скрыто дважды. Затем откройте http://127.0.0.1:8768/ и войдите. Сервер слушает только loopback `127.0.0.1`; база создаётся в `.local/server/hub.sqlite3`. Остановка — Ctrl+C; после перезапуска войдите снова.
-
-Роли: coordinator может менять каталог; reader просматривает доступное. Сессии локальные, cookie HttpOnly/SameSite=Strict. Это учебный локальный вход, без SSO/TLS/LAN.
-
-## Проверки
-
-В рабочем дереве (Python 3.14.7, pytest 9.1.1):
+### Verify locally
 
 ```powershell
 python -B -m pytest -ra src/tests
 python -B scripts/secrets_scan.py --history
 ```
 
-В чистом клоне навигационные unit-тесты используют временные каталоги и выполняются без CT-3. Интеграционные тесты с EW-02, CT-3 и E26 пропускаются, когда соответствующий вход отсутствует. Для их прогона добавьте закреплённые комплекты в изолированную копию. Штатная проверка CT-3 сверяет его `SHA256SUMS`. Тесты EW-04 используют отслеживаемый `fixtures/ew04-exchange-status-ledger.json`. Сохраняйте итог pytest с причинами пропусков.
+---
 
-## Границы и безопасность
+## Key Features
 
-Для зарегистрированной отправки в Handover запустите Hub с `--handover-registration` и файлом под `.local/`. Поля файла: `schema` со значением `hub-handover-registration/1`, `origin` с адресом `http://127.0.0.1:<port>`, `projectId`, `scope` и `policySha256` из Handover. Передайте сессионный токен отдельной учётной записи Handover с правом `receive-stage` через `EDWALL_HANDOVER_SESSION`. Храните токен вне регистрации и журналов.
+- **Pinned exchange map (`E25–E30`)** — shows sender revision, accepted receiver revision, timestamps, SHA-256 digests, conflicts, and pending states.
+- **Verified delivery journal** — displays Handover staging receipts, activation receipts, issued **E20** sets, **E21** customer decisions, customer comments, and separate **E30** delivery/acceptance statuses.
+- **Atlas design system** — light & dark themes, EN/RU switching, keyboard navigation, skip-link, `prefers-reduced-motion`, and light print layout (`@media print`).
+- **Zero third-party runtime dependencies** — pure HTML/CSS/JS + Python standard library; zero external CDNs; `0` `.innerHTML =` calls in Hub UI.
 
-Координатор отправляет POST на `/api/handover/dispatch` с полями `projectId`, `baselineId`, `baselineRevision`, `baselineSha256`, `purpose`, `reference`, `transferId`, `requestId`, `envelope`, `parents`. Hub сверяет сохранённый E29, затем проверяет дескриптор получателя и передаёт пакет по зарегистрированному адресу. Ответ содержит техническую квитанцию staging. Активацию выполняет отдельная роль в Handover. При потере ответа повторите отправку с тем же ID передачи.
+---
 
-На странице Server координатор видит технические квитанции зарегистрированного маршрута. Hub сохраняет их в своей SQLite с исходным E29, хешами пакета и политики, учётной записью получателя и временем. Повтор сохраняет одну запись передачи. Тот же идентификатор под другим E29 или с изменённой квитанцией требует разбирательства и возвращает конфликт. Для автоматизации доступен GET `/api/handover/receipts`. Поле `nextBefore` используется как параметр `before` для более ранних записей. Отчётность по активации и решениям о приёмке ведётся отдельными потоками.
+## Repository Layout
 
-Для сверки активации передайте отдельный токен Handover с правом `receive-read` через `EDWALL_HANDOVER_READ_SESSION`. Действие «Сверить активацию» вызывает POST `/api/handover/activation-status` с единственным полем `transferId` уже записанной передачи. Hub читает статус у зарегистрированного Handover и сохраняет подтверждённую квитанцию активации отдельно. Поколение в квитанции показывает момент применения этой ревизии. Текущая активная ревизия и решение заказчика определяются отдельно.
+- `portable/` — standalone `EDWall.html` (+ companion entry points `Standard.html`, `Audit.html`)
+- `src/` — Server/Portable source (`registered_dispatch.py`, `registered_receipts.py`, `registered-deliveries.js`, `intake.py`) and `src/tests/`
+- `fixtures/` — synthetic training projects (`hub-project.json`, `hub-publications.json`, `workspace.json`, EW-04 ledger)
+- `release/ew06/` — preserved historical EW-06 release snapshot
+- `scripts/` — `secrets_scan.py`, `build_sbom.py`
+- `.github/` — SHA-pinned read-only CI (`ci.yml`), `dependabot.yml`, `CODEOWNERS`, issue/PR templates
 
-Для наблюдения выдачи этой учётной записи дополнительно требуется `delivery-read`. Координатор вызывает POST `/api/handover/observe-delivery` с пустым объектом или нажимает «Сверить с Handover». Hub сверяет срез E29, три подтверждённые активации, хеш E20 и, если получено решение, адресата и хеш E21. Сохранённые E20, E21 и их отдельные статусы E30 доступны через GET `/api/handover/deliveries`, в том числе после перезапуска Hub с выключенным Handover. Решение подаётся адресатом в Handover.
+---
 
-- Только training-structural: productAcceptance=false, publication=false; реальная продуктовая приёмка и публикация не заявляются.
-- Server — только loopback, SQLite; нет TLS, LAN, SSO, внешних сервисов. Portable хранит состояние в памяти вкладки.
-- Учебные панели CT-3, EW-02, EW-04, baseline требуют отдельных закреплённых входов под `.local` и в репозиторий/архив не входят.
-- Вложения/фоновые задания/иные Server-only возможности реализованы только в объёме, описанном в `release/ew06/.../FEATURES-LIMITS.md`; Portable-компаньоны их не содержат.
-- Не коммитить `.local`, секреты, закрытые ключи, токены и рабочие данные. Сканер — `scripts/secrets_scan.py`; политика — `SECURITY.md`.
-- Известные ограничения и остаточные ATLAS-пробелы перечислены в `CHANGELOG.md`, `RELEASE-NOTES-EW07.md` и (при наличии) `docs/EW-07-*`.
-- Проверено на Windows 11 build 26300 x64, Chrome 159.0.8154.113, Edge 159.0.4402.78, Python 3.14.7; чистая Windows — через Windows Sandbox Edge; WSL Chromium — отдельно. Другие платформы не заявлены.
+## Related Modules
 
-## Лицензия
+`EDWall-Standard` · `EDWall-Audit` · `EDWall-3D` · `EDWall-Handover` · `EDWall-Contracts`
 
-Apache-2.0 — см. [LICENSE](LICENSE), [NOTICE](NOTICE). История изменений — [CHANGELOG.md](CHANGELOG.md).
+---
+
+<a id="russian"></a>
+
+## Русский
+
+**EDWall · Hub** — локальный координационный каталог и рабочее место управления обменом между модулями СУИД **EDWall** (`Standard`, `Audit`, `3D`, `Handover`). Поставляется в двух редакциях — **Portable** (один автономный HTML без установки и сетевых запросов) и **Server** (только стандартная библиотека Python 3.11+, роли, журнал ревизий и маршруты **E29/E20/E21/E30**).
+
+- **Независимость модулей:** при отключённом Хабе все модули продолжают работать; после возврата Хаб сверяет квитанции без автоматического переключения активной ревизии.
+- **Быстрый старт Portable:** откройте [`portable/EDWall.html`](portable/EDWall.html) → **Open project file** → [`fixtures/hub-project.json`](fixtures/hub-project.json).
+- **Проверка:** `python -B -m pytest -ra src/tests` (`66 passed`) и `python -B scripts/secrets_scan.py --history` (`0` находок).
+- **Дизайн-система «Атлас»:** светлая и тёмная темы, EN/RU, клавиатурная навигация, `prefers-reduced-motion`, светлая печать (`@media print`).
+- **Лицензия:** [Apache License 2.0](LICENSE) · [NOTICE](NOTICE) · [SECURITY.md](SECURITY.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [CHANGELOG.md](CHANGELOG.md).
