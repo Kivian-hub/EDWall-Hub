@@ -53,6 +53,7 @@ async function refreshWorkspace() {
   identity.ew02Enabled = state.ew02Enabled;
   identity.ew04Enabled = state.ew04Enabled;
   identity.handoverReceiptsEnabled = state.handoverReceiptsEnabled;
+  identity.handoverActivationEnabled = state.handoverActivationEnabled;
   registryRevision = state.revision;
   render();
   syncTransferMap();

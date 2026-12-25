@@ -103,3 +103,43 @@ def test_receipt_journal_pages_newest_first(tmp_path):
     assert len(first["entries"]) == 50 and first["entries"][0]["receipt"]["transferId"] == "tx-50"
     assert [e["receipt"]["transferId"] for e in last["entries"]] == ["tx-0"]
     assert last["nextBefore"] is None
+
+
+def test_observe_activation_verifies_the_staged_reference_and_never_rewrites_it(tmp_path, monkeypatch):
+    dispatcher, body = dispatch_case(tmp_path)
+    dispatcher.read_session = "read" * 9
+    receipt = technical_receipt(body)
+    context = {"baseline": {"id": "NQ-BASE", "revision": "R2", "sha256": body["baselineSha256"]},
+               "producer": "edwall-audit", "reference": body["reference"], "purpose": "E16"}
+    dispatcher.journal.record("NQ", "commissioning", body["transferId"], context, "a" * 64, receipt)
+    descriptor = {"schema": "handover-local-receive/1", "projectId": "NQ", "scope": "commissioning",
+                  "policySha256": "a" * 64, "syntheticOnly": True}
+    activation = receipt | {"status": "applied", "current": receipt["reference"], "previous": None,
+                            "generation": 1, "operationId": "activation-1"}
+    view = {"status": "staged", "receipt": None}
+
+    def receive(method, wire=None, *, path, session):
+        assert path == "/receive/status" and session == dispatcher.read_session
+        if method == "GET":
+            return 200, descriptor
+        assert json.loads(wire) == {key: body[key] for key in ("transferId", "reference", "purpose")}
+        return 200, view
+
+    monkeypatch.setattr(dispatcher, "receive", receive)
+    assert dispatcher.observe_activation(body["transferId"]) == {"state": "staged"}
+    view = {"status": "applied", "receipt": activation | {"reference": receipt["reference"] | {"revision": "R1"}}}
+    with pytest.raises(DispatchError, match="invalid_activation_receipt"):
+        dispatcher.observe_activation(body["transferId"])
+    view = {"status": "applied", "receipt": activation, "decisionReceipt": {"decision": "ignored"}}
+    applied = dispatcher.observe_activation(body["transferId"])
+    assert dispatcher.observe_activation(body["transferId"]) == applied
+    assert applied["state"] == "applied" and applied["activation"]["receipt"] == activation
+    view = {"status": "applied", "receipt": activation | {"operationId": "changed"}}
+    with pytest.raises(DispatchError, match="activation_receipt_conflict"):
+        dispatcher.observe_activation(body["transferId"])
+    view = {"status": "staged", "receipt": None}
+    with pytest.raises(DispatchError, match="activation_receipt_conflict"):
+        dispatcher.observe_activation(body["transferId"])
+    restarted = RegisteredReceipts(Store(tmp_path / "hub.sqlite3"))
+    entry, = restarted.page("NQ", "commissioning", None)["entries"]
+    assert entry["receipt"] == receipt and entry["activation"] == applied["activation"]

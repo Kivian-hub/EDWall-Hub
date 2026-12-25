@@ -12,6 +12,11 @@ def canonical(data):
     return json.dumps(data, ensure_ascii=False, allow_nan=False, sort_keys=True, separators=(",", ":"))
 
 
+def activation_evidence(receipt_json, policy_sha256):
+    return {"receipt": json.loads(receipt_json), "receiptSha256": sha256(receipt_json.encode()).hexdigest(),
+            "policySha256": policy_sha256}
+
+
 class RegisteredReceipts:
     PAGE_SIZE = 50
 
@@ -33,6 +38,13 @@ class RegisteredReceipts:
             db.execute("""
                 CREATE INDEX IF NOT EXISTS handover_stage_receipts_by_scope
                 ON handover_stage_receipts(project_id, scope, sequence)
+            """)
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS handover_activation_receipts (
+                    stage_sequence INTEGER PRIMARY KEY REFERENCES handover_stage_receipts(sequence),
+                    policy_sha256 TEXT NOT NULL,
+                    receipt_json TEXT NOT NULL
+                )
             """)
 
     @staticmethod
@@ -64,18 +76,50 @@ class RegisteredReceipts:
                 VALUES (?, ?, ?, ?, ?, ?)
             """, (project_id, scope, transfer_id, pinned, policy_sha256, value))
 
+    def staged(self, project_id, scope, transfer_id):
+        with self.store.connect() as db:
+            row = db.execute("""
+                SELECT s.sequence, s.receipt_json, a.receipt_json
+                FROM handover_stage_receipts s
+                LEFT JOIN handover_activation_receipts a ON a.stage_sequence=s.sequence
+                WHERE s.project_id=? AND s.scope=? AND s.transfer_id=?
+            """, (project_id, scope, transfer_id)).fetchone()
+        return None if row is None else (row[0], json.loads(row[1]), row[2] is not None)
+
+    def record_activation(self, stage_sequence, policy_sha256, receipt):
+        value = canonical(receipt)
+        with self.store.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            previous = db.execute("""
+                SELECT receipt_json, policy_sha256 FROM handover_activation_receipts WHERE stage_sequence=?
+            """, (stage_sequence,)).fetchone()
+            if previous is not None and previous[0] != value:
+                raise ReceiptConflict("activation_receipt_conflict")
+            if previous is None:
+                db.execute("""
+                    INSERT INTO handover_activation_receipts(stage_sequence, policy_sha256, receipt_json)
+                    VALUES (?, ?, ?)
+                """, (stage_sequence, policy_sha256, value))
+        return activation_evidence(value, previous[1] if previous is not None else policy_sha256)
+
     def page(self, project_id, scope, before):
         with self.store.connect() as db:
             rows = db.execute("""
-                SELECT sequence, context_json, policy_sha256, receipt_json FROM handover_stage_receipts
-                WHERE project_id=? AND scope=? AND (? IS NULL OR sequence<?)
-                ORDER BY sequence DESC LIMIT ?
+                SELECT s.sequence, s.context_json, s.policy_sha256, s.receipt_json,
+                       a.policy_sha256, a.receipt_json
+                FROM handover_stage_receipts s
+                LEFT JOIN handover_activation_receipts a ON a.stage_sequence=s.sequence
+                WHERE s.project_id=? AND s.scope=? AND (? IS NULL OR s.sequence<?)
+                ORDER BY s.sequence DESC LIMIT ?
             """, (project_id, scope, before, before, self.PAGE_SIZE + 1)).fetchall()
         entries = []
-        for _, context, policy, receipt in rows[:self.PAGE_SIZE]:
+        for _, context, policy, receipt, activation_policy, activation in rows[:self.PAGE_SIZE]:
             pinned = json.loads(context)
-            entries.append({"baseline": pinned["baseline"], "producer": pinned["producer"],
-                            "policySha256": policy, "receipt": json.loads(receipt),
-                            "receiptSha256": sha256(receipt.encode()).hexdigest()})
+            entry = {"baseline": pinned["baseline"], "producer": pinned["producer"],
+                     "policySha256": policy, "receipt": json.loads(receipt),
+                     "receiptSha256": sha256(receipt.encode()).hexdigest()}
+            if activation is not None:
+                entry["activation"] = activation_evidence(activation, activation_policy)
+            entries.append(entry)
         return {"projectId": project_id, "scope": scope, "entries": entries,
                 "nextBefore": str(rows[self.PAGE_SIZE - 1][0]) if len(rows) > self.PAGE_SIZE else None}

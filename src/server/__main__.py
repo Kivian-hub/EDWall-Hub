@@ -31,7 +31,7 @@ MAX_SESSIONS = 1024
 class HubServer(ThreadingHTTPServer):
     def __init__(self, store, port, *, transfer_kit=None, baseline_workspace=None, ew02_ledger=None,
                  ew02_live_url=None, ew02_bearer_token=None, ew04_status_ledger=None,
-                 handover_registration=None, handover_session=None):
+                 handover_registration=None, handover_session=None, handover_read_session=None):
         if transfer_kit is not None:
             from server.transfer import LocalTransfer
             self.transfer = LocalTransfer(store, transfer_kit)
@@ -65,7 +65,7 @@ class HubServer(ThreadingHTTPServer):
         self.store = store
         self.intake = IntakeStore(store.database)
         self.handover_dispatch = (RegisteredDispatch(self.intake, RegisteredReceipts(store),
-                                                     handover_registration, handover_session)
+                                                     handover_registration, handover_session, handover_read_session)
                                   if handover_registration is not None else None)
         super().__init__(("127.0.0.1", port), Handler)
         self.origin = f"http://127.0.0.1:{self.server_port}"
@@ -184,12 +184,15 @@ class Handler(BaseHTTPRequestHandler):
             view = self.server.store.workspace()
             view.update(user=user, role=role, transferEnabled=role == "coordinator" and self.server.transfer is not None,
                         handoverReceiptsEnabled=role == "coordinator" and self.server.handover_dispatch is not None,
+                        handoverActivationEnabled=role == "coordinator" and self.server.handover_dispatch is not None
+                        and self.server.handover_dispatch.read_session is not None,
                         baselineEnabled=self.server.baselines is not None, navigationEnabled=self.server.navigation is not None,
                         ew02Enabled=self.server.ew02 is not None, ew04Enabled=self.server.ew04 is not None)
             if path == "/api/workspace":
                 self.reply(HTTPStatus.OK, view)
             else:
                 identity = {key: view[key] for key in ("user", "role", "revision", "transferEnabled", "handoverReceiptsEnabled",
+                                                      "handoverActivationEnabled",
                                                       "baselineEnabled", "navigationEnabled", "ew02Enabled",
                                                       "ew04Enabled")}
                 self.html(render_hub(view["project"], view["modules"], identity))
@@ -225,6 +228,9 @@ class Handler(BaseHTTPRequestHandler):
             token = self.token()
             if path == "/api/handover/dispatch":
                 self.dispatch_handover(token)
+                return
+            if path == "/api/handover/activation-status":
+                self.observe_handover_activation(token)
                 return
             body = self.json_body()
             if path == "/api/login":
@@ -310,6 +316,27 @@ class Handler(BaseHTTPRequestHandler):
             self.error(HTTPStatus.SERVICE_UNAVAILABLE, "workspace_unavailable")
         else:
             self.reply(HTTPStatus.OK, page)
+
+    def observe_handover_activation(self, token):
+        dispatcher = self.server.handover_dispatch
+        if dispatcher is None or dispatcher.read_session is None:
+            self.error(HTTPStatus.NOT_FOUND, "not_found")
+            return
+        _, role = self.server.current_user(token)
+        if not role:
+            self.error(HTTPStatus.UNAUTHORIZED, "sign_in_required")
+        elif role != "coordinator":
+            self.error(HTTPStatus.FORBIDDEN, "forbidden")
+        else:
+            body = self.json_body(4096, object_pairs_hook=unique_members)
+            if body.keys() != {"transferId"}:
+                raise ValueError("invalid_request")
+            try:
+                result = dispatcher.observe_activation(body["transferId"])
+            except DispatchError as error:
+                self.error(error.status, str(error))
+            else:
+                self.reply(HTTPStatus.OK, result)
 
     def navigation_query(self, role, source, query):
         navigation = self.server.navigation
@@ -506,7 +533,8 @@ def main():
                            ew02_ledger=ew02, ew02_live_url=args.ew02_live_url,
                            ew02_bearer_token=os.environ.get("EDWALL_EW02_BEARER_TOKEN") or None,
                            ew04_status_ledger=ew04, handover_registration=registered,
-                           handover_session=os.environ.get("EDWALL_HANDOVER_SESSION"))
+                           handover_session=os.environ.get("EDWALL_HANDOVER_SESSION"),
+                           handover_read_session=os.environ.get("EDWALL_HANDOVER_READ_SESSION"))
     except (OSError, ValueError) as error:
         parser.error(str(error))
     with server:
