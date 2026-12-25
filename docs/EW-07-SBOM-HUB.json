@@ -1,0 +1,62 @@
+{
+  "schema": "ew07-hub-sbom-draft-1",
+  "application": "EDWall Hub",
+  "version": "0.3.0",
+  "generatedAt": "2026-12-25",
+  "scope": "local repository candidate; training-structural only; no network or external feed used",
+  "standard": "offline SBOM-style inventory (not a certified SPDX/CycloneDX document)",
+  "runtime": {
+    "language": "Python 3.14.7 stdlib-only for Server; static HTML/CSS/JS for Portable",
+    "thirdPartyRuntimeLibraries": [],
+    "components": [
+      {
+        "name": "Python standard library",
+        "version": "3.14.7",
+        "license": "PSF-2.0",
+        "use": "Server runtime",
+        "bundled": false
+      },
+      {
+        "name": "pytest",
+        "version": "9.1.1",
+        "license": "MIT",
+        "use": "development/test only",
+        "bundled": false,
+        "declaredIn": "requirements-dev.txt"
+      },
+      {
+        "name": "playwright-core",
+        "version": "1.65.2",
+        "license": "Apache-2.0",
+        "use": "local verification harness only; not bundled; outside repo",
+        "bundled": false
+      }
+    ]
+  },
+  "files": {
+    "trackedSourceTypes": [
+      "Python",
+      "JavaScript/CSS/HTML",
+      "JSON fixtures",
+      "Markdown documentation",
+      "ZIP release snapshot"
+    ],
+    "note": "No package-lock.json, requirements runtime file or bundled node_modules is committed."
+  },
+  "licenseInventory": {
+    "applicationLicense": "MIT",
+    "path": "LICENSE",
+    "thirdPartyBundled": [],
+    "developmentDependency": "pytest 9.1.1 (MIT), not bundled"
+  },
+  "provenance": {
+    "canonicalEw06ArchiveSha256": "f2f8c663b4bbb2731ec5cf4bfe07dfd2bc4bcefa3d1e63ed566fe3158500acf6",
+    "canonicalEw06RecordSha256": "873611f77e4c4edd960ff4acecaa52c8c1b2f7057bef18555724ac694ad08553",
+    "sourceTree": "Hub repository candidate commit; details in EW-07 evidence outside repo"
+  },
+  "dependencyPolicy": {
+    "networkCalls": 0,
+    "offlineOnly": true,
+    "note": "No third-party Python runtime dependency is imported; optional edwall_contracts/CT-3 fixtures are external tests owned by EDWall/Contracts and not shipped."
+  }
+}

@@ -8,6 +8,7 @@ Local GitHub preparation candidate; **not published, not product acceptance**. R
 - `LICENSE` (MIT), `NOTICE`, `.gitattributes`, `.github/workflows/ci.yml`, `requirements-dev.txt`, `SECURITY.md`, `RELEASE-NOTES-EW07.md`.
 - `scripts/secrets_scan.py` — offline high-confidence secret-indicator scan for tracked files and git history.
 - `fixtures/ew04-exchange-status-ledger.json` — tracked synthetic EW-04 training ledger for a clean-checkout EW-04 status test.
+- P1 inputs under `docs/`: Hub threat model, SBOM-style inventory, offline vulnerability not-assessed note, claims reconciliation and accessibility residual status.
 - Local repository candidate on branch `main` with a local candidate tag; no git remote is configured.
 
 ### Changed
