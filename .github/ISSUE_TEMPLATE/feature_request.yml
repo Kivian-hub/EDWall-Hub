@@ -1,0 +1,25 @@
+name: Feature request
+description: Propose a scoped improvement for EDWall Hub
+title: "[Feature]: "
+labels: []
+assignees: []
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or limitation
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change and alternatives
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: Security/accessibility/compatibility impact
+      description: Do not claim acceptance without evidence; no secrets or network publication request in this local candidate
+    validations:
+      required: true

@@ -1,5 +1,9 @@
 # Changelog
 
+## [ew08-hub-0.3.0-candidate.1] — 2026-12-25
+
+EW-08 local GitHub hardening candidate (not published). Added community files (CONTRIBUTING, CODE_OF_CONDUCT, SUPPORT, issue/PR templates, CODEOWNERS), EW-08 SBOM license/hash inventory, accessibility no-axe audit results summary, HTTP security/fuzz report, and draft GitHub Release materials. EW-06/EW-07 tags and evidence remain unchanged. See docs/EW-08-RELEASE-DRAFT.md and local evidence under .local/checks/ew08/. Automated a11y/security checks are best-effort and not a WCAG/security proof.
+
 ## [ew07-hub-0.3.0-candidate.1] — 2026-12-25
 
 Local GitHub preparation candidate; **not published, not product acceptance**. Runtime code is unchanged from the accepted EW-06 training-structural package except test-only clean-checkout guards described below.

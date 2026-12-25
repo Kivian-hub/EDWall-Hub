@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""Generate the EW-08 Hub SBOM-style inventory from tracked/staged files (no network)."""
+import hashlib,json,platform,subprocess,sys
+from datetime import datetime,timezone
+from importlib import metadata
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+OUT=ROOT/"docs"/"EW-08-SBOM-HUB.json"
+def git(*args):
+    return subprocess.run(["git","-C",str(ROOT),*args],capture_output=True,check=True).stdout
+def gv(keys):
+    try:
+        m=metadata.metadata(keys[0]); return m.get("License-Expression") or next((m.get(x) for x in keys if m.get(x)),None)
+    except Exception: return None
+def main():
+    rel=[x for x in git("ls-files","-z").decode().split("\0") if x and x!="docs/EW-08-SBOM-HUB.json"]
+    fs=[]
+    for p in rel:
+        b=(ROOT/p).read_bytes(); fs.append({"path":p.replace("\\","/"),"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()})
+    aggregate=hashlib.sha256("\n".join(f"{x['sha256']}  {x['path']}" for x in fs).encode()).hexdigest()
+    comps=[{"name":"CPython standard library","version":platform.python_version(),"license":"PSF-2.0","source":"python.org (operator-provided; not bundled)","role":"Server runtime baseline, stdlib only"},
+           {"name":"pytest","version":metadata.version("pytest"),"license":gv(["pytest"]) or "MIT","source":"PyPI package metadata installed locally; dev/test only","role":"dev/test dependency, pinned in requirements-dev.txt, not redistributed"},
+           {"name":"Portable HTML/CSS/JS","version":"Hub 0.3.0","license":"MIT (project)","source":"this repository","role":"browser-only runtime, no third-party runtime library"}]
+    try:
+        pw=json.loads(Path("D:/EDWall/3D/.local/codex/qa/TD-10-RC3/node_modules/playwright-core/package.json").read_text(encoding="utf-8"))
+        comps.append({"name":"playwright-core","version":pw.get("version"),"license":pw.get("license"),"source":"local verification harness only; outside repository; not bundled/not redistributed","role":"local browser automation for evidence"})
+    except Exception as e:
+        comps.append({"name":"playwright-core","version":"unknown","license":"unknown","note":"local verification harness; metadata unreadable"})
+    doc={"schema":"ew08-hub-sbom-1","application":"EDWall Hub","version":"0.3.0","generatedAt":datetime.now(timezone.utc).isoformat(),"baseCommit":git("rev-parse","HEAD").decode().strip(),"scope":"local EW-08 candidate working tree; no network data; training-structural only; not a certified SPDX/CycloneDX document","applicationLicense":{"name":"MIT","path":"LICENSE","copyright":"EDWall Hub contributors"},"components":comps,"runtimeDependencies":[],"transitiveDependencies":{"runtime":"none declared beyond Python stdlib","devOnly":["pytest==9.1.1 (MIT)"],"externalOptionalNotBundled":["edwall_contracts (optional EW-26 tests; not in repository)","CT-3 pinned external kit (optional transfer tests; not in repository)"],"limitations":["No package-lock.json or node_modules is tracked.","Optional external fixtures/modules are separate projects and have their own licenses/metadata." ]},"fileInventory":{"count":len(fs),"aggregateSha256":aggregate,"algorithm":"SHA-256 over newline-joined lines of sha256 + two spaces + path","files":fs},"licenseSummary":{"project":"MIT","bundledThirdPartyRuntime":[],"devDependency":"pytest 9.1.1 — MIT metadata locally confirmed","notBundledHarness":"playwright-core — local harness only","knownGaps":["No offline vulnerability/advisory metadata; no clean-license legal review.","Hashes identify the local staged/working content, not a signed release attestation.","Optional external modules are not covered here."]}}
+    OUT.write_bytes((json.dumps(doc,ensure_ascii=False,indent=2)+"\n").encode("utf-8"))
+    print(json.dumps({"out":str(OUT),"files":len(fs),"aggregate":aggregate,"bytes":OUT.stat().st_size}))
+if __name__=="__main__": main()
