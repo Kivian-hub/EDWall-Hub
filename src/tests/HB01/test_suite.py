@@ -114,7 +114,7 @@ def test_complete_suite_resolves_all_released_relative_targets(tmp_path, monkeyp
     assert b"edwall.handover.catalog.v1" in files["EDWall.html"]
     for sender, receiver, relative in [
         ("Standard", "3D", "../3D/EDWall-3D.html"),
-        ("3D", "Audit", "../Audit/EDWall-Audit-Portable-0.1.0rc7/Audit-Portable.html"),
+        ("3D", "Audit", "../Audit/EDWall-Audit-Portable-0.1.0rc8/Audit-Portable.html"),
         ("Audit", "Handover", "../../Handover/Handover.html"),
     ]:
         sender_path = tmp_path / "Apps" / sender / pins[sender]["entry"]

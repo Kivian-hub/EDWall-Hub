@@ -1,4 +1,4 @@
-EDWall Hub 0.3.4 | Portable Suite
+EDWall Hub 0.3.5 | Portable Suite
 
 Verify the archive checksum. Extract the entire ZIP to a fresh local folder.
 Keep EDWall.html and Apps together. Open EDWall.html in Edge or Chrome.

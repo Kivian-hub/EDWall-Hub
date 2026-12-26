@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.5 · 2026-12-27
+
+Check open operations under the project title. Switch between the diagram and paged transfer register, keeping the same operation. Use More to download a launch reference. The transfer guide is expandable. Return to an existing tab when available. Opening a new tab starts a separate session. The appearance selector offers automatic, light and dark modes.
+
 ## 0.3.4 · Atlas and EIMS
 
 - Choose Atlas or EIMS independently of light, dark or automatic mode. Keep the current selection and search when switching.

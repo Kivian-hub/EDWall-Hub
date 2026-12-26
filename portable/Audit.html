@@ -262,7 +262,6 @@ dialog p, .actions { padding: 14px 16px; }
   .toolbar kbd {border:1px solid var(--line);border-radius:4px;padding:.1rem .3rem;font: .78rem var(--mono); color:var(--muted)}
   .interface-choice {display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;color:var(--muted)}
   .interface-choice select {color:var(--ink)}
-  #auto-theme[aria-pressed=true] {background:var(--tint);border-color:var(--accent);color:var(--accent);font-weight:600}
   [data-interface=eims] header {border-color:var(--line)}
   [data-interface=eims] .mark {color:var(--accent)}
   [data-interface=eims] .brand i {font-style:normal}
@@ -306,14 +305,12 @@ dialog p, .actions { padding: 14px 16px; }
 }
 
 @media screen {
-  #theme[aria-pressed=true] {border-color:var(--accent);background:var(--tint);color:var(--accent);font-weight:600}
   @media (max-width:740px) {
     .toolbar:has(#language) {display:grid;grid-template-columns:1fr auto}
     .toolbar:has(#language) .settings {display:contents}
     .toolbar #language {grid-column:2;grid-row:1;justify-self:end}
     .toolbar .brand {grid-column:1;grid-row:1}
     .toolbar:has(#language) .interface-choice {grid-column:1;grid-row:2}
-    .toolbar:has(#language) #auto-theme {grid-column:2;grid-row:2}
     .toolbar:has(#language) #theme {grid-column:1 / -1;grid-row:3}
     .toolbar:has(#language) nav {grid-column:1 / -1}
   }
@@ -344,6 +341,16 @@ dialog p, .actions { padding: 14px 16px; }
     #register button.mono,.frame summary {min-height:48px}
   }
 }
+
+#attention { justify-content:flex-start; padding-inline:0; margin-block: .75rem; overflow-wrap:anywhere }
+#attention select { min-width:0; max-width:100% }
+#flow-switch, #route-pager, #portable-workflow > summary { padding:.75rem }
+#flow-switch [aria-pressed=true] { background:var(--accent); color:var(--surface) }
+#portable-workflow summary, .module-grid summary { display:flex;align-items:center;min-height:44px;cursor:pointer;text-decoration:underline }
+#portable-workflow summary::before, .module-grid summary::before { content:"+"; margin-right:.5rem }
+#portable-workflow[open] > summary::before, .module-grid details[open] > summary::before { content:"−" }
+@media screen and (min-width:741px) { .settings #language { order:-1 } }
+@media print { #flow-switch, #route-pager, #attention { display:none } }
 </style>
 </head>
 <body>
@@ -354,8 +361,7 @@ dialog p, .actions { padding: 14px 16px; }
       <label class="interface-choice"><span id="ui-label">Interface</span>
         <select id="interface"><option value="atlas">Atlas</option><option value="eims">EIMS</option></select>
       </label>
-      <button id="auto-theme" type="button" aria-pressed="false">Auto</button>
-      <button type="button" id="theme" aria-pressed="false">Dark theme</button></div>
+      <select id="theme" aria-label="Theme"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
 </div></header>
 <main class="frame" id="main-content">
   <div class="title"><div><h1>Audit</h1><p id="caption">Portable demonstration entry point</p></div></div>
@@ -383,16 +389,15 @@ function workspaceAppearance(params, change) {
   function relabel() {
     const ru = root.lang === "ru";
     get("ui-label").textContent = ru ? "Интерфейс" : "Interface";
-    get("auto-theme").textContent = ru ? "Авто" : "Auto";
-    get("auto-theme").title = ru ? "Следовать системной теме" : "Follow device theme";
-    get("auto-theme").setAttribute("aria-label", get("auto-theme").title);
+    get("theme").setAttribute("aria-label", ru ? "Тема" : "Theme");
+    const labels = ru ? ["Авто", "Светлая", "Тёмная"] : ["Auto", "Light", "Dark"];
+    for (const [i, option] of [...get("theme").options].entries()) option.textContent = labels[i];
     if (get("find-project")) get("find-project").textContent = ru ? "Поиск" : "Search";
   }
   function apply(notify) {
     root.dataset.interface = control.value;
     root.dataset.theme = mode === "auto" ? (media.matches ? "dark" : "light") : mode;
-    get("theme").setAttribute("aria-pressed",root.dataset.theme === "dark");
-    get("auto-theme").setAttribute("aria-pressed",mode === "auto");
+    get("theme").value = mode;
     if (notify) change(root.dataset.theme);
   }
   function setMode(value) {
@@ -400,8 +405,7 @@ function workspaceAppearance(params, change) {
     save(themeKey,mode);
     apply(true);
   }
-  get("theme").addEventListener("click", () => setMode(root.dataset.theme === "light" ? "dark" : "light"));
-  get("auto-theme").addEventListener("click", () => setMode(mode === "auto" ? root.dataset.theme : "auto"));
+  get("theme").addEventListener("change", () => setMode(get("theme").value));
   media.addEventListener("change", () => { if (mode === "auto") apply(true); });
   control.addEventListener("change", () => {
     save(uiKey, control.value);
@@ -428,9 +432,6 @@ function applyModuleTheme() {
   const back = document.getElementById("back-hub");
   back.href = "EDWall.html?" + saved;
   back.textContent = russian ? "Вернуться в Хаб" : "Return to Hub";
-  const btn = document.getElementById("theme");
-  btn.setAttribute("aria-pressed", currentTheme === "dark");
-  btn.textContent = russian ? "Тёмная тема" : "Dark theme";
 }
 applyModuleTheme();
 if (russian) {

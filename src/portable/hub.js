@@ -134,7 +134,13 @@ function refreshTabs() {
     if (tab.closed) launchedTabs.delete(id);
   }
   for (const button of document.querySelectorAll("[data-resume]")) {
-    button.hidden = !launchedTabs.has(button.dataset.resume);
+    const id = button.dataset.resume;
+    button.hidden = !launchedTabs.has(id);
+    const launchLink = button.parentElement.querySelector("a[data-application]");
+    if (launchLink) {
+      launchLink.textContent = tr(button.hidden ? "application" : "newTab");
+      launchLink.setAttribute("aria-label", launchLink.textContent + " · " + id);
+    }
   }
 }
 
@@ -187,7 +193,10 @@ function showStep(step, moveFocus = false) {
     link.setAttribute("aria-label", link.textContent);
     actions.replaceChildren(link, resumeTab(step.from));
   }
-  if (moveFocus) buttons[steps.indexOf(step)].focus();
+  if (moveFocus) {
+    byId("portable-workflow").open = true;
+    buttons[steps.indexOf(step)].focus();
+  }
 }
 
 function renderWorkflow() {
@@ -267,7 +276,28 @@ function renderCatalog() {
   }
   byId("diagram-revision").textContent = project.id + " / " + project.revision;
   byId("module-count").textContent = modules.filter(hasEntry).length + " / " + modules.length;
-  const pending = visibleRoutes(active).find(({state}) => state !== "applied");
+  const outstanding = visibleRoutes(active).filter(route => route.state !== "applied");
+  const pending = outstanding[0];
+  const attention = byId("attention");
+  attention.replaceChildren();
+  attention.hidden = profile.server || !pending;
+  if (!attention.hidden) {
+    const source = active.filename ?? (active.data === fixture ? tr("bundled") : project.id);
+    attention.append(element("strong", source), element("span", tr("openTransfers") + " · " + outstanding.length));
+    const select = element("select");
+    select.setAttribute("aria-label", tr("outstanding"));
+    for (const route of outstanding) {
+      select.add(new Option(route.operation + " · " + routeStatus(route), route.operation));
+    }
+    if (outstanding.some(route => route.operation === active.operation)) select.value = active.operation;
+    attention.append(select, control(tr("route"), () => {
+      active.operation = select.value;
+      renderFlow();
+      syncLaunchContext();
+      byId("route-id").tabIndex = -1;
+      byId("route-id").focus();
+    }));
+  }
   byId("passport").replaceChildren(...details([
     ["id", project.id], ["site", project.site], ["revision", project.revision],
     ["timezone", project.timezone], ["source", profile.server ? tr("serverWorkspace") : active.filename ?? tr("bundled")],
@@ -276,15 +306,20 @@ function renderCatalog() {
   byId("modules").replaceChildren(...modules.map((module) => {
     const card = element("article");
     const app = applications.get(module.id);
-    const description = app ? "Portable / " + app.version
+    const description = app ? "Portable · v" + app.version
       : !applications.size && hasDemo(module) ? tr("demoPage") : module.edition;
     card.append(element("h3", module.id), element("p", description, "small"), launch(module));
-    if (app) card.append(resumeTab(module.id));
-    if (!profile.server) card.append(contextButton(module));
+    if (app) card.insertBefore(resumeTab(module.id), card.lastChild);
+    if (!profile.server) {
+      const more = element("details");
+      more.append(element("summary", tr("more")), contextButton(module));
+      card.append(more);
+    }
     return card;
   }));
   if (!profile.server) {
     renderWorkflow();
+    refreshTabs();
     byId("launch-help").hidden = false;
     // Only the full Portable apps exchange registers. The companion pages are demos.
     byId("review-transfer").hidden = !applications.has("Audit") || !applications.has("Handover");
@@ -303,6 +338,8 @@ function selectRoute(operation) {
   active.operation = operation;
   syncLaunchContext();
   renderRoute();
+  const pending = byId("attention").querySelector("select");
+  if (pending && [...pending.options].some(o => o.value === operation)) pending.value = operation;
   for (const button of document.querySelectorAll("[data-operation]")) {
     const selected = button.dataset.operation === operation;
     button.setAttribute("aria-pressed", selected);
@@ -317,8 +354,8 @@ function routeControl(route, label, className) {
   return button;
 }
 
-function renderRoute() {
-  const route = visibleRoutes(active).find(({operation}) => operation === active.operation);
+function renderRoute(routes = visibleRoutes(active)) {
+  const route = routes.find(({operation}) => operation === active.operation);
   byId("route-id").textContent = route?.operation ?? "";
   if (!route) {
     byId("route").replaceChildren(element("p", tr("emptyRoutes"), "route-actions"));
@@ -338,15 +375,35 @@ function renderRoute() {
   if (!profile.server) actions.append(portableExchange(route));
 }
 
-function renderFlow() {
-  const routes = visibleRoutes(active);
-  byId("diagram").replaceChildren(...routes.map((route) => {
+const routesPerPage = 50;
+function renderFlow(printAll = false, keepDetail = false) {
+  const all = visibleRoutes(active);
+  const index = Math.max(0, all.findIndex(route => route.operation === active.operation));
+  const start = Math.floor(index / routesPerPage) * routesPerPage;
+  const routes = printAll === true ? all : all.slice(start, start + routesPerPage);
+  byId("route-previous").disabled = !start;
+  byId("route-next").disabled = start + routes.length >= all.length;
+  byId("route-range").textContent = (start + 1) + "–" + (start + routes.length) + " / " + all.length;
+  byId("route-pager").hidden = all.length <= routesPerPage || printAll === true;
+  const register = Boolean(active.table);
+  byId("flow-title").textContent = tr(register ? "register" : "flow");
+  byId("show-register").setAttribute("aria-pressed", String(register));
+  byId("show-diagram").setAttribute("aria-pressed", String(!register));
+  byId("register").hidden = !register;
+  byId("diagram").hidden = register;
+  byId(register ? "diagram" : "register").replaceChildren();
+  if (register) renderRegister(routes);
+  else byId("diagram").replaceChildren(...routes.map((route) => {
     const lane = element("div", undefined, "lane");
     const edge = routeControl(route, route.id + " · " + route.package, "edge");
     edge.append(element("code", route.issued + " → " + applied(route)), element("small", routeStatus(route)));
     lane.append(element("div", route.from, "node"), edge, element("div", route.to, "node"));
     return lane;
   }));
+  if (!keepDetail && printAll !== true) renderRoute(all);
+}
+
+function renderRegister(routes) {
   const table = element("table");
   const heading = table.createTHead().insertRow();
   for (const key of ["direction", "package", "issued", "applied", "state", "operation"]) {
@@ -365,8 +422,27 @@ function renderFlow() {
     row.insertCell().append(routeControl(route, route.operation, "mono"));
   }
   byId("register").replaceChildren(table);
-  renderRoute();
 }
+
+function moveRoutes(delta) {
+  const routes = active.data.routes;
+  const current = Math.max(0, routes.findIndex(row => row.operation === active.operation));
+  const first = (Math.floor(current / routesPerPage) + delta) * routesPerPage;
+  if (!routes[first]) return;
+  active.operation = routes[first].operation;
+  renderFlow();
+  syncLaunchContext();
+  document.querySelector("[data-operation]")?.focus();
+}
+byId("route-previous").onclick = () => moveRoutes(-1);
+byId("route-next").onclick = () => moveRoutes(1);
+byId("show-diagram").onclick = () => { active.table = false; renderFlow(false, true); };
+byId("show-register").onclick = () => { active.table = true; renderFlow(false, true); };
+window.addEventListener("beforeprint", () => renderFlow(true));
+window.addEventListener("afterprint", () => {
+  // Printing changes the number of visible routes only, never an open transfer form.
+  renderFlow(false, true);
+});
 
 function renderSearch() {
   const query = active.query;
@@ -413,7 +489,6 @@ function render() {
   document.documentElement.lang = language;
   preferences.relabel();
   for (const item of document.querySelectorAll("[data-text]")) item.textContent = tr(item.dataset.text);
-  byId("theme").textContent = tr("theme");
   byId("query").value = active.query;
   showCompatibility();
   renderCatalog();
@@ -425,11 +500,6 @@ function notice(key) {
   byId("notice").dataset.key = key ?? "";
   byId("notice").textContent = key ? tr(key) : "";
   byId("notice").hidden = !key;
-}
-
-function setTheme() {
-  document.documentElement.dataset.theme = theme;
-  byId("theme").setAttribute("aria-pressed", theme === "dark");
 }
 
 document.addEventListener("keydown", event => {
@@ -525,7 +595,6 @@ function restoreContext() {
 }
 window.addEventListener("hashchange", syncLaunchContext);
 const matchesRevision = restoreContext();
-setTheme();
 render();
 if (requested && !matchesRevision) {
   notice("requestRevision");

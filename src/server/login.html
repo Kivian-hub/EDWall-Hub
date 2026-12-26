@@ -15,8 +15,7 @@
       <label class="interface-choice"><span id="ui-label">Interface</span>
         <select id="interface"><option value="atlas">Atlas</option><option value="eims">EIMS</option></select>
       </label>
-      <button id="auto-theme" type="button" aria-pressed="false">Auto</button>
-    <button type="button" id="theme" aria-pressed="false"></button>
+      <select id="theme" aria-label="Theme"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select>
     <label for="language" id="language-label" class="sr">Language</label>
     <select id="language"><option value="en">EN</option><option value="ru">RU</option></select>
   </div>
@@ -29,7 +28,7 @@
     <div class="search"><button class="primary" id="submit"></button><p id="message" role="alert"></p></div>
   </form>
 </main>
-<footer class="frame"><span>EDWall Hub · 0.3.4 · Server</span><span id="demo"></span></footer>
+<footer class="frame"><span>EDWall Hub · 0.3.5 · Server</span><span id="demo"></span></footer>
 <script>
 "use strict";
 @@APPEARANCE@@
@@ -74,7 +73,6 @@ function refresh() {
   get("password-label").textContent = password;
   get("language-label").textContent = langLabel;
   get("skip-link").textContent = skipLabel;
-  get("theme").textContent = dark;
   get("demo").textContent = demo;
 }
 get("language").addEventListener("change", () => {

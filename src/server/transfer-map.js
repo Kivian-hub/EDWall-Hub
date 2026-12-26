@@ -298,7 +298,6 @@ function commitTransfer(action, recipientId, transferId) {
 function renderTransferMap(focusStatus = false) {
   const allowed = identity.transferEnabled;
   byId("exchange").hidden = allowed;
-  byId("register").closest("section").hidden = allowed;
   document.querySelector("nav [data-text=exchange]").href = allowed ? "#ct3-exchange" : "#exchange";
   serverExchange.hidden = !allowed && exchangeMessage !== "denied";
   if (serverExchange.hidden) return;

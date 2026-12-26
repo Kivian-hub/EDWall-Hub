@@ -15,8 +15,7 @@
       <label class="interface-choice"><span id="ui-label">Interface</span>
         <select id="interface"><option value="atlas">Atlas</option><option value="eims">EIMS</option></select>
       </label>
-      <button id="auto-theme" type="button" aria-pressed="false">Auto</button>
-      <button type="button" id="theme" aria-pressed="false">Dark theme</button></div>
+      <select id="theme" aria-label="Theme"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
 </div></header>
 <main class="frame" id="main-content">
   <div class="title"><div><h1>@@MODULE@@</h1><p id="caption">@@EDITION@@ demonstration entry point</p></div></div>
@@ -45,9 +44,6 @@ function applyModuleTheme() {
   const back = document.getElementById("back-hub");
   back.href = "@@HUB_URL@@?" + saved;
   back.textContent = russian ? "Вернуться в Хаб" : "Return to Hub";
-  const btn = document.getElementById("theme");
-  btn.setAttribute("aria-pressed", currentTheme === "dark");
-  btn.textContent = russian ? "Тёмная тема" : "Dark theme";
 }
 applyModuleTheme();
 if (russian) {

@@ -37,6 +37,10 @@
 
 <a id="why-edwall-hub"></a>
 
+## 0.3.5 · Working with this update
+
+Check open operations under the project title. Switch between the diagram and paged transfer register, keeping the same operation. Use More to download a launch reference. The transfer guide is expandable. Return to an existing tab when available. Opening a new tab starts a separate session. The appearance selector offers automatic, light and dark modes.
+
 ## Quickstart
 
 ### Portable suite with installed applications
@@ -141,7 +145,7 @@ python -B scripts/secrets_scan.py --history
 
 ## Walkthrough
 
-[Open the Hub 0.3.4 release](https://github.com/Kivian-hub/EDWall-Hub/releases/tag/v0.3.4) · [Download the complete offline Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.4/EDWall-Hub-0.3.4-Portable-Suite.zip)
+[Open the Hub 0.3.5 release](https://github.com/Kivian-hub/EDWall-Hub/releases/tag/v0.3.5) · [Download the complete offline Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.5/EDWall-Hub-0.3.5-Portable-Suite.zip)
 
 **Atlas** uses document headings, precise identifiers and ruled sections. **EIMS** groups tools around the working data and uses a sidebar on wide displays. Choose a light or dark theme independently, or use **Auto** to follow the device. The selection is local when browser storage is available.
 

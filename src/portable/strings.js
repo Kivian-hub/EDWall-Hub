@@ -1,7 +1,7 @@
 const strings = {
   en: {
     unavailableRoute: "Transfer unavailable", application: "Open application", launchHelp: "Opening apps and saving context",
-    contextFile: "Save context", demoPage: "Training page",
+    openTransfers: "Open transfers", more: "More", contextFile: "Save launch reference", demoPage: "Training page",
     suiteNote: "Applications open in separate tabs. Return to this tab to keep your project. Return to tab focuses the latest tab opened by Hub for that application. Save context creates a local reference JSON. Demo pages use separate training packages.",
     standaloneNote: "This ZIP includes training pages. For full applications open the Portable suite or the HTML in each separate release. Save context creates a local reference JSON. Open project files separately in each application.",
     workflow: "Direct transfers", commentsStep: "↔ Comments", guide: "Select a step for instructions", viewStep: "View transfer instructions",
@@ -51,7 +51,7 @@ const strings = {
   },
   ru: {
     unavailableRoute: "Передача недоступна", application: "Открыть приложение", launchHelp: "Запуск приложений и сохранение контекста",
-    contextFile: "Сохранить контекст", demoPage: "Учебная страница",
+    openTransfers: "Открытые передачи", more: "Ещё", contextFile: "Скачать справку о переходе", demoPage: "Учебная страница",
     suiteNote: "Приложения откроются в отдельных вкладках. Чтобы продолжить работу с проектом, вернитесь в эту вкладку. «Вернуться во вкладку» открывает последнюю вкладку этого приложения, запущенную из Хаба. Контекст сохраняется локально в справочный JSON. Стенды используют отдельные учебные пакеты.",
     standaloneNote: "В этом архиве есть учебные страницы. Для запуска приложений откройте общий комплект Portable или HTML отдельного выпуска. Контекст сохраняется локально в справочный JSON. Откройте файлы проекта отдельно в приложениях.",
     workflow: "Прямой обмен", commentsStep: "↔ Замечания", guide: "Выберите шаг, чтобы увидеть инструкцию", viewStep: "Как передать данные",
