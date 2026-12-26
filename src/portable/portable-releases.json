@@ -23,7 +23,7 @@
   "Handover": {
     "version": "0.6.4",
     "zip": "EDWall-Handover-0.6.4-Portable.zip",
-    "sha256": "c8a3996aa7ef1c59364528562a19cbbe57088e3f0b5c1666d9b3c05b3b9d0676",
+    "sha256": "fef8247f6e3e4682b7324c1779fc9cefa4b014d6e56bac7e686c98a8e6e745af",
     "entry": "Handover.html",
     "preferences": true
   }

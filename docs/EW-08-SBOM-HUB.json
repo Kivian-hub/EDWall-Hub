@@ -2,8 +2,8 @@
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
   "version": "0.3.4",
-  "generatedAt": "2026-12-26T20:38:47.712530+00:00",
-  "baseCommit": "13d44c86925589e8ee7fadaf3107c80381a525b1",
+  "generatedAt": "2026-12-26T20:42:25.990504+00:00",
+  "baseCommit": "5ec613dc9f11e20db73f1ea9815c87cc56fbee0c",
   "scope": "local EW-08 candidate working tree; no network data; training-structural only; not a certified SPDX/CycloneDX document",
   "applicationLicense": {
     "name": "Apache-2.0",
@@ -66,7 +66,7 @@
   },
   "fileInventory": {
     "count": 270,
-    "aggregateSha256": "43f0a7793f34145d71c958d8b826bcc9a1020f7f8bddea9987b2de5f7da2ef7f",
+    "aggregateSha256": "b40a9151cbfeb457e451fb8da844ef3866704a94c74546609ac1371669875b59",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -1217,7 +1217,7 @@
       {
         "path": "src/portable/portable-releases.json",
         "bytes": 1003,
-        "sha256": "07e5e137d7627e42ac666cfa77aa65d7ac5b63fb411abf7f96132dcb56bb176b"
+        "sha256": "e66dab088ba4722041b2320c393ef96b813b12d3554451c6be9bb5355bebae0c"
       },
       {
         "path": "src/portable/project.js",
