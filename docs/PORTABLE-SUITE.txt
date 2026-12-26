@@ -1,4 +1,4 @@
-EDWall Hub 0.3.1 | Portable suite
+EDWall Hub 0.3.2 | Portable suite
 
 Extract the entire ZIP to a new local folder. Keep Apps and EDWall.html together.
 Open EDWall.html in Microsoft Edge or Chrome. No installer or local service is
@@ -11,7 +11,30 @@ select a matching object or apply a revision. Hub passes language and theme
 only to applications that support those preferences. Use Save context for a
 local JSON reference to the project, revision, operation and selected record.
 This file is for reference. It is not an engineering exchange package.
-Use explicit export and file selection for supported exchanges.
+Hub catalog JSON must be UTF-8, up to 32 MiB, with at most 100,000 records,
+1,000 routes and 240 characters in a text field.
+
+Audit to Handover | Review register
+Keep both apps installed and preserve the Apps folder structure.
+1. In Hub open the full Audit application. On Reconciliation choose a source
+   and assignment files. Choose Calculate, then Send to Handover.
+2. Keep Audit open. Handover opens in a new tab or window. It checks the
+   register and automatically returns a receipt to Audit. Check the row count.
+3. Review issues and any reviewer note in Handover. The receipt confirms
+   delivery only. E16 and customer approval remain separate decisions.
+4. Keep both windows open. Select a row, enter a comment in Handover and
+   choose Send comment to Audit. Check the row ID and text in Audit. Each
+   direct transfer allows one comment of up to 1,000 characters. For manual
+   exchange or a missing confirmation, use Save comment in Handover.
+
+If the browser blocks the window, choose Save packet in Audit and then
+Open Audit packet in Handover. Choose Save receipt to keep a copy. Keep
+these files local. For separate releases, put Handover.html beside
+Audit-Portable.html. Use only verified releases from trusted sources.
+
+Standard to 3D | File exchange
+Export the Standard 1.1.0 profile as CSV or XLSX. Select the export in 3D,
+check the preview and apply it there. Hub only checks profile compatibility.
 
 Open demo links lead to the separate synthetic companion pages next to
 EDWall.html. Their training packages and receipts are independent of the

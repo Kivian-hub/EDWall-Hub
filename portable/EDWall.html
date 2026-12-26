@@ -50,6 +50,10 @@ nav a { display: inline-flex; align-items: center; min-height: 36px; padding: 6p
 .context { padding-block: 16px; border-bottom: 1px solid var(--line); color: var(--muted); }
 .context select { max-width: 100%; }
 .title { justify-content: space-between; padding-block: clamp(24px, 4vw, 54px) 26px; }
+.project-picker { text-align: end; }
+#project-limits { margin-top: 6px; }
+#open-file[hidden] + #project-limits { display: none; }
+@media (max-width: 760px) { .project-picker { text-align: start; } }
 #project-scope { color: var(--muted); margin-top: 7px; }
 .primary { background: var(--accent); color: var(--on); border-color: var(--accent); }
 .primary:hover:not(:disabled) { background: var(--link); color: var(--on); text-decoration: underline; }
@@ -103,6 +107,9 @@ th { background: var(--wash); font-weight: 600; }
 .search { padding: 12px 16px; }
 .search input:not([type=checkbox]) { flex: 1 1 240px; min-width: 0; }
 .result { padding: 10px 16px; border-top: 1px solid var(--line); display: flex; gap: 10px 16px; flex-wrap: wrap; align-items: baseline; }
+.result > * { min-width: 0; max-width: 100%; }
+.record-reference { flex: 1 1 240px; }
+.record-evidence { display: block; }
 footer { justify-content: space-between; padding-block: 24px; color: var(--muted); }
 #notice { padding: 10px 16px; margin-bottom: 12px; background: var(--warnbg); color: var(--warn); }
 dialog { width: min(440px, 92vw); padding: 0; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); }
@@ -112,11 +119,13 @@ dialog::backdrop { background: color-mix(in srgb, var(--ink) 55%, transparent); 
 #demo-pages { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 #demo-pages a { display: inline-flex; min-height: 44px; align-items: center; }
 #launch-note { margin: 0 0 12px; color: var(--muted); }
-#launch-help, #compatibility { padding: 0 16px; border-top: 1px solid var(--line); }
-#launch-help summary, #compatibility summary { cursor: pointer; min-height: 44px; padding-block: 11px; color: var(--link); }
+#launch-help, #review-transfer, #compatibility { padding: 0 16px; border-top: 1px solid var(--line); }
+#launch-help summary, #review-transfer summary, #compatibility summary { cursor: pointer; min-height: 44px; padding-block: 11px; color: var(--link); }
 #compatibility .actions { justify-content: start; padding: 6px 0 0; }
 #compatibility select { margin-inline-start: 8px; }
-#compatibility p { margin-block: 10px; }
+#review-transfer ol { margin: 0; padding-inline-start: 1.4em; }
+#review-transfer li + li { margin-top: 6px; }
+#review-transfer p, #compatibility p { margin-block: 10px; }
 dialog p, .actions { padding: 14px 16px; }
 .actions { justify-content: end; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -167,10 +176,10 @@ dialog p, .actions { padding: 14px 16px; }
 @media print {
   :root, :root[data-theme="dark"] { color-scheme: light; --paper: #fff; --surface: #fff; --sheet: #fff; --ink: #132c28; --muted: #3e534b; --rule: #476059; --line: #aabeb4; --wash: #edf1ec; --accent: #124f43; --active: #8a3118; --link: #095b4f; --tint: #e3eee4; --good: #126953; --goodbg: #dff5eb; --warn: #935607; --warnbg: #fff0cf; --bad: #a93633; --badbg: #ffebe8; --grid: #47745915; }
   body { background: #fff; color: var(--ink); }
-  header nav, header .settings, .skip-link, #open-file, #project-file, .exchange-controls, .search, #server-panel button, .route-actions button { display: none; }
+  header nav, header .settings, .skip-link, .project-picker, #project-file, .exchange-controls, .search, #server-panel button, .route-actions button { display: none; }
   .frame { padding-inline: 0; }
   .panel, tr { break-inside: avoid; }
-  #launch-help, .context-file, #compatibility, #pager { display: none !important; }
+  #launch-help, #review-transfer, .context-file, #compatibility, #pager { display: none !important; }
   #register { overflow: visible; }
   #register table { font-size: 10pt; overflow-wrap: normal; }
   #register th, #register td { padding: 5px 3px; vertical-align: top; }
@@ -206,7 +215,10 @@ dialog p, .actions { padding: 14px 16px; }
   </div>
   <div class="title">
     <div><h1 id="project-name"></h1><p id="project-scope"></p></div>
-    <button type="button" class="primary" id="open-file" data-text="openFile"></button>
+    <div class="project-picker">
+      <button type="button" class="primary" id="open-file" data-text="openFile" aria-describedby="project-limits"></button>
+      <p class="small" id="project-limits" data-text="projectLimits"></p>
+    </div>
     <input type="file" id="project-file" accept=".json,application/json" hidden>
   </div>
   <p id="notice" role="status" hidden></p>
@@ -219,6 +231,16 @@ dialog p, .actions { padding: 14px 16px; }
         <summary data-text="launchHelp"></summary>
         <p id="launch-note"></p>
         <div id="demo-pages"></div>
+      </details>
+      <details id="review-transfer" hidden>
+        <summary data-text="reviewTransfer"></summary>
+        <ol>
+          <li data-text="reviewCalculate"></li>
+          <li data-text="reviewSend"></li>
+          <li data-text="reviewReceipt"></li>
+          <li data-text="reviewComment"></li>
+        </ol>
+        <p data-text="reviewFallback"></p>
       </details>
       <details id="compatibility">
         <summary data-text="compatibility"></summary>
@@ -270,7 +292,7 @@ dialog p, .actions { padding: 14px 16px; }
     <div class="table" id="register" tabindex="0" role="region" aria-labelledby="register-title"></div>
   </section>
 </main>
-<footer class="frame"><span>EDWall Hub · 0.3.1 · Portable</span><span data-text="demo"></span></footer>
+<footer class="frame"><span>EDWall Hub · 0.3.2 · Portable</span><span data-text="demo"></span></footer>
 <dialog id="preview" aria-labelledby="preview-title">
     <div class="panel-head"><h2 id="preview-title" data-text="reviewFile"></h2></div>
     <p id="preview-summary"></p>
@@ -309,13 +331,20 @@ const strings = {
   en: {
     unavailableRoute: "Transfer unavailable", application: "Open application", launchHelp: "Opening apps and saving context",
     contextFile: "Save context", demoPage: "Training page",
-    suiteNote: "Applications open in separate tabs. Return to this tab to keep your project. Choose files in each application. Save context creates a local reference JSON. Demo pages use separate training packages.",
+    suiteNote: "Applications open in separate tabs. Return to this tab to keep your project. Launching an app leaves its project unchanged. Save context creates a local reference JSON. Demo pages use separate training packages.",
     standaloneNote: "This ZIP includes training pages. For full applications open the Portable suite or the HTML in each separate release. Save context creates a local reference JSON. Open project files separately in each application.",
+    reviewTransfer: "Audit → Handover · Send a review register",
+    reviewCalculate: "Open Audit from the catalog. In Reconciliation, choose your source and assignment files and select Calculate.",
+    reviewSend: "Select Send to Handover. Handover opens in a new window and automatically returns a receipt. Keep Audit open.",
+    reviewReceipt: "Check the row count in Audit. The receipt confirms delivery only. E16 and customer approval stay separate.",
+    reviewComment: "In Handover, select a row and choose Send comment to Audit. You can send one comment per direct transfer. Keep both windows open.",
+    document: "Document",
+    reviewFallback: "If the window is blocked, use Save packet in Audit and Open Audit packet in Handover. Use Save receipt to keep a local copy.",
     compatibility: "Standard → 3D · Check export compatibility",
     profile: "Profile", format: "Format",
     compatible: "Supported by 3D.", unsupported: "3D does not accept this profile and format.",
     useProfile: "Export from Standard using", noRoute: "No compatible route for this format.",
-    advisory: "Reference only. No file or revision is changed.",
+    advisory: "Export the file from Standard, then open it in 3D. This check leaves revisions unchanged.",
     requestRevision: "Return to the original tab or open the requested revision. This is the sample project.",
     queryTooLong: "Enter up to 240 characters. The filter was not applied.",
     projects: "Projects", exchange: "Exchange", language: "Language", project: "Project", skip: "Skip to main content",
@@ -335,18 +364,26 @@ const strings = {
     download: "Save route summary", noResults: "No exact matches in this revision.",
     invalid: "Unable to open this file. Select a valid Hub demo project JSON.",
     conflict: "This project revision is already open with different content.",
-    tooLarge: "Select a project file up to 1 MiB.", emptyRoutes: "No routes in this revision."
+    projectLimits: "JSON · Up to 32 MiB, 100,000 records and 1,000 routes",
+    tooLarge: "Choose a project up to 32 MiB with at most 100,000 records and 1,000 routes.", emptyRoutes: "No routes in this revision."
   },
   ru: {
     unavailableRoute: "Передача недоступна", application: "Открыть приложение", launchHelp: "Запуск приложений и сохранение контекста",
     contextFile: "Сохранить контекст", demoPage: "Учебная страница",
-    suiteNote: "Приложения откроются в отдельных вкладках. Чтобы продолжить работу с проектом, вернитесь в эту вкладку. Выбирайте файлы в приложениях. Контекст сохраняется локально в справочный JSON. Стенды используют отдельные учебные пакеты.",
+    suiteNote: "Приложения откроются в отдельных вкладках. Чтобы продолжить работу с проектом, вернитесь в эту вкладку. Запуск приложения не меняет его проект. Контекст сохраняется локально в справочный JSON. Стенды используют отдельные учебные пакеты.",
     standaloneNote: "В этом архиве есть учебные страницы. Для запуска приложений откройте общий комплект Portable или HTML отдельного выпуска. Контекст сохраняется локально в справочный JSON. Откройте файлы проекта отдельно в приложениях.",
+    reviewTransfer: "Audit → Handover · Передать реестр на проверку",
+    reviewCalculate: "Откройте Audit из каталога. В разделе «Сверка источников» выберите исходный файл и файлы назначений. Нажмите «Рассчитать».",
+    reviewSend: "Нажмите «Передать в Handover». Handover откроет реестр в новом окне и автоматически вернёт квитанцию. Оставьте Audit открытым.",
+    reviewReceipt: "Сверьте число строк в Audit. Квитанция подтверждает только получение. Статус E16 и решение заказчика не меняются.",
+    reviewComment: "В Handover выберите строку и нажмите «Отправить замечание в Audit». Для каждой прямой передачи доступно одно замечание. Оставьте оба окна открытыми.",
+    document: "Документ",
+    reviewFallback: "Если браузер блокирует окно, нажмите «Сохранить пакет» в Audit и «Открыть пакет Audit» в Handover. Для локальной копии выберите «Сохранить квитанцию».",
     compatibility: "Standard → 3D · Проверить совместимость экспорта",
     profile: "Профиль", format: "Формат",
     compatible: "Поддерживается в 3D.", unsupported: "3D не принимает это сочетание профиля и формата.",
     useProfile: "При экспорте из Standard выберите", noRoute: "Для этого формата нет совместимого маршрута.",
-    advisory: "Справочная проверка. Файлы и ревизии остаются без изменений.",
+    advisory: "Выгрузите файл из Standard и откройте его в 3D. Эта проверка не меняет ревизии.",
     requestRevision: "Вернитесь в исходную вкладку или откройте файл запрошенной ревизии. Здесь показан учебный проект.",
     queryTooLong: "Введите до 240 символов. Фильтр не применён.",
     projects: "Проекты", exchange: "Обмен", language: "Язык", project: "Проект", skip: "Перейти к содержимому",
@@ -365,7 +402,8 @@ const strings = {
     download: "Сохранить сводку маршрута", noResults: "В этой ревизии точных совпадений нет.",
     invalid: "Не удалось открыть файл. Выберите корректный JSON демонстрационного проекта Hub.",
     conflict: "Эта ревизия проекта уже открыта с другим содержимым.",
-    tooLarge: "Выберите файл проекта размером до 1 МиБ.", emptyRoutes: "В этой ревизии маршрутов нет."
+    projectLimits: "JSON · До 32 МиБ, 100 000 записей и 1 000 маршрутов",
+    tooLarge: "Выберите проект до 32 МиБ, содержащий не более 100 000 записей и 1 000 маршрутов.", emptyRoutes: "В этой ревизии маршрутов нет."
   }
 };
 
@@ -645,16 +683,12 @@ function portableExchange(route) {
   return container;
 }
 
-const byId = (id) => document.getElementById(id);
-const profile = JSON.parse(byId("profile").textContent);
 const moduleIds = new Set(["Standard", "Audit", "3D", "Handover"]);
-const entries = new Map(profile.modules.filter((name) => moduleIds.has(name)).map((name) => [name, name + ".html"]));
-// Only the trusted build profile can supply launch targets. Project JSON cannot.
-const applications = new Map(Object.entries(profile.applications ?? {}));
-const hasDemo = (module) => module.demoEntry && entries.has(module.id);
-const hasEntry = (module) => applications.size ? applications.has(module.id) : hasDemo(module);
+const maxProjectBytes = 32 * 1024 * 1024;
+const maxRecords = 100000;
+const maxRoutes = 1000;
 const maxFieldLength = 240;
-const validText = (value) => typeof value === "string" && value.trim() && value.length <= maxFieldLength;
+const validText = (value) => typeof value === "string" && value.length <= maxFieldLength && value.trim();
 const localized = (value) => validText(value?.en) && validText(value?.ru);
 const unique = (values) => new Set(values).size === values.length;
 const utc = (value) => typeof value === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(value)
@@ -670,7 +704,9 @@ function validate(data) {
     && (module.version === null || validText(module.version)) && typeof module.demoEntry === "boolean"
     && (!module.demoEntry || validText(module.version)))
     || !unique(modules.map(({id}) => id))) return false;
-  if (!Array.isArray(routes) || !routes.every((route) =>
+  if (!Array.isArray(records) || records.length > maxRecords
+      || !Array.isArray(routes) || routes.length > maxRoutes) return false;
+  if (!routes.every((route) =>
     route && [route.id, route.package, route.issued, route.operation, route.evidence].every(validText)
     && utc(route.at) && moduleIds.has(route.from) && moduleIds.has(route.to) && route.from !== route.to
     && ["applied", "pending", "unavailable"].includes(route.state)
@@ -678,10 +714,51 @@ function validate(data) {
     && (route.applied === null ? route.receipt === null : validText(route.applied) && route.receipt
       && validText(route.receipt.id) && route.receipt.revision === route.applied && utc(route.receipt.at)))
     || !unique(routes.map(({operation}) => operation))) return false;
-  return Array.isArray(records) && records.every((record) =>
+  return records.every((record) =>
     record && [record.tag, record.document, record.attribute, record.revision, record.evidence].every(validText)
     && localized(record.name) && moduleIds.has(record.module));
 }
+
+// Bound allocation before JSON.parse, including unexpected properties and arrays.
+// A catalog record with a bilingual name needs four levels and eight commas.
+function boundedStructure(text) {
+  let quoted = false, depth = 0, separators = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted && c === "\\") i++;
+    else if (c === '"') quoted = !quoted;
+    else if (!quoted) {
+      if (c === "{" || c === "[") {
+        if (++depth > 8) return false;
+      } else if (c === "}" || c === "]") depth--;
+      else if (c === "," && ++separators > 1500000) return false;
+    }
+  }
+  return true;
+}
+
+async function readProjectFile(file) {
+  if (file.size > maxProjectBytes) return {error: "tooLarge"};
+  const text = new TextDecoder("utf-8", {fatal: true}).decode(await file.arrayBuffer());
+  if (!boundedStructure(text)) return {error: "invalid"};
+  const data = JSON.parse(text);
+  if (data?.records?.length > maxRecords || data?.routes?.length > maxRoutes) return {error: "tooLarge"};
+  return validate(data) ? {data} : {error: "invalid"};
+}
+
+function searchRecords(records, query) {
+  if (!query) return records;
+  if (query.length > maxFieldLength) return [];
+  return records.filter(item => item.tag === query || item.document === query || item.attribute === query);
+}
+
+const byId = (id) => document.getElementById(id);
+const profile = JSON.parse(byId("profile").textContent);
+const entries = new Map(profile.modules.filter((name) => moduleIds.has(name)).map((name) => [name, name + ".html"]));
+// Only the trusted build profile can supply launch targets. Project JSON cannot.
+const applications = new Map(Object.entries(profile.applications ?? {}));
+const hasDemo = (module) => module.demoEntry && entries.has(module.id);
+const hasEntry = (module) => applications.size ? applications.has(module.id) : hasDemo(module);
 
 function element(tag, value, className) {
   const item = document.createElement(tag);
@@ -868,6 +945,8 @@ function renderCatalog() {
   }));
   if (!profile.server) {
     byId("launch-help").hidden = false;
+    // Only the full Portable apps exchange registers. The companion pages are demos.
+    byId("review-transfer").hidden = !applications.has("Audit") || !applications.has("Handover");
     byId("launch-note").textContent = tr(applications.size ? "suiteNote" : "standaloneNote");
     byId("demo-pages").replaceChildren(...(applications.size ? modules.filter(hasDemo).map(m => launchDemo(m)) : []));
   }
@@ -948,7 +1027,7 @@ function renderFlow() {
 
 function renderSearch() {
   const query = active.query;
-  const records = active.data.records.filter((item) => !query || [item.tag, item.document, item.attribute].includes(query));
+  const records = searchRecords(active.data.records, query);
   byId("count").textContent = records.length + " / " + active.data.records.length;
   const size = 50;
   const offset = Math.min(active.offset ?? 0, Math.max(0, Math.floor((records.length - 1) / size) * size));
@@ -971,8 +1050,12 @@ function renderSearch() {
   byId("results").replaceChildren(...records.slice(offset, offset + size).map((item) => {
     const row = element("div", undefined, "result");
     const module = active.data.modules.find(({id}) => id === item.module);
+    const reference = element("span", undefined, "record-reference small");
+    reference.append(tr("document") + " ", element("code", item.document, "record-document"),
+      " · " + tr("revision") + " ", element("code", item.revision, "record-revision"),
+      element("span", item.evidence, "record-evidence"));
     row.append(element("code", item.tag), element("strong", item.name[language]),
-      element("code", item.attribute), element("span", item.evidence, "small"), launch(module, item));
+      element("code", item.attribute), reference, launch(module, item));
     if (!profile.server) row.append(contextButton(module, item));
     return row;
   }));
@@ -1032,11 +1115,10 @@ byId("project-file").addEventListener("change", async (event) => {
   const file = event.target.files[0];
   event.target.value = "";
   if (!file) return;
-  if (file.size > 1024 * 1024) return notice("tooLarge");
   try {
-    const data = JSON.parse(await file.text());
+    const {data, error} = await readProjectFile(file);
     if (sequence !== importRequest) return;
-    if (!validate(data)) return notice("invalid");
+    if (error) return notice(error);
     const existing = catalog.find(({data: {project}}) => project.id === data.project.id
       && project.revision === data.project.revision);
     if (existing && JSON.stringify(existing.data) !== JSON.stringify(data)) return notice("conflict");

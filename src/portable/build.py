@@ -55,6 +55,7 @@ def render_hub(project, modules, server=None, *, applications=None):
         "STYLE": style(),
         "FIXTURE": inline_script(json.dumps(project, ensure_ascii=False)),
         "STRINGS": inline_script(SOURCE.joinpath("strings.js").read_text(encoding="utf-8")),
+        "PROJECT": inline_script(SOURCE.joinpath("project.js").read_text(encoding="utf-8")),
         "APP": inline_script(SOURCE.joinpath("hub.js").read_text(encoding="utf-8")),
         "PROFILE": inline_script(json.dumps(profile, ensure_ascii=False)),
         "ROUTES": inline_script(json.dumps(ROUTE_MATRIX)),

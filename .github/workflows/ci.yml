@@ -35,6 +35,10 @@ jobs:
         run: python -B -c "import pathlib, xml.etree.ElementTree as ET; [ET.fromstring(p.read_text(encoding='utf-8')) for p in sorted(pathlib.Path('docs').rglob('*.svg'))]"
       - name: Run offline Hub test suite
         run: python -B -m pytest -ra src/tests
+      - name: Check syntax of optional offline Suite test
+        run: node --check scripts/check_portable_suite.cjs
+      - name: Check Portable project bounds and search
+        run: node scripts/test_portable_projects.cjs
       - name: Check Portable receipt validation
         run: node scripts/test_portable_receipts.cjs
       - name: Scan tracked files and git history for committed secrets

@@ -27,7 +27,10 @@
   </div>
   <div class="title">
     <div><h1 id="project-name"></h1><p id="project-scope"></p></div>
-    <button type="button" class="primary" id="open-file" data-text="openFile"></button>
+    <div class="project-picker">
+      <button type="button" class="primary" id="open-file" data-text="openFile" aria-describedby="project-limits"></button>
+      <p class="small" id="project-limits" data-text="projectLimits"></p>
+    </div>
     <input type="file" id="project-file" accept=".json,application/json" hidden>
   </div>
   <p id="notice" role="status" hidden></p>
@@ -40,6 +43,16 @@
         <summary data-text="launchHelp"></summary>
         <p id="launch-note"></p>
         <div id="demo-pages"></div>
+      </details>
+      <details id="review-transfer" hidden>
+        <summary data-text="reviewTransfer"></summary>
+        <ol>
+          <li data-text="reviewCalculate"></li>
+          <li data-text="reviewSend"></li>
+          <li data-text="reviewReceipt"></li>
+          <li data-text="reviewComment"></li>
+        </ol>
+        <p data-text="reviewFallback"></p>
       </details>
       <details id="compatibility">
         <summary data-text="compatibility"></summary>
@@ -91,7 +104,7 @@
     <div class="table" id="register" tabindex="0" role="region" aria-labelledby="register-title"></div>
   </section>
 </main>
-<footer class="frame"><span>EDWall Hub · 0.3.1 · @@EDITION@@</span><span data-text="demo"></span></footer>
+<footer class="frame"><span>EDWall Hub · 0.3.2 · @@EDITION@@</span><span data-text="demo"></span></footer>
 <dialog id="preview" aria-labelledby="preview-title">
     <div class="panel-head"><h2 id="preview-title" data-text="reviewFile"></h2></div>
     <p id="preview-summary"></p>
@@ -109,6 +122,7 @@
 @@STRINGS@@
 @@EXCHANGE@@
 @@HUB_EXCHANGE@@
+@@PROJECT@@
 @@APP@@
 @@SERVER_APP@@
 </script>

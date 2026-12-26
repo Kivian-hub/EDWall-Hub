@@ -61,6 +61,13 @@ def assemble(inputs, selected=MODULES):
         files.update({folder + relative: data for relative, data in members.items()})
         entries[name] = dict(entry=folder + pin["entry"], version=pin["version"],
                              preferences=pin["preferences"])
+    # Audit opens ../../Handover/Handover.html from its own versioned folder.
+    # Keep that relative path stable without changing any released application.
+    if "Audit" in entries and "Handover" in entries:
+        audit = entries["Audit"]
+        if (audit["entry"] != f"Apps/Audit/EDWall-Audit-Portable-{audit['version']}/Audit-Portable.html"
+                or entries["Handover"]["entry"] != "Apps/Handover/Handover.html"):
+            raise ValueError("Unexpected Audit or Handover location for direct review transfer")
     demos = ("Standard", "Audit")
     for module in demos:
         files[module + ".html"] = render_module(module).encode()
@@ -78,7 +85,7 @@ def build(inputs, output, selected):
     output.parent.mkdir(parents=True, exist_ok=True)
     with ZipFile(output, "x") as archive:
         for name, data in sorted(files.items()):
-            info = ZipInfo("EDWall-Hub-0.3.1-Suite/" + name, (2026, 12, 26, 0, 0, 0))
+            info = ZipInfo("EDWall-Hub-0.3.2-Suite/" + name, (2026, 12, 26, 0, 0, 0))
             info.create_system = 3
             info.external_attr = 0o100644 << 16
             archive.writestr(info, data, compress_type=ZIP_DEFLATED, compresslevel=9)

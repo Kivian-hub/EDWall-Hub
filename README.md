@@ -43,7 +43,15 @@
 
 Choose the **Portable Suite ZIP** to launch the four packaged applications. Extract it to a fresh directory. Open **EDWall.html** and use **Open application** in the catalog or project index. Return to the original Hub tab to keep the project, exact search and selected route. Launch links come from the verified build. A project file cannot set their targets.
 
-**Save context** writes a local `edwall.hub.launch/1` JSON reference with the project, site, revision, selected operation and, for an index result, its exact tag, document, attribute, record revision and evidence locator. Treat the file as project data. Applications have separate workspaces. Choose files explicitly in each application. Opening a tab does not import records or apply a revision. The transfer register and **Open demo** links use synthetic training data.
+**Save context** writes a local `edwall.hub.launch/1` JSON reference with the project, site, revision, selected operation and, for an index result, its exact tag, document, attribute, record revision and evidence locator. Treat the file as project data. Applications have separate workspaces. Opening an application from Hub leaves its workspace unchanged. The transfer register and **Open demo** links use synthetic training data.
+
+**Audit → Handover · Review register**. Open the full Audit application. On **Reconciliation**, select source and assignment files and choose **Calculate**. Select **Send to Handover** and leave Audit open. Handover opens in a new tab or window, checks the register and automatically returns a receipt to Audit. Check the row count. Review discrepancies and any reviewer note in Handover. E16 and customer approval remain separate decisions. Hub never handles the packet or receipt.
+
+To return a comment, keep both windows open. Select a row in Handover, enter a comment and choose **Send comment to Audit**. One comment of up to 1,000 characters can be sent per direct transfer. Check the row ID and text in Audit. For a file exchange or a missing confirmation, use **Save comment** in Handover to keep a local JSON copy.
+
+Keep the Suite folders intact. For separate releases put **Handover.html** beside **Audit-Portable.html**. If the browser blocks the window or the files are separate, choose **Save packet** in Audit, then **Open Audit packet** in Handover. Choose **Save receipt** for a local copy. Keep these project files private. Use verified releases from trusted sources. A digest checks content integrity only.
+
+**Standard → 3D · File exchange**. Export the Standard 1.1.0 profile as CSV or XLSX. Select the export in 3D, check the preview and apply the revision there. Hub only checks format compatibility.
 
 To rebuild offline, put the local module ZIPs listed in [portable-releases.json](src/portable/portable-releases.json) in one folder. The builder accepts an optional subfolder for each application by name. It verifies pinned SHA-256 digests before reading any ZIP contents. No downloads or installations are performed.
 
@@ -52,13 +60,17 @@ $env:PYTHONPATH = "src"
 python -B -m portable.suite --inputs .local/inputs --output .local/Hub-Suite.zip
 ```
 
-Choose a fresh output path. Add `--modules Standard Audit` to include only those two installed apps. Each module retains its own files, license and notices under `Apps/`. The suite includes `applications.json` with the archive identities and `FILES.sha256` with the unpacked file digests. Hub's repository inventory covers the builder and pins. Packaged applications have their own release inventories.
+Choose a fresh output path. Include both Audit and Handover for direct register delivery. Add `--modules Standard Audit` to include only those two installed apps. Each module retains its own files, license and notices under `Apps/`. The suite includes `applications.json` with the archive identities and `FILES.sha256` with the unpacked file digests. Hub's repository inventory covers the builder and pins. Packaged applications have their own release inventories.
 
 ### Small Portable ZIP and source checkout
 
 1. Open [`portable/EDWall.html`](portable/EDWall.html) directly in **Chrome** or **Edge** (keep `portable/Standard.html` and `portable/Audit.html` beside it for companion links).
 2. Click **Open project file** and choose [`fixtures/hub-project.json`](fixtures/hub-project.json).
 3. Inspect the catalog, exchange map, receipts, search, EN/RU toggle, and **Atlas Light** / Dark themes — **zero network requests**.
+
+The Portable project picker accepts UTF-8 Hub catalog JSON up to **32 MiB**, **100,000 records** and **1,000 routes**. Text fields allow up to 240 characters. It rejects invalid UTF-8, excessive nesting and excessive element counts. Rejected imports preserve the current project, filter and selected route.
+
+Each search result shows the exact document, its record revision and the evidence locator. The record revision can differ from the project revision.
 
 For a round trip, enter `M-102`, select E12 and follow **Open demo · Audit** in the project index. **Return to Hub** restores project EPC-042 / C04, operation OP-042-008 and the exact filter. Identifiers are case sensitive and limited to 240 characters. Imported project files stay in memory. Reopen the matching file after a reload or return to the original tab.
 
@@ -174,7 +186,7 @@ flowchart LR
 | Runtime | Single self-contained HTML, zero install | Python 3.11+ standard library only |
 | Storage | In-memory tab state (no network calls) | Local SQLite journal under `Hub/.local/` |
 | Auth & RBAC | N/A (local read/demo exchange) | Named accounts, 12–256 char password, `SameSite=Strict` cookie |
-| Exchange scope | Synthetic demo package/receipt JSON files | **Server-only:** SHA-256 verification, intake & receipts (**E25–E30**), baseline catalog, EW-02/EW-04 routes, Handover E20/E21/E30 delivery journal |
+| Exchange scope | Hub training JSON files. The full Suite also includes direct Audit → Handover register delivery and Standard → 3D file import. | **Server-only:** SHA-256 verification, intake & receipts (**E25–E30**), baseline catalog, EW-02/EW-04 routes, Handover E20/E21/E30 delivery journal |
 | Default theme | **Atlas Light** (Dark toggle available) | **Atlas Light** (Dark toggle available) |
 
 ---
@@ -209,9 +221,13 @@ flowchart LR
 
 - **Независимость модулей:** при отключённом Хабе все модули продолжают работать; после возврата Хаб сверяет квитанции без автоматического переключения активной ревизии.
 - **Общий комплект Portable** — распакуйте Portable Suite целиком и откройте EDWall.html. Настоящие приложения запускаются в отдельных вкладках. Для продолжения работы вернитесь во вкладку Хаба. Справочный JSON сохраняет контекст выбора. Файлы проекта открывайте в каждом приложении отдельно. Учебные страницы и квитанции доступны независимо.
+- **Audit → Handover**. Откройте Audit из каталога. В разделе «Сверка источников» выберите исходный файл и файлы назначений. Нажмите «Рассчитать», затем «Передать в Handover». Оставьте Audit открытым. Handover получит реестр в новом окне и автоматически вернёт квитанцию в Audit. Сверьте число строк. Квитанция подтверждает получение. Решение заказчика и статус E16 остаются без изменений.
+- Чтобы вернуть замечание, оставьте оба окна открытыми. В Handover выберите строку, введите текст и нажмите «Отправить замечание в Audit». На каждую прямую передачу можно отправить одно замечание до 1 000 символов. Сверьте строку и текст в Audit. При ручном обмене или отсутствии подтверждения используйте «Сохранить замечание».
+- Для отдельных выпусков поместите Handover.html рядом с Audit-Portable.html. Если окно заблокировано или файлы в разных папках, нажмите «Сохранить пакет» в Audit и «Открыть пакет Audit» в Handover. При необходимости сохраните квитанцию. Используйте проверенные сборки и храните файлы с проектными данными локально.
+- Каталог Portable принимает JSON в UTF-8 размером до 32 МиБ. Максимум 100 000 записей, 1 000 маршрутов, 240 символов в текстовом поле. При отказе сохраняются активный проект, маршрут и фильтр. Результат поиска показывает документ, ревизию записи и адрес доказательства.
 - **Быстрый старт Portable:** откройте [`portable/EDWall.html`](portable/EDWall.html) → **Open project file** → [`fixtures/hub-project.json`](fixtures/hub-project.json). Пересборка: `PYTHONPATH=src python -B -m portable.build`.
 - При поиске `M-102` выберите E12, откройте демонстрационный Audit из указателя и вернитесь в Хаб. Операция OP-042-008, проект EPC-042 / C04 и фильтр сохраняются. Поиск точный, с учётом регистра, до 240 символов. После перезагрузки для внешнего проекта откройте тот же файл повторно.
-- В каталоге откройте «Standard → 3D · Проверить совместимость экспорта». Для CSV и XLSX выбирайте Standard 1.1.0. Профиль Synapse 2.0.0 в 3D не поддерживается. Подсказка по матрице Contracts 0.1.0 не меняет файлы или ревизии.
+- В каталоге откройте «Standard → 3D · Проверить совместимость экспорта». Выгрузите CSV или XLSX с профилем Standard 1.1.0 и выберите файл в 3D. Проверьте данные перед применением. Профиль Synapse 2.0.0 в 3D не поддерживается. Подсказка по матрице Contracts 0.1.0 не меняет файлы или ревизии.
 - Идентификатор E29 включает проект, имя базы и ревизию. До обновления остановите сервер и сохраните полную резервную копию SQLite с журналом WAL. Проверьте миграцию на копии. При первом старте исходная таблица сохраняется как `assembled_baselines_v1`. При откате остановите сервер, отдельно сохраните новое состояние, восстановите полную резервную копию и запустите прежнюю версию.
 - **Учебная передача** — `python -B -m server serve --ct3-demo` после создания координатора. Комплект Hub 0.2.0 и синтетические данные AU8/E26 включены. Исторический CT-3 0.1.0 проверяется отдельно через `python -B scripts/verify_training.py --historical`.
 - **Проверка:** `PYTHONPATH=src python -B -m pytest -ra src/tests`, `python -B scripts/verify_training.py`, `python -B scripts/build_sbom.py --check`, `python -B scripts/secrets_scan.py --history`.

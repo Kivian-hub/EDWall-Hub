@@ -1,40 +1,10 @@
 const byId = (id) => document.getElementById(id);
 const profile = JSON.parse(byId("profile").textContent);
-const moduleIds = new Set(["Standard", "Audit", "3D", "Handover"]);
 const entries = new Map(profile.modules.filter((name) => moduleIds.has(name)).map((name) => [name, name + ".html"]));
 // Only the trusted build profile can supply launch targets. Project JSON cannot.
 const applications = new Map(Object.entries(profile.applications ?? {}));
 const hasDemo = (module) => module.demoEntry && entries.has(module.id);
 const hasEntry = (module) => applications.size ? applications.has(module.id) : hasDemo(module);
-const maxFieldLength = 240;
-const validText = (value) => typeof value === "string" && value.trim() && value.length <= maxFieldLength;
-const localized = (value) => validText(value?.en) && validText(value?.ru);
-const unique = (values) => new Set(values).size === values.length;
-const utc = (value) => typeof value === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(value)
-  && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value.replace("Z", ".000Z");
-
-function validate(data) {
-  if (data?.schema !== "edwall.hub.demo/1") return false;
-  const {project, modules, routes, records} = data;
-  if (!project || ![project.id, project.revision, project.site, project.timezone].every(validText)
-      || !localized(project.name) || !localized(project.scope)) return false;
-  if (!Array.isArray(modules) || modules.length !== moduleIds.size || !modules.every((module) =>
-    module && moduleIds.has(module.id) && ["Portable", "Server"].includes(module.edition)
-    && (module.version === null || validText(module.version)) && typeof module.demoEntry === "boolean"
-    && (!module.demoEntry || validText(module.version)))
-    || !unique(modules.map(({id}) => id))) return false;
-  if (!Array.isArray(routes) || !routes.every((route) =>
-    route && [route.id, route.package, route.issued, route.operation, route.evidence].every(validText)
-    && utc(route.at) && moduleIds.has(route.from) && moduleIds.has(route.to) && route.from !== route.to
-    && ["applied", "pending", "unavailable"].includes(route.state)
-    && (route.state === "applied" ? route.issued === route.applied : route.issued !== route.applied)
-    && (route.applied === null ? route.receipt === null : validText(route.applied) && route.receipt
-      && validText(route.receipt.id) && route.receipt.revision === route.applied && utc(route.receipt.at)))
-    || !unique(routes.map(({operation}) => operation))) return false;
-  return Array.isArray(records) && records.every((record) =>
-    record && [record.tag, record.document, record.attribute, record.revision, record.evidence].every(validText)
-    && localized(record.name) && moduleIds.has(record.module));
-}
 
 function element(tag, value, className) {
   const item = document.createElement(tag);
@@ -221,6 +191,8 @@ function renderCatalog() {
   }));
   if (!profile.server) {
     byId("launch-help").hidden = false;
+    // Only the full Portable apps exchange registers. The companion pages are demos.
+    byId("review-transfer").hidden = !applications.has("Audit") || !applications.has("Handover");
     byId("launch-note").textContent = tr(applications.size ? "suiteNote" : "standaloneNote");
     byId("demo-pages").replaceChildren(...(applications.size ? modules.filter(hasDemo).map(m => launchDemo(m)) : []));
   }
@@ -301,7 +273,7 @@ function renderFlow() {
 
 function renderSearch() {
   const query = active.query;
-  const records = active.data.records.filter((item) => !query || [item.tag, item.document, item.attribute].includes(query));
+  const records = searchRecords(active.data.records, query);
   byId("count").textContent = records.length + " / " + active.data.records.length;
   const size = 50;
   const offset = Math.min(active.offset ?? 0, Math.max(0, Math.floor((records.length - 1) / size) * size));
@@ -324,8 +296,12 @@ function renderSearch() {
   byId("results").replaceChildren(...records.slice(offset, offset + size).map((item) => {
     const row = element("div", undefined, "result");
     const module = active.data.modules.find(({id}) => id === item.module);
+    const reference = element("span", undefined, "record-reference small");
+    reference.append(tr("document") + " ", element("code", item.document, "record-document"),
+      " · " + tr("revision") + " ", element("code", item.revision, "record-revision"),
+      element("span", item.evidence, "record-evidence"));
     row.append(element("code", item.tag), element("strong", item.name[language]),
-      element("code", item.attribute), element("span", item.evidence, "small"), launch(module, item));
+      element("code", item.attribute), reference, launch(module, item));
     if (!profile.server) row.append(contextButton(module, item));
     return row;
   }));
@@ -385,11 +361,10 @@ byId("project-file").addEventListener("change", async (event) => {
   const file = event.target.files[0];
   event.target.value = "";
   if (!file) return;
-  if (file.size > 1024 * 1024) return notice("tooLarge");
   try {
-    const data = JSON.parse(await file.text());
+    const {data, error} = await readProjectFile(file);
     if (sequence !== importRequest) return;
-    if (!validate(data)) return notice("invalid");
+    if (error) return notice(error);
     const existing = catalog.find(({data: {project}}) => project.id === data.project.id
       && project.revision === data.project.revision);
     if (existing && JSON.stringify(existing.data) !== JSON.stringify(data)) return notice("conflict");

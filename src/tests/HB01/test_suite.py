@@ -8,9 +8,9 @@ import pytest
 from portable import suite
 
 
-def module(tmp_path, name="Audit", extra=None):
+def module(tmp_path, name="Audit", extra=None, entry=None):
     archive = tmp_path / (name + ".zip")
-    entry = name + " Portable.html"
+    entry = entry or name + " Portable.html"
     with ZipFile(archive, "w") as package:
         package.writestr(entry, b"<title>synthetic module</title>")
         package.writestr("LICENSE", b"sample license")
@@ -35,7 +35,8 @@ def test_pins_cover_the_four_portable_applications():
 
 def test_selection_is_repeatable_and_preserves_module_content(tmp_path, monkeypatch):
     for name in ("Audit", "Handover"):
-        _, pin = module(tmp_path, name)
+        _, pin = module(tmp_path, name, entry=suite.PINS[name]["entry"])
+        pin["version"] = suite.PINS[name]["version"]
         monkeypatch.setitem(suite.PINS, name, pin)
     dest = tmp_path / "suite.zip"
     names = ("Handover", "Audit")
@@ -52,8 +53,12 @@ def test_selection_is_repeatable_and_preserves_module_content(tmp_path, monkeypa
             for path in original.namelist():
                 assert files[f"Apps/{name}/{path}"] == original.read(path)
     assert not any(path.startswith("Apps/Standard/") for path in files)
-    assert b"Apps/Audit/Audit Portable.html" in files["EDWall.html"]
-    assert files["Audit.html"] != files["Apps/Audit/Audit Portable.html"]
+    audit = "Apps/Audit/" + suite.PINS["Audit"]["entry"]
+    assert audit.encode() in files["EDWall.html"]
+    assert files["Audit.html"] != files[audit]
+    assert (tmp_path / audit).parent.joinpath("../../Handover/Handover.html").resolve() == (
+        tmp_path / "Apps/Handover" / suite.PINS["Handover"]["entry"]
+    ).resolve()
     inventory = files.pop("FILES.sha256").decode().splitlines()
     assert inventory == [f"{sha256(b).hexdigest()}  {name}" for name, b in sorted(files.items())]
 
@@ -77,3 +82,16 @@ def test_wrong_hash_missing_entry_and_missing_archive_leave_no_output(tmp_path, 
     with pytest.raises(FileNotFoundError):
         suite.build(tmp_path, dest, ["Handover"])
     assert not dest.exists()
+
+
+@pytest.mark.parametrize("moved", ["Audit", "Handover"])
+def test_pair_rejects_moved_entry_but_single_app_remains_independent(tmp_path, monkeypatch, moved):
+    for name in ("Audit", "Handover"):
+        pin = suite.PINS[name]
+        entry = ("relocated/" if name == moved else "") + pin["entry"]
+        _, updated = module(tmp_path, name, entry=entry)
+        monkeypatch.setitem(suite.PINS, name, dict(updated, version=pin["version"]))
+    with pytest.raises(ValueError, match="direct review transfer"):
+        suite.assemble(tmp_path, ["Audit", "Handover"])
+    single = suite.assemble(tmp_path, [moved])
+    assert set(json.loads(single["applications.json"])) == {moved}

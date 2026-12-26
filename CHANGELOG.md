@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2 · Portable review register and large catalogs
+
+- Updated Portable Suite to Audit 0.1.0rc5 and Handover 0.6.2. The builder checks their relative entry points. Hub explains the direct register transfer, automatic receipt, one return comment per transfer and file fallback in English and Russian. Standard to 3D continues to use file exports.
+- Portable imports UTF-8 Hub catalogs up to 32 MiB with 100,000 records and 1,000 routes. Results now include the document and record revision beside the evidence locator. Added early checks for malformed and oversized input and boundary tests for exact search.
+
 ## 0.3.1 · offline application launch and replay checks
 
 - Added a separate Portable suite assembled from pinned local releases. The catalog and index open actual application HTML files. Saved context is a local JSON reference. Training links remain separately labelled.

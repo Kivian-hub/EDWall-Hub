@@ -14,11 +14,20 @@ This repository is a local training-structural candidate. Do not claim product a
 From the repository root (Windows PowerShell tested; adapt paths on other systems):
 
     python -B -m pytest -ra src/tests
+    node scripts/test_portable_projects.cjs
     node scripts/test_portable_receipts.cjs
     python -B scripts/build_sbom.py --check
     python -B scripts/secrets_scan.py --history
 
 A clean checkout includes the [pinned synthetic training kit](docs/TRAINING.md). Run the full suite without a sibling repository or local rehearsal data. Report actual counts. CI runs the same core tests on push/pull request with read-only permissions; hosted CI is not a publication channel.
+
+## Optional offline Suite check
+
+After verifying and extracting the complete Portable Suite ZIP, run the following in the Hub checkout matching the release.
+
+    node scripts/check_portable_suite.cjs ".local/EDWall-Hub-0.3.2-Suite"
+
+This optional check uses a locally installed Node.js, playwright-core and Microsoft Edge. If needed set EDWALL_PLAYWRIGHT_CORE to the absolute path of the installed playwright-core package and EDWALL_BROWSER_CHANNEL to chrome for an installed Chrome. No download is performed. The check compares release pins and file hashes, launches Audit through Hub, sends two synthetic rows directly to Handover, checks both receipts and returns one comment to Audit in English and Russian sessions. It leaves the Hub E16 route unchanged.
 
 ## Pull requests
 
