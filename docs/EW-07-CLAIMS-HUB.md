@@ -4,7 +4,7 @@ Date: 2026-12-25. This is the Hub input to EDWall's EW07-DOC-CLAIMS-01; final si
 
 | Claim / document | What was checked | Result |
 |---|---|---|
-| README licence missing / no license | Root files before EW-07 | Fixed: MIT LICENSE, NOTICE added; license stated in README/CHANGELOG. No other project license was copied. |
+| README licence missing / no license | Root files before EW-07 | Fixed: Apache-2.0 LICENSE, NOTICE added; license stated in README/CHANGELOG. No other project license was copied. |
 | README machine-local paths | Old README contained D:\\EDWall paths and links outside repository | Fixed: README rewritten self-contained with relative links only. Historical release/ew06 bytes preserved unchanged. |
 | Git state "not Git" (general EDWall note) | Hub.git created locally on main | Hub now has local repo main candidate, no remote. This report speaks only for Hub; coordinator owns global statement. |
 | Product acceptance / publication | README, CHANGELOG, release notes, SECURITY, RELEASE-RECORD preserved | Explicitly training-structural, productAcceptance=false, publication=false; candidate is not published. |

@@ -6,7 +6,7 @@ const deliveryText = {
     rejected: "Rejected", issued: "E20 issued", response: "E21 customer response", recipient: "Recipient",
     baseline: "E29 baseline SHA-256", package: "E20 package SHA-256", archive: "Archive SHA-256",
     assessment: "Assessment SHA-256", recorded: "Recorded (UTC)", decisionPin: "E21 SHA-256", actor: "Account",
-    deliveryE30: "E30 delivery", acceptanceE30: "E30 acceptance", notes: "Customer comments"
+    deliveryE30: "E30 delivery", acceptanceE30: "E30 acceptance", notes: "Customer comments", prepared: "Prepared"
   },
   ru: {
     title: "Комплекты выдачи и решения заказчика", refresh: "Сверить с Handover", checking: "Проверка выдачи…",
@@ -16,10 +16,13 @@ const deliveryText = {
     baseline: "SHA-256 среза E29", package: "SHA-256 комплекта E20", archive: "SHA-256 архива",
     assessment: "SHA-256 расчёта комплектности", recorded: "Зафиксировано (UTC)", decisionPin: "SHA-256 E21",
     actor: "Учётная запись", deliveryE30: "E30 · Выдача", acceptanceE30: "E30 · Приёмка",
-    notes: "Замечания заказчика"
+    notes: "Замечания заказчика", prepared: "Подготовлено"
   }
 };
 const deliveryPanel = byId("registered-deliveries");
+const deliveryNotice = element("p", "", "search");
+deliveryNotice.setAttribute("role", "status");
+deliveryNotice.tabIndex = -1;
 const dlt = (key) => deliveryText[language][key];
 let deliveryRows = [];
 let deliveryBusy = false;
@@ -86,11 +89,9 @@ function renderRegisteredDeliveries(focusStatus = false) {
     button.disabled = deliveryBusy;
     header.append(button);
   }
-  const notice = element("p", deliveryBusy ? dlt("checking") : deliveryError ? dlt("unavailable")
-    : deliveryRows.length ? "" : dlt("empty"), "search");
-  notice.setAttribute("role", "status");
-  notice.tabIndex = -1;
-  deliveryPanel.replaceChildren(header, notice);
+  deliveryNotice.textContent = deliveryBusy ? dlt("checking") : deliveryError ? dlt("unavailable")
+    : deliveryRows.length ? "" : dlt("empty");
+  deliveryPanel.replaceChildren(header, deliveryNotice);
   for (const {issue, decision} of deliveryRows) {
     const {release} = issue;
     const outcome = decision?.response;
@@ -117,5 +118,5 @@ function renderRegisteredDeliveries(focusStatus = false) {
     } else block.append(element("p", dlt("pending")));
     deliveryPanel.append(block);
   }
-  if (focusStatus) notice.focus();
+  if (focusStatus) deliveryNotice.focus();
 }

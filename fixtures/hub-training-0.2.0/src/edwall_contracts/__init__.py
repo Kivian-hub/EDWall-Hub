@@ -1,0 +1,1 @@
+"""EDWall exchange contract vocabulary."""

@@ -40,6 +40,11 @@ def _clean_parts(path: str) -> tuple[str, str]:
     return drive, "\\".join(part for part in parts if part)
 
 
+def _absolute(path: str) -> bool:
+    # Maps also describe Windows workspaces when validated on a POSIX host.
+    return os.path.isabs(path) or ntpath.isabs(path)
+
+
 def _norm(path: str) -> str:
     raw = _strip_extended_prefix(path.replace("/", "\\"))
     drive, cleaned = _clean_parts(ntpath.normpath(raw))
@@ -47,7 +52,8 @@ def _norm(path: str) -> str:
     try:
         # Resolve junctions, symlinks and short names on the existing prefix;
         # os.path.realpath also keeps not-yet-created descendants consistent.
-        resolved = os.path.realpath(base)
+        native = base.replace("\\", os.sep) if not drive else base
+        resolved = os.path.realpath(native)
     except OSError:
         resolved = base
     resolved = _strip_extended_prefix(ntpath.normpath(resolved.replace("/", "\\")))
@@ -80,7 +86,7 @@ def _validate_data_dir(value: Any, owner: str) -> str | None:
         return None
     if not isinstance(value, str) or not value.strip():
         raise WorkspaceMapError("INVALID_MAP", f"{owner} dataDir must be a path or null", 2)
-    if not ntpath.isabs(value):
+    if not _absolute(value):
         raise WorkspaceMapError("INVALID_MAP", f"{owner} dataDir must be absolute: {value}", 2)
     return value
 
@@ -115,7 +121,7 @@ def validate_workspace_map(data: Any) -> None:
         if item.get("dataDir"):
             external_paths.append(_validate_data_dir(item["dataDir"], f"external[{index}]") or "")
         if item.get("path"):
-            if not isinstance(item["path"], str) or not ntpath.isabs(item["path"]):
+            if not isinstance(item["path"], str) or not _absolute(item["path"]):
                 raise WorkspaceMapError("INVALID_MAP", f"external[{index}].path must be absolute", 2)
             external_paths.append(item["path"])
         ports = item.get("ports", [])
@@ -159,7 +165,7 @@ def validate_workspace_map(data: Any) -> None:
                     )
             data_dirs.append((product_id, data_dir))
         for write_root in _as_list(product.get("writeRoots"), f"{product_id}.writeRoots"):
-            if not ntpath.isabs(write_root):
+            if not _absolute(write_root):
                 raise WorkspaceMapError("INVALID_MAP", f"{product_id} writeRoot must be absolute", 2)
             for external_path in external_paths:
                 if _overlap(write_root, external_path):
@@ -236,8 +242,14 @@ def assign_data_dir(
     )
     if product is None:
         raise WorkspaceMapError("UNKNOWN_PRODUCT", f"Unknown product: {product_id}", 2)
-    absolute = os.path.abspath(os.fspath(data_dir))
-    if not ntpath.isabs(absolute):
+    raw = os.fspath(data_dir)
+    if os.name == "posix":
+        # A Win32 prefix must not turn an absolute POSIX alias into a relative folder.
+        raw = _strip_extended_prefix(raw)
+        if "\\" in raw or ntpath.splitdrive(raw)[0]:
+            raise WorkspaceMapError("INVALID_PATH", "Use a native directory for assignment", 2)
+    absolute = os.path.abspath(raw)
+    if not _absolute(absolute):
         raise WorkspaceMapError("INVALID_PATH", f"Data directory must be absolute: {data_dir}", 2)
     candidate = absolute.replace("\\", "/")
     product["dataDir"] = candidate

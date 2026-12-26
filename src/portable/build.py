@@ -11,6 +11,18 @@ ROOT = SOURCE.parents[1]
 OUTPUT = ROOT / "portable"
 MODULES = ("Standard", "Audit", "3D", "Handover")
 
+# Pinned copy of the Contracts route matrix for standalone builds. Project
+# uploads and the sender's presence in the catalog cannot change support.
+ROUTE_MATRIX = {
+    "version": "0.1.0",
+    "routes": [
+        {"sender": "Standard", "receiver": "3D", "profile": "standard",
+         "version": "1.1.0", "formats": ["csv", "xlsx"], "supported": True},
+        {"sender": "Standard", "receiver": "3D", "profile": "synapse",
+         "version": "2.0.0", "formats": ["csv", "xlsx"], "supported": False},
+    ],
+}
+
 
 def inline_script(value):
     return value.replace("</", "<\\/")
@@ -40,6 +52,7 @@ def render_hub(project, modules, server=None):
         "STRINGS": inline_script(SOURCE.joinpath("strings.js").read_text(encoding="utf-8")),
         "APP": inline_script(SOURCE.joinpath("hub.js").read_text(encoding="utf-8")),
         "PROFILE": inline_script(json.dumps({"modules": modules, "server": server}, ensure_ascii=False)),
+        "ROUTES": inline_script(json.dumps(ROUTE_MATRIX)),
         "EDITION": "Server" if server is not None else "Portable",
         "CONNECT": "'none'" if server is None else "'self'",
         "PUBLICATIONS": publications(),
@@ -67,6 +80,7 @@ def render_module(name, edition="Portable"):
         exchange = fixture + inline_script(SOURCE.joinpath("exchange.js").read_text(encoding="utf-8"))
         exchange += "\n" + inline_script(SOURCE.joinpath("module-exchange.js").read_text(encoding="utf-8"))
     return (module_page.replace("@@STYLE@@", style()).replace("@@MODULE@@", escape(name))
+            .replace("@@HUB_URL@@", "EDWall.html" if edition == "Portable" else "./")
             .replace("@@EDITION@@", edition).replace("@@MODULE_EXCHANGE@@", exchange))
 
 

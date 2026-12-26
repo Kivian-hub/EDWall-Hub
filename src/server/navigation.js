@@ -53,10 +53,21 @@ function renderBaselineNavigation(focusId) {
   }
   const header = element("div", undefined, "panel-head");
   const {ref, source, results} = navState;
-  header.append(element("h2", nv("title")), element("code", ref.projectId + " · " + baselineLabel(ref)));
+  const title = element("h2", nv("title"));
+  title.id = "baseline-navigation-title";
+  header.append(title, element("code", ref.projectId + " · " + baselineLabel(ref)));
   navPanel.replaceChildren(header);
   if (source || navState.error) {
-    navPanel.append(control(nv("back"), () => fetchNavigation()));
+    const backWrap = element("div", undefined, "route-actions");
+    backWrap.append(control(nv("back"), () => {
+      if (navState.query) fetchNavigation();
+      else {
+        navState.error = false;
+        navState.source = null;
+        renderBaselineNavigation("nav-query");
+      }
+    }));
+    navPanel.append(backWrap);
   }
   if (source) {
     const body = element("div", undefined, "route-actions");

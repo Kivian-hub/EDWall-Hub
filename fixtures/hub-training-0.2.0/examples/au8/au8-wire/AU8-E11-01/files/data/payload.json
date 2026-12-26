@@ -1,0 +1,148 @@
+{
+  "sourceRevisions": [
+    {
+      "revision": "R1",
+      "kind": "source-revision",
+      "sha256": "95520141fc0107038dafddf34615d8900b6188497edc50ac8716a774012bfc50",
+      "locator": "e11-source-evidence.json"
+    },
+    {
+      "revision": "R2",
+      "kind": "source-revision"
+    }
+  ],
+  "observations": [
+    {
+      "kind": "value",
+      "objectId": "pos-p101",
+      "classId": "CFIHOS-30000521",
+      "propertyId": "power",
+      "raw": "160",
+      "value": "160",
+      "unit": null,
+      "status": "disputed",
+      "decisionId": null,
+      "evidence": {
+        "inputId": "AU8-E11-SOURCE",
+        "inputRevision": "R1",
+        "fileSha256": "95520141fc0107038dafddf34615d8900b6188497edc50ac8716a774012bfc50",
+        "locator": "e11-source-evidence.json#/records/0"
+      }
+    },
+    {
+      "kind": "value",
+      "objectId": "pos-p101",
+      "classId": "CFIHOS-30000521",
+      "propertyId": "power",
+      "raw": "150",
+      "value": "150",
+      "unit": null,
+      "status": "disputed",
+      "decisionId": null,
+      "evidence": {
+        "inputId": "AU8-E11-SOURCE",
+        "inputRevision": "R1",
+        "fileSha256": "95520141fc0107038dafddf34615d8900b6188497edc50ac8716a774012bfc50",
+        "locator": "e11-source-evidence.json#/records/1"
+      }
+    },
+    {
+      "kind": "value",
+      "objectId": "pos-p102",
+      "classId": "CFIHOS-30000521",
+      "propertyId": "power",
+      "raw": "160",
+      "value": "160",
+      "unit": "kW",
+      "status": "agreed",
+      "decisionId": "DEC-101",
+      "evidence": {
+        "inputId": "AU8-E11-SOURCE",
+        "inputRevision": "R1",
+        "fileSha256": "95520141fc0107038dafddf34615d8900b6188497edc50ac8716a774012bfc50",
+        "locator": "e11-source-evidence.json#/records/2"
+      }
+    },
+    {
+      "kind": "value",
+      "objectId": "pos-p103",
+      "classId": "CFIHOS-30000521",
+      "propertyId": "power",
+      "raw": "55",
+      "value": "55",
+      "unit": "kW",
+      "status": "checked",
+      "decisionId": null,
+      "evidence": {
+        "inputId": "AU8-E11-SOURCE",
+        "inputRevision": "R1",
+        "fileSha256": "95520141fc0107038dafddf34615d8900b6188497edc50ac8716a774012bfc50",
+        "locator": "e11-source-evidence.json#/records/3"
+      }
+    },
+    {
+      "kind": "value",
+      "objectId": "pos-p104",
+      "classId": "CFIHOS-30000521",
+      "propertyId": "power",
+      "raw": "70",
+      "value": "70",
+      "unit": "kW",
+      "status": "observed",
+      "decisionId": null,
+      "evidence": {
+        "inputId": "AU8-E11-SOURCE",
+        "inputRevision": "R1",
+        "fileSha256": "95520141fc0107038dafddf34615d8900b6188497edc50ac8716a774012bfc50",
+        "locator": "e11-source-evidence.json#/records/4"
+      }
+    },
+    {
+      "kind": "value",
+      "objectId": "pos-p105",
+      "classId": "CFIHOS-30000521",
+      "propertyId": "power",
+      "raw": "80",
+      "value": "80",
+      "unit": "kW",
+      "status": "rejected",
+      "decisionId": null,
+      "evidence": {
+        "inputId": "AU8-E11-SOURCE",
+        "inputRevision": "R1",
+        "fileSha256": "95520141fc0107038dafddf34615d8900b6188497edc50ac8716a774012bfc50",
+        "locator": "e11-source-evidence.json#/records/5"
+      }
+    },
+    {
+      "kind": "link",
+      "objectId": "pos-p101",
+      "classId": "CFIHOS-30000521",
+      "relationId": "drives",
+      "targetId": "pos-p102",
+      "status": "agreed",
+      "decisionId": "DEC-102",
+      "evidence": {
+        "inputId": "AU8-E11-SOURCE",
+        "inputRevision": "R1",
+        "fileSha256": "95520141fc0107038dafddf34615d8900b6188497edc50ac8716a774012bfc50",
+        "locator": "e11-source-evidence.json#/records/6"
+      }
+    },
+    {
+      "kind": "link",
+      "objectId": "pos-p201",
+      "classId": "CFIHOS-30000521",
+      "relationId": "drives",
+      "targetId": "pos-p301",
+      "status": "candidate",
+      "decisionId": null,
+      "evidence": {
+        "inputId": "AU8-E11-SOURCE",
+        "inputRevision": "R1",
+        "fileSha256": "95520141fc0107038dafddf34615d8900b6188497edc50ac8716a774012bfc50",
+        "locator": "e11-source-evidence.json#/records/7"
+      }
+    }
+  ]
+}

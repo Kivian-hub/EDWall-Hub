@@ -1,0 +1,107 @@
+{
+  "schema": "au-8-e11-source-evidence-1",
+  "synthetic": true,
+  "note": "Synthetic source evidence records for AU-8 E11 observations: AU-6 registry graph claims/relations plus AU-8 projection candidates. Local evidence only; not external source acceptance.",
+  "records": [
+    {
+      "kind": "value",
+      "objectId": "pos-p101",
+      "classId": "CFIHOS-30000521",
+      "propertyId": "power",
+      "raw": "160",
+      "value": "160",
+      "unit": null,
+      "status": "disputed",
+      "decisionId": null,
+      "sourceNote": "registry-graph-scenario.json#/claims/0",
+      "sourceOrigin": "au6-cfihos-model/registry-graph-scenario.json"
+    },
+    {
+      "kind": "value",
+      "objectId": "pos-p101",
+      "classId": "CFIHOS-30000521",
+      "propertyId": "power",
+      "raw": "150",
+      "value": "150",
+      "unit": null,
+      "status": "disputed",
+      "decisionId": null,
+      "sourceNote": "registry-graph-scenario.json#/claims/1",
+      "sourceOrigin": "au6-cfihos-model/registry-graph-scenario.json"
+    },
+    {
+      "kind": "value",
+      "objectId": "pos-p102",
+      "classId": "CFIHOS-30000521",
+      "propertyId": "power",
+      "raw": "160",
+      "value": "160",
+      "unit": "kW",
+      "status": "agreed",
+      "decisionId": "DEC-101",
+      "sourceNote": "au8-projection candidate",
+      "sourceOrigin": "au8-projection/E11-local.json"
+    },
+    {
+      "kind": "value",
+      "objectId": "pos-p103",
+      "classId": "CFIHOS-30000521",
+      "propertyId": "power",
+      "raw": "55",
+      "value": "55",
+      "unit": "kW",
+      "status": "checked",
+      "decisionId": null,
+      "sourceNote": "au8-projection candidate",
+      "sourceOrigin": "au8-projection/E11-local.json"
+    },
+    {
+      "kind": "value",
+      "objectId": "pos-p104",
+      "classId": "CFIHOS-30000521",
+      "propertyId": "power",
+      "raw": "70",
+      "value": "70",
+      "unit": "kW",
+      "status": "observed",
+      "decisionId": null,
+      "sourceNote": "au8-projection candidate",
+      "sourceOrigin": "au8-projection/E11-local.json"
+    },
+    {
+      "kind": "value",
+      "objectId": "pos-p105",
+      "classId": "CFIHOS-30000521",
+      "propertyId": "power",
+      "raw": "80",
+      "value": "80",
+      "unit": "kW",
+      "status": "rejected",
+      "decisionId": null,
+      "sourceNote": "au8-projection candidate",
+      "sourceOrigin": "au8-projection/E11-local.json"
+    },
+    {
+      "kind": "link",
+      "objectId": "pos-p101",
+      "classId": "CFIHOS-30000521",
+      "relationId": "drives",
+      "targetId": "pos-p102",
+      "status": "agreed",
+      "decisionId": "DEC-102",
+      "sourceNote": "registry-graph-scenario.json#/relations/0",
+      "sourceOrigin": "au6-cfihos-model/registry-graph-scenario.json"
+    },
+    {
+      "kind": "link",
+      "objectId": "pos-p201",
+      "classId": "CFIHOS-30000521",
+      "relationId": "drives",
+      "targetId": "pos-p301",
+      "status": "candidate",
+      "decisionId": null,
+      "sourceNote": "registry-graph-scenario.json#/relations/1",
+      "sourceOrigin": "au6-cfihos-model/registry-graph-scenario.json"
+    }
+  ]
+}

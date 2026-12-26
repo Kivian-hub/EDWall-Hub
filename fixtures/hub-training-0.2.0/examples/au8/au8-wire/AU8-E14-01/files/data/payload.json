@@ -1,0 +1,15 @@
+{
+  "snapshot": {
+    "modelRevision": "M-1",
+    "snapshotSha256": "9d3a2ec04cad1b35b25e2ecff6c620f7ba8e3746466602768e6afbccfb937563"
+  },
+  "links": [
+    {
+      "objectId": "pos-p101",
+      "elementId": "G-01",
+      "status": "candidate",
+      "actorId": "3d-operator",
+      "reason": "synthetic candidate link"
+    }
+  ]
+}

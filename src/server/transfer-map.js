@@ -153,6 +153,9 @@ function exchangeButton(label, action, writes = false) {
 
 function exchangeTable(headers, rows) {
   const region = element("div", undefined, "table");
+  region.tabIndex = 0;
+  region.setAttribute("role", "region");
+  region.setAttribute("aria-label", ct(headers[0] === "recipient" ? "branches" : "receipts"));
   const table = element("table");
   const head = table.createTHead().insertRow();
   for (const key of headers) {
@@ -300,8 +303,10 @@ function renderTransferMap(focusStatus = false) {
   serverExchange.hidden = !allowed && exchangeMessage !== "denied";
   if (serverExchange.hidden) return;
   const title = element("div", undefined, "panel-head");
-  title.append(element("h2", ct("title")));
-  if (exchangeView) title.append(element("code", exchangeView.projectId + " / " + exchangeView.slot + " · CT-3"));
+  const heading = element("h2", ct("title"));
+  heading.id = "ct3-exchange-title";
+  title.append(heading);
+  if (exchangeView) title.append(element("code", exchangeView.projectId + " / " + exchangeView.slot + " · " + exchangeView.kit));
   if (allowed) title.append(exchangeButton("refresh", refreshTransferMap));
   const status = element("p", ct(exchangeMessage), "route-actions");
   status.tabIndex = -1;

@@ -3,66 +3,16 @@ from __future__ import annotations
 
 import hashlib
 import json
-import sys
 from pathlib import Path
 
-HUB_ROOT = Path(__file__).resolve().parents[2]
-CONTRACTS_SRC = HUB_ROOT.parent / "Contracts" / "src"
-if str(HUB_ROOT / "src") not in sys.path:
-    sys.path.append(str(HUB_ROOT / "src"))
+from server.transfer import training_contracts
 
-import tectum
+_, packages, validation = training_contracts()
+from edwall_contracts.profiles import resolve_profile
 
-
-def _contract_module(name: str) -> bool:
-    return (name == "edwall_contracts" or name.startswith("edwall_contracts.")
-            or name == "tectum.contracts" or name.startswith("tectum.contracts."))
-
-
-def _load_contract_helpers():
-    """Load Contracts helpers, preferring an installed edwall-contracts package.
-
-    When not installed, loads from working-tree Contracts/src and restores
-    sys.modules so Hub's pinned CT-3 tests (which import another edwall_contracts
-    copy from .local/contracts) are not polluted.
-    """
-    try:
-        from edwall_contracts.package import inspect_package, verify_closure
-        from edwall_contracts.profiles import resolve_profile
-        from tectum.contracts.validation import ContractError
-        if (Path(resolve_profile.__globals__.get("__file__", "")).resolve().parent / "profiles-0.1.6.json").is_file():
-            return inspect_package, verify_closure, resolve_profile, ContractError
-    except ImportError:
-        pass
-    saved_path = list(sys.path)
-    saved_modules = {name: module for name, module in list(sys.modules.items())
-                     if _contract_module(name)}
-    for name in saved_modules:
-        del sys.modules[name]
-    saved_tectum_path = list(tectum.__path__)
-    had_attr = "contracts" in tectum.__dict__
-    old_attr = tectum.__dict__.get("contracts")
-    sys.path.insert(0, str(CONTRACTS_SRC))
-    tectum.__path__.append(str(CONTRACTS_SRC / "tectum"))
-    try:
-        from edwall_contracts.package import inspect_package, verify_closure
-        from edwall_contracts.profiles import resolve_profile
-        from tectum.contracts.validation import ContractError
-        return inspect_package, verify_closure, resolve_profile, ContractError
-    finally:
-        for name in list(sys.modules):
-            if _contract_module(name):
-                del sys.modules[name]
-        sys.modules.update(saved_modules)
-        sys.path[:] = saved_path
-        tectum.__path__[:] = saved_tectum_path
-        if had_attr:
-            tectum.contracts = old_attr
-        elif "contracts" in tectum.__dict__:
-            del tectum.contracts
-
-
-inspect_package, verify_closure, resolve_profile, ContractError = _load_contract_helpers()
+inspect_package = packages.inspect_package
+verify_closure = packages.verify_closure
+ContractError = validation.ContractError
 
 
 class InventoryError(ValueError):

@@ -88,18 +88,20 @@ function renderEw02() {
   if (!identity.ew02Enabled) { panel.hidden = true; return; }
   panel.hidden = false;
   const header = element("div", undefined, "panel-head");
-  header.append(element("h2", ew02T("title")), element("span", "EW-02", "small"));
-  panel.replaceChildren(header, element("p", ew02T("scope"), "small"));
-  if (ew02Busy) { panel.append(element("p", ew02T("loading"))); return; }
-  if (!ew02Data) { panel.append(element("p", ew02T("unavailable") + (ew02Message ? " · " + ew02Message : ""))); return; }
+  const title = element("h2", ew02T("title"));
+  title.id = "ew02-route-title";
+  header.append(title, element("span", "EW-02", "small"));
+  panel.replaceChildren(header, element("p", ew02T("scope"), "route-actions small"));
+  if (ew02Busy) { panel.append(element("p", ew02T("loading"), "route-actions")); return; }
+  if (!ew02Data) { panel.append(element("p", ew02T("unavailable") + (ew02Message ? " · " + ew02Message : ""), "route-actions")); return; }
   const summary = ew02Data.summary;
   const rowCount = summary && Number.isInteger(summary.rows) ? summary.rows : ew02Data.rows.length;
   const passCount = summary && Number.isInteger(summary.hubPass) ? summary.hubPass : "—";
   const cellsText = summary && Number.isInteger(summary.hubCellsPass)
     ? " · " + summary.hubCellsPass + " " + ew02T("cells") : "";
   panel.append(element("p", rowCount + " " + ew02T("rowsLabel") + " · "
-    + passCount + "/" + rowCount + " " + ew02T("passedLabel") + cellsText, "small"));
-  const notice = element("p", "", "small");
+    + passCount + "/" + rowCount + " " + ew02T("passedLabel") + cellsText, "route-actions small"));
+  const notice = element("p", "", "route-actions small");
   notice.setAttribute("role", "status");
   if (ew02Message) {
     const [kind, rowId] = ew02Message.split("|");

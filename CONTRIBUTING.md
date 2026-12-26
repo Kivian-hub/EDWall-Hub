@@ -16,7 +16,7 @@ From the repository root (Windows PowerShell tested; adapt paths on other system
     python -B -m pytest -ra src/tests
     python -B scripts/secrets_scan.py --history
 
-Working tree has optional external fixtures; a clean checkout runs a smaller suite and skips tests needing external EW-02/CT-3/Contracts fixtures. Report actual counts. CI runs the same core tests on push/pull request with read-only permissions; hosted CI is not a publication channel.
+A clean checkout includes the [pinned synthetic training kit](docs/TRAINING.md). Run the full suite without a sibling repository or local rehearsal data. Report actual counts. CI runs the same core tests on push/pull request with read-only permissions; hosted CI is not a publication channel.
 
 ## Pull requests
 

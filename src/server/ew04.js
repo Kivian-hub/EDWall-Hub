@@ -11,7 +11,7 @@ const ew04Text = {
     receiptSha: "Receipt SHA-256", evidence: "Evidence", verifierExit: "Verifier exit",
     verifierChecks: "Verifier checks", closure: "Closure passed", value: "Decision value",
     recipient: "Recipient", productAcceptance: "Product acceptance", publication: "Publication",
-    profileState: "Profile state", yes: "yes", no: "no",
+    profileState: "Profile state", yes: "yes", no: "no", attr: "attribute", rel: "relation",
     returnTitle: "Return request (E18/E19 training analog)", kind: "Return kind", status: "Return status",
     reason: "Reason", responsible: "Responsible", dueAt: "Due (UTC)", preparedAt: "Prepared (manifest)",
     subject: "Subject", snapshot: "Snapshot", modelRevision: "Model revision", element: "Element",
@@ -22,25 +22,25 @@ const ew04Text = {
     responseActor: "Actor", responseRecordedAt: "Recorded (UTC)", recordSha: "Response record SHA-256"
   },
   ru: {
-    title: "EW-04 · Состояние обмена (training)", package: "Пакет",
+    title: "EW-04 · Состояние обмена (учебный)", package: "Пакет",
     scope: "Учебная структурная проверка. Отправка, квитанция и решение получателя — три отдельных факта; один не выводится из другого.",
     loading: "Загрузка состояния обмена EW-04…",
     unavailable: "Состояние обмена EW-04 недоступно.",
     dispatch: "Отправка", receipt: "Квитанция", decision: "Решение получателя",
     recorded: "Зафиксировано", notRecorded: "Не зафиксировано", notReceived: "Не получена",
     from: "От", to: "Кому", at: "Время (UTC)", request: "Запрос", requestStatus: "Статус запроса",
-    manifest: "Manifest SHA-256", payload: "Payload SHA-256", receiptId: "ID квитанции",
+    manifest: "SHA-256 манифеста", payload: "SHA-256 данных", receiptId: "ID квитанции",
     receiptSha: "SHA-256 квитанции", evidence: "Доказательство", verifierExit: "Код проверки",
-    verifierChecks: "Проверок", closure: "Closure пройден", value: "Значение решения",
+    verifierChecks: "Проверок", closure: "Целостность пройдена", value: "Значение решения",
     recipient: "Получатель", productAcceptance: "Продуктовая приёмка", publication: "Публикация",
-    profileState: "Состояние профиля", yes: "да", no: "нет",
-    returnTitle: "Возврат (training-аналог E18/E19)", kind: "Вид возврата", status: "Статус возврата",
-    reason: "Причина", responsible: "Ответственный", dueAt: "Срок (UTC)", preparedAt: "Подготовлен (manifest)",
+    profileState: "Состояние профиля", yes: "да", no: "нет", attr: "атрибут", rel: "связь",
+    returnTitle: "Возврат (учебный аналог E18/E19)", kind: "Вид возврата", status: "Статус возврата",
+    reason: "Причина", responsible: "Ответственный", dueAt: "Срок (UTC)", preparedAt: "Подготовлен (манифест)",
     subject: "Предмет", snapshot: "Снимок", modelRevision: "Ревизия модели", element: "Элемент",
     savedView: "Сохранённый вид", requirement: "Требование", sourceFiles: "Исходные файлы",
-    releaseTitle: "Выпуск R4 (training)", baseline: "Baseline", set: "Набор Handover",
+    releaseTitle: "Выпуск R4 (учебный)", baseline: "Базовый срез", set: "Комплект передачи",
     composition: "SHA-256 состава", releaseDecision: "Решение о выпуске",
-    responseTitle: "Ответ заказчика E21 (training)", responseOutcome: "Исход",
+    responseTitle: "Ответ заказчика E21 (учебный)", responseOutcome: "Исход",
     responseActor: "Участник", responseRecordedAt: "Зафиксировано (UTC)", recordSha: "SHA-256 записи ответа"
   }
 };
@@ -93,7 +93,7 @@ function ew04Block(kind, title, block) {
   const node = element("article", undefined, "ew04-block");
   node.dataset.part = kind;
   node.dataset.recorded = block ? "yes" : "no";
-  node.append(element("h3", title));
+  node.append(element("h4", title));
   if (!block) {
     node.append(element("p", ew04T(kind === "receipt" ? "notReceived" : "notRecorded"), "small"));
     return node;
@@ -109,15 +109,15 @@ function ew04Block(kind, title, block) {
 }
 
 function ew04SubjectText(subject) {
-  if (subject.kind === "attribute") return "attribute · " + subject.objectId + " · " + subject.propertyId;
-  return "relation · " + subject.objectId + " · " + subject.relationId + " → " + subject.targetId;
+  if (subject.kind === "attribute") return ew04T("attr") + " · " + subject.objectId + " · " + subject.propertyId;
+  return ew04T("rel") + " · " + subject.objectId + " · " + subject.relationId + " → " + subject.targetId;
 }
 
 function ew04ReturnBlock(block) {
   const node = element("section", undefined, "ew04-return");
   node.dataset.part = "return";
   node.dataset.kind = block.kind;
-  node.append(element("h3", ew04T("returnTitle")));
+  node.append(element("h4", ew04T("returnTitle")));
   const rows = [
     [ew04T("kind"), block.kind], [ew04T("status"), block.status], [ew04T("reason"), block.reason],
     [ew04T("responsible"), block.responsibleId], [ew04T("dueAt"), block.dueAt],
@@ -145,7 +145,7 @@ function ew04ReturnBlock(block) {
 function ew04ReleaseBlock(block) {
   const node = element("section", undefined, "ew04-release");
   node.dataset.part = "release";
-  node.append(element("h3", ew04T("releaseTitle")));
+  node.append(element("h4", ew04T("releaseTitle")));
   const rows = [
     [ew04T("baseline"), block.baseline.packageId + " / " + block.baseline.revision],
     [ew04T("manifest"), block.baseline.manifestSha256],
@@ -170,7 +170,7 @@ function ew04ReleaseBlock(block) {
 function ew04ResponseBlock(block) {
   const node = element("section", undefined, "ew04-response");
   node.dataset.part = "response";
-  node.append(element("h3", ew04T("responseTitle")));
+  node.append(element("h4", ew04T("responseTitle")));
   const rows = [
     [ew04T("package"), block.packageId + " / " + block.revision],
     [ew04T("manifest"), block.manifestSha256], [ew04T("payload"), block.payloadSha256],
@@ -193,11 +193,13 @@ function renderEw04() {
   if (!identity.ew04Enabled) { panel.hidden = true; return; }
   panel.hidden = false;
   const header = element("div", undefined, "panel-head");
-  header.append(element("h2", ew04T("title")), element("span", "EW-04", "small"));
-  panel.replaceChildren(header, element("p", ew04T("scope"), "small"));
-  if (ew04Busy) { panel.append(element("p", ew04T("loading"))); return; }
+  const title = element("h2", ew04T("title"));
+  title.id = "ew04-exchange-title";
+  header.append(title, element("span", "EW-04", "small"));
+  panel.replaceChildren(header, element("p", ew04T("scope"), "route-actions small"));
+  if (ew04Busy) { panel.append(element("p", ew04T("loading"), "route-actions")); return; }
   if (!ew04Data) {
-    panel.append(element("p", ew04T("unavailable") + (ew04Message ? " · " + ew04Message : "")));
+    panel.append(element("p", ew04T("unavailable") + (ew04Message ? " · " + ew04Message : ""), "route-actions"));
     return;
   }
   for (const transfer of ew04Data.transfers) {

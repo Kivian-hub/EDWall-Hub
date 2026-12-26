@@ -1,0 +1,21 @@
+{
+  "modelRevision": "M-1",
+  "snapshot": {
+    "modelRevision": "M-1",
+    "elementCount": 2
+  },
+  "objects": [
+    {
+      "elementId": "G-01",
+      "tag": "P-101",
+      "property": "power",
+      "value": "110"
+    },
+    {
+      "elementId": "G-02",
+      "tag": "P-102",
+      "property": "power",
+      "value": "160"
+    }
+  ]
+}

@@ -115,7 +115,13 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("X-Frame-Options", "DENY")
-            self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+            csp = (
+                "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
+                "base-uri 'none'; form-action 'none'; connect-src 'self'; frame-ancestors 'none'"
+                if content_type.startswith("text/html")
+                else "frame-ancestors 'none'"
+            )
+            self.send_header("Content-Security-Policy", csp)
             self.send_header("Referrer-Policy", "no-referrer")
             if cookie is not None:
                 self.send_header("Set-Cookie", cookie)
@@ -527,8 +533,11 @@ def main():
     add.add_argument("role", choices=("reader", "coordinator"))
     serve = actions.add_parser("serve")
     serve.add_argument("--port", type=int, default=8768)
-    serve.add_argument("--ct3-demo", action="store_true",
-                       help="Enable the pinned, synthetic CT-3 transfer routes")
+    transfer = serve.add_mutually_exclusive_group()
+    transfer.add_argument("--ct3-demo", action="store_true",
+                          help="Enable bundled Hub training 0.2.0 transfer routes")
+    transfer.add_argument("--ct3-legacy", action="store_true",
+                          help="Require the original external CT-3 0.1.0 kit and its published pin")
     serve.add_argument("--baseline-workspace", type=Path,
                        help="Enable the baseline catalog using a rehearsal workspace under Hub/.local")
     serve.add_argument("--ew02-ledger", type=Path,
@@ -567,7 +576,8 @@ def main():
     registered = args.handover_registration.resolve() if args.handover_registration is not None else None
     if registered is not None and not registered.is_relative_to(ROOT / ".local"):
         parser.error("Use a Handover registration under Hub/.local")
-    kit = ROOT / ".local/contracts/ct3-0.1.0" if args.ct3_demo else None
+    from server.transfer import HISTORICAL_KIT, TRAINING_KIT
+    kit = TRAINING_KIT if args.ct3_demo else HISTORICAL_KIT if args.ct3_legacy else None
     try:
         server = HubServer(store, args.port, transfer_kit=kit, baseline_workspace=args.baseline_workspace,
                            ew02_ledger=ew02, ew02_live_url=args.ew02_live_url,

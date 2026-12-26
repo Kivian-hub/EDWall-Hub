@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "0.1.0",
+  "payloadVersion": "0.1.0",
+  "kind": "baseline",
+  "producer": "edwall-hub",
+  "profileVersion": "0.1.0",
+  "purpose": "E29",
+  "projectId": "HUB-TRAINING-02",
+  "packageId": "baseline-sample",
+  "revision": "R1",
+  "createdAt": "2026-12-26T12:00:00Z",
+  "scope": "synthetic",
+  "inputs": [],
+  "completeness": "complete",
+  "limitations": [],
+  "synthetic": true,
+  "files": [
+    {
+      "path": "data/payload.json",
+      "bytes": 59,
+      "sha256": "2a2f3536c6df151a8bc83527fcd1cfab2f76f727ef577b6b4a87fdbce476960e"
+    }
+  ]
+}

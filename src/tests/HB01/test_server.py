@@ -5,10 +5,12 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from http.client import HTTPConnection
+from pathlib import Path
 from threading import Thread
 
 import pytest
 
+from portable.build import ROUTE_MATRIX, render_hub, render_module, sample_project
 from server.__main__ import HubServer
 from server.store import Store
 
@@ -131,3 +133,39 @@ def test_two_coordinators_cannot_commit_against_same_revision(accounts):
         view = store.workspace()
         assert view["revision"] == 1
         assert set(view["modules"]) & {"3D", "Handover"} in ({"3D"}, {"Handover"})
+
+
+def test_export_guidance_matches_pinned_contracts_and_both_builds():
+    root = Path(__file__).resolve().parents[3]
+    contracts = root.parent / "Contracts/src/edwall_contracts/routes-0.1.0.json"
+    if contracts.is_file():
+        assert ROUTE_MATRIX == json.loads(contracts.read_text(encoding="utf-8"))
+    assert ROUTE_MATRIX["version"] == "0.1.0"
+    assert {(row["sender"], row["receiver"], row["profile"], row["version"], fmt, row["supported"])
+            for row in ROUTE_MATRIX["routes"] for fmt in row["formats"]} == {
+        ("Standard", "3D", name, version, fmt, supported)
+        for name, version, supported in (("standard", "1.1.0", True), ("synapse", "2.0.0", False))
+        for fmt in ("csv", "xlsx")
+    }
+    modules = ("Standard", "Audit")
+    for server in (None, {"role": "reader"}):
+        built = render_hub(sample_project(modules), modules, server)
+        assert json.dumps(ROUTE_MATRIX) in built
+        assert 'id="compatibility-result" role="status"' in built
+        if server is None:
+            assert (root / "portable/EDWall.html").read_bytes() == built.encode()
+            for module in modules:
+                assert (root / "portable" / (module + ".html")).read_bytes() == render_module(module).encode()
+
+
+def test_server_companion_link_uses_authenticated_home(accounts):
+    store, password = accounts
+    with serving(store) as server:
+        cookie = login(server, "reader", password)
+        for module in ("Standard", "Audit"):
+            status, page, _ = request(server, "GET", "/" + module + ".html", cookie=cookie)
+            assert status == 200 and 'back.href = "./?" + saved' in page
+            status, home, _ = request(server, "GET", "/?project=EPC-042&revision=C04&operation=OP-042-008",
+                                      cookie=cookie)
+            assert status == 200 and "OP-042-008" in home
+            assert 'back.href = "EDWall.html?" + saved' in render_module(module)

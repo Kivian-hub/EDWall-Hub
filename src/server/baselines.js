@@ -79,7 +79,9 @@ function renderBaselineCatalog(focusStatus = false) {
   baselinePanel.hidden = !identity.baselineEnabled;
   if (baselinePanel.hidden) return;
   const header = element("div", undefined, "panel-head");
-  header.append(element("h2", bt("title")), element("span", bt("synthetic"), "small"));
+  const title = element("h2", bt("title"));
+  title.id = "baseline-catalog-title";
+  header.append(title, element("span", bt("synthetic"), "small"));
   const actions = element("div", undefined, "search");
   actions.append(baselineButton(bt("refresh"), () => baselineRequest("refresh")));
   if (identity.role === "coordinator") {

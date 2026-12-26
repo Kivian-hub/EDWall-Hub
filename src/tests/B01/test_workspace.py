@@ -261,7 +261,8 @@ def _make_junction(link: Path, target: Path) -> None:
     try:
         import _winapi
     except ImportError:  # pragma: no cover - non-Windows hosts
-        pytest.skip("NTFS junction requires Windows")
+        link.symlink_to(target, target_is_directory=True)
+        return
     _winapi.CreateJunction(str(target), str(link))
 
 
@@ -323,7 +324,9 @@ def test_junction_alias_of_existing_data_dir_is_rejected(tmp_path: Path) -> None
         assert "DATA_DIR_CONFLICT" in result.stderr
         assert map_path.read_bytes() == before
     finally:
-        if link.is_junction():
+        if link.is_symlink():
+            link.unlink()
+        elif link.exists():
             link.rmdir()
 
 
@@ -359,7 +362,9 @@ def test_junction_child_conflict_refused_before_creating_directory(tmp_path: Pat
         assert not future.exists()
         assert map_path.read_bytes() == before
     finally:
-        if link.is_junction():
+        if link.is_symlink():
+            link.unlink()
+        elif link.exists():
             link.rmdir()
 
 
@@ -383,5 +388,7 @@ def test_distinct_paths_through_junction_are_allowed(tmp_path: Path) -> None:
         assert result.returncode == 0, result.stderr
         (real / "ready").rmdir()
     finally:
-        if link.is_junction():
+        if link.is_symlink():
+            link.unlink()
+        elif link.exists():
             link.rmdir()

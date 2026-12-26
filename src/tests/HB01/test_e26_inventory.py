@@ -2,26 +2,19 @@ import copy
 import hashlib
 import json
 import shutil
-from pathlib import Path
 
 import pytest
 
-try:
-    from server.e26_inventory import (ContractError, InventoryError, read_wire, validate_inventory_details,
-                                     verify_e26_inventory)
-except ModuleNotFoundError as exc:
-    if exc.name != "edwall_contracts":
-        raise
-    pytest.skip("optional edwall_contracts helper is not present in this clean checkout", allow_module_level=True)
+from server.e26_inventory import (ContractError, InventoryError, read_wire, validate_inventory_details,
+                                  verify_e26_inventory)
+from server.transfer import TRAINING_KIT
 
 
-HUB = Path(__file__).resolve().parents[3]
-WIRE = HUB / ".local/checks/au8-e26-receive-02/input/au8-wire"
-STANDARD = HUB / ".local/checks/au8-e26-receive-02/input/standard"
+INPUT = TRAINING_KIT / "examples/au8"
+WIRE = INPUT / "au8-wire"
+STANDARD = INPUT / "standard"
 E26 = WIRE / "AU8-E26-01"
 DEPENDENCIES = [WIRE / f"AU8-E{i:02d}-01" for i in (10, 11, 12, 13, 14, 15, 16, 22)] + [STANDARD]
-
-pytestmark = pytest.mark.skipif(not E26.is_dir(), reason="The local AU8 E26 fixture is not present")
 
 
 def test_e26_inventory_returns_training_structural_summary():
@@ -77,7 +70,7 @@ def test_e26_rejects_wrong_result_hash_reference():
 
 
 def test_e11_source_evidence_replaced_placeholders_and_matches_observations():
-    source_path = HUB / ".local/checks/au8-e26-receive-02/input/e11-source-evidence.json"
+    source_path = INPUT / "e11-source-evidence.json"
     source_bytes = source_path.read_bytes()
     assert hashlib.sha256(source_bytes).hexdigest() == "95520141fc0107038dafddf34615d8900b6188497edc50ac8716a774012bfc50"
     records = json.loads(source_bytes)["records"]

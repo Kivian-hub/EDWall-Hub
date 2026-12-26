@@ -1,0 +1,69 @@
+{
+  "schemaVersion": "0.1.0",
+  "payloadVersion": "0.1.0",
+  "kind": "data-inventory",
+  "producer": "edwall-audit",
+  "profileVersion": "0.1.0",
+  "purpose": "E26",
+  "projectId": "PS-01",
+  "packageId": "AU8-E26-01",
+  "revision": "R1",
+  "createdAt": "2026-12-23T20:00:00Z",
+  "scope": "equipment-loads",
+  "inputs": [
+    {
+      "projectId": "PS-01",
+      "packageId": "STD-2-L03-fixture",
+      "revision": "1",
+      "kind": "standard",
+      "manifestSha256": "623ca932685b08f72db48f6f98346aa2ebe53541c7f31e1a76ab275a1a2b0ff2"
+    },
+    {
+      "projectId": "PS-01",
+      "packageId": "AU8-E11-01",
+      "revision": "R1",
+      "kind": "observations",
+      "manifestSha256": "3817365f7dfbd635cff51ca3d56b2389817a4682095e17a0e49d4f4096851c71"
+    },
+    {
+      "projectId": "PS-01",
+      "packageId": "AU8-E12-01",
+      "revision": "R1",
+      "kind": "validated",
+      "manifestSha256": "b0c44e71877220369efe65391ae6fe2c5ebfec1e11a465578cba3e57b09fb4fa"
+    },
+    {
+      "projectId": "PS-01",
+      "packageId": "AU8-E13-01",
+      "revision": "R1",
+      "kind": "quality",
+      "manifestSha256": "d70bea65c467c2136f98b9331e1f50d2f2fc1d3787023ca46df92ffbdfc5172b"
+    },
+    {
+      "projectId": "PS-01",
+      "packageId": "AU8-E16-01",
+      "revision": "R1",
+      "kind": "validated",
+      "manifestSha256": "4da014054ca750b3b2277f3dbe3266b19ee656d0ea677873126449da5c7b791a"
+    },
+    {
+      "projectId": "PS-01",
+      "packageId": "AU8-E22-01",
+      "revision": "R1",
+      "kind": "proposal",
+      "manifestSha256": "ccd183fcd6676fb90bd4de0192ce252116b93f9919d8e21e4900255451bca3f9"
+    }
+  ],
+  "files": [
+    {
+      "path": "data/payload.json",
+      "bytes": 4876,
+      "sha256": "2f841e7ca31689317c191ffced794c6c0509f6974f2d4669e5ad9180019caf3f"
+    }
+  ],
+  "completeness": "complete",
+  "limitations": [
+    "synthetic AU-8 test fixture only; not external acceptance"
+  ],
+  "synthetic": true
+}

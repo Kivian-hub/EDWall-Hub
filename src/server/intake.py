@@ -41,7 +41,8 @@ class IntakeStore:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as connection:
-            connection.executescript(
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute(
                 """
                 CREATE TABLE IF NOT EXISTS intake_records (
                     kind TEXT NOT NULL,
@@ -54,17 +55,43 @@ class IntakeStore:
                     recorded_at TEXT NOT NULL,
                     PRIMARY KEY (kind, project_id, package_id, revision)
                 );
-                CREATE TABLE IF NOT EXISTS assembled_baselines (
-                    baseline_id TEXT NOT NULL,
-                    project_id TEXT NOT NULL,
-                    revision TEXT NOT NULL,
-                    sha256 TEXT NOT NULL,
-                    inputs_json TEXT NOT NULL,
-                    recorded_at TEXT NOT NULL,
-                    PRIMARY KEY (baseline_id, revision)
-                );
                 """
             )
+            self._ensure_baselines(connection)
+
+    @staticmethod
+    def _ensure_baselines(connection):
+        """Upgrade the original E29 key under the caller's write transaction."""
+        info = connection.execute("PRAGMA table_info(assembled_baselines)").fetchall()
+        key = tuple(row[1] for row in sorted(info, key=lambda row: row[5]) if row[5])
+        if info:
+            columns = ("baseline_id", "project_id", "revision", "sha256", "inputs_json", "recorded_at")
+            if (tuple(row[1] for row in info) != columns
+                    or any(row[2].upper() != "TEXT" or not row[3] for row in info)):
+                raise ValueError("UNSUPPORTED_BASELINE_SCHEMA")
+            if key == ("project_id", "baseline_id", "revision"):
+                return
+            if key != ("baseline_id", "revision"):
+                raise ValueError("UNSUPPORTED_BASELINE_SCHEMA")
+            # Retain the exact v1 rows for recovery. Never replace an existing archive.
+            connection.execute("ALTER TABLE assembled_baselines RENAME TO assembled_baselines_v1")
+        connection.execute("""
+            CREATE TABLE assembled_baselines (
+                baseline_id TEXT NOT NULL,
+                project_id TEXT NOT NULL,
+                revision TEXT NOT NULL,
+                sha256 TEXT NOT NULL,
+                inputs_json TEXT NOT NULL,
+                recorded_at TEXT NOT NULL,
+                PRIMARY KEY (project_id, baseline_id, revision)
+            )
+        """)
+        if info:
+            connection.execute("""
+                INSERT INTO assembled_baselines
+                SELECT baseline_id, project_id, revision, sha256, inputs_json, recorded_at
+                FROM assembled_baselines_v1
+            """)
 
     @contextmanager
     def _connect(self):
@@ -200,9 +227,9 @@ class IntakeStore:
                 """
                 SELECT project_id, sha256, inputs_json, recorded_at
                 FROM assembled_baselines
-                WHERE baseline_id = ? AND revision = ?
+                WHERE project_id = ? AND baseline_id = ? AND revision = ?
                 """,
-                (baseline_id, revision),
+                (project_id, baseline_id, revision),
             ).fetchone()
             if existing is not None:
                 if existing[0] != project_id or existing[1] != baseline_sha:
@@ -257,7 +284,7 @@ class IntakeStore:
                 """
                 SELECT baseline_id, project_id, revision, sha256, inputs_json, recorded_at
                 FROM assembled_baselines
-                ORDER BY baseline_id, revision
+                ORDER BY baseline_id, revision, project_id
                 """
             ).fetchall()
         return {

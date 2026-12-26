@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>EDWall · Audit demonstration</title>
 <style>/* EDWall • Атлас 1.0 | portable copy · UTF-8 */
 :root{
@@ -25,11 +25,12 @@
 :root[data-density=compact]{--row:41px}
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--sans); }
+body { overflow-wrap: anywhere; margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--sans); }
 a { color: var(--link); text-underline-offset: 4px; }
 button, input, select { font: inherit; color: inherit; min-height: var(--control); border: 1px solid var(--rule); border-radius: var(--radius); background: var(--surface); padding: 7px 12px; }
 button { cursor: pointer; }
-button:hover { background: var(--wash); }
+button:disabled { opacity: .55; cursor: not-allowed; background: var(--wash); }
+button:hover:not(:disabled) { background: var(--wash); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 h1, h2, h3, p, dl { margin: 0; }
 h1, h2 { font-family: var(--serif); font-weight: 400; line-height: 1.12; }
@@ -44,19 +45,21 @@ header { border-bottom: 1px solid var(--ink); background: var(--surface); }
 .brand { gap: 10px; font-size: 21px; }
 .brand i { border-left: 1px solid var(--rule); padding-left: 10px; font-family: var(--serif); }
 .mark { width: 28px; height: 28px; background: currentColor; clip-path: polygon(0 0, 67% 0, 67% 23%, 0 23%, 0 36%, 31% 36%, 31% 61%, 0 61%, 0 75%, 100% 75%, 100% 100%, 0 100%, 0 61%, 43% 61%, 43% 36%, 100% 36%, 100% 61%, 0 61%); }
-nav a { padding: 8px 0; text-decoration: none; border-bottom: 1px solid var(--rule); }
+nav a { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 0; text-decoration: none; border-bottom: 1px solid var(--rule); }
 .settings { margin-left: auto; gap: 8px; }
 .context { padding-block: 16px; border-bottom: 1px solid var(--line); color: var(--muted); }
 .context select { max-width: 100%; }
 .title { justify-content: space-between; padding-block: clamp(24px, 4vw, 54px) 26px; }
 #project-scope { color: var(--muted); margin-top: 7px; }
-.primary, .primary:hover { background: var(--accent); color: var(--on); }
-.layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 18px; }
+.primary { background: var(--accent); color: var(--on); border-color: var(--accent); }
+.primary:hover:not(:disabled) { background: var(--link); color: var(--on); text-decoration: underline; }
+.layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 .panel { border: 1px solid var(--rule); background: var(--surface); min-width: 0; overflow-wrap: anywhere; }
 .panel-head { justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--line); }
 .module-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .module-grid article { padding: 13px; border: 1px solid var(--line); margin: -1px; }
 .module-grid p { margin: 5px 0 12px; }
+.module-grid a { display: inline-flex; align-items: center; min-height: 36px; padding: 4px 0; }
 .details { padding: 0 16px; }
 .details div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .details div:last-child { border: 0; }
@@ -75,28 +78,40 @@ dd { margin: 0; }
 .status { display: inline-block; padding: 2px 7px; background: var(--wash); color: var(--muted); }
 .status.pending { color: var(--warn); background: var(--warnbg); }
 .status.applied { color: var(--good); background: var(--goodbg); }
+.status.rejected { color: var(--bad); background: var(--badbg); }
 .route-actions { padding: 12px 16px; }
 .exchange-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .exchange-controls [role=status] { width: 100%; }
-.recipient { display: flex; align-items: center; gap: 10px; }
+.recipient { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.ct3-scope .recipient { flex: none; white-space: nowrap; }
+.ct3-scope .recipient input { margin: 0; padding: 0; width: 20px; height: 20px; min-height: 0; }
 .ct3-scope { overflow-wrap: anywhere; }
 #baseline-catalog, #baseline-navigation { overflow-wrap: anywhere; }
 #nav-results { padding: 0; margin: 0; }
 .ct3-scope fieldset { display: flex; flex-wrap: wrap; gap: 12px; min-width: 0; border: 1px solid var(--line); }
 .ct3-scope select { min-width: 0; max-width: 100%; }
 .ct3-scope .actions { justify-content: start; }
-.ct3-scope td button { text-align: left; }
+@media screen {
+  .ct3-scope .table { overflow-wrap: normal; }
+  .ct3-scope .table:focus-visible { outline-offset: -3px; }
+  .ct3-scope td button { white-space: nowrap; text-align: left; }
+}
 .table { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--line); }
 th { background: var(--wash); font-weight: 600; }
 .search { padding: 12px 16px; }
-.search input { flex: 1 1 240px; min-width: 0; }
+.search input:not([type=checkbox]) { flex: 1 1 240px; min-width: 0; }
 .result { padding: 10px 16px; border-top: 1px solid var(--line); display: flex; gap: 10px 16px; flex-wrap: wrap; align-items: baseline; }
 footer { justify-content: space-between; padding-block: 24px; color: var(--muted); }
 #notice { padding: 10px 16px; margin-bottom: 12px; background: var(--warnbg); color: var(--warn); }
 dialog { width: min(440px, 92vw); padding: 0; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); }
-dialog::backdrop { background: #08141188; }
+dialog::backdrop { background: color-mix(in srgb, var(--ink) 55%, transparent); }
+#compatibility { padding: 0 16px; border-top: 1px solid var(--line); }
+#compatibility summary { cursor: pointer; min-height: 44px; padding-block: 11px; color: var(--link); }
+#compatibility .actions { justify-content: start; padding: 6px 0 0; }
+#compatibility select { margin-inline-start: 8px; }
+#compatibility p { margin-block: 10px; }
 dialog p, .actions { padding: 14px 16px; }
 .actions { justify-content: end; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -123,12 +138,56 @@ dialog p, .actions { padding: 14px 16px; }
 }
 .ew04-return, .ew04-release, .ew04-response { border-top: 1px solid var(--rule); padding-bottom: 8px; }
 .ew04-return > h3, .ew04-release > h3, .ew04-response > h3 { padding: 10px 16px 0; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: var(--on); padding: 8px 12px; z-index: 100; }
+.skip-link:focus { left: 12px; top: 12px; }
 .ew04-return .details div, .ew04-release .details div, .ew04-response .details div { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 5px 16px; }
-.ew04-return .details dd, .ew04-release .details dd, .ew04-response .details dd { overflow-wrap: anywhere; }</style>
+.ew04-return .details dd, .ew04-release .details dd, .ew04-response .details dd { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+@media (max-width: 760px), (pointer: coarse) {
+  nav a, .module-grid a, .result a { min-height: 44px; display: inline-flex; align-items: center; }
+}
+@media (max-width: 430px) {
+  :root { --gutter: 12px; }
+  .lane { grid-template-columns: minmax(0, 1fr); }
+  .edge { border-inline: 1px dashed var(--rule); padding-inline: 8px; }
+  .edge::after { content: "↓"; right: 8px; top: auto; bottom: 2px; transform: none; }
+  .lane button.edge small { font-size: 12px; }
+  .details div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+.ew04-block > h4, .ew04-return > h4, .ew04-release > h4, .ew04-response > h4 { padding: 10px 16px 0; margin: 0; font-size: 15px; }
+@media (max-width:700px), (pointer:coarse) {
+  .frame :is(button,select,input:not([type=checkbox])), .frame .module-grid a {min-height:44px}
+  .frame .module-grid a {display:inline-flex;align-items:center}
+}
+@media print {
+  :root, :root[data-theme="dark"] { color-scheme: light; --paper: #fff; --surface: #fff; --sheet: #fff; --ink: #132c28; --muted: #3e534b; --rule: #476059; --line: #aabeb4; --wash: #edf1ec; --accent: #124f43; --active: #8a3118; --link: #095b4f; --tint: #e3eee4; --good: #126953; --goodbg: #dff5eb; --warn: #935607; --warnbg: #fff0cf; --bad: #a93633; --badbg: #ffebe8; --grid: #47745915; }
+  body { background: #fff; color: var(--ink); }
+  header nav, header .settings, .skip-link, #open-file, #project-file, .exchange-controls, .search, #server-panel button, .route-actions button { display: none; }
+  .frame { padding-inline: 0; }
+  .panel, tr { break-inside: avoid; }
+  #compatibility, #pager { display: none !important; }
+  #register { overflow: visible; }
+  #register table { font-size: 10pt; overflow-wrap: normal; }
+  #register th, #register td { padding: 5px 3px; vertical-align: top; }
+  #register button, #register .status { padding: 0; border: 0; min-height: 0; background: transparent; }
+  #register th { white-space: nowrap; }
+  #register .mono { overflow-wrap: anywhere; }
+  #register tr.selected { border-left: 3px solid var(--ink); }
+}
+#pager:not([hidden]) { display:flex; align-items:center; gap:1em; flex-wrap:wrap; margin-block:12px; }
+#pager button { min-height:44px; }
+#results:focus-visible, #register:focus-visible { outline-offset:-3px; }
+.result a { display:inline-flex; align-items:center; min-height:32px; }
+@media (max-width: 740px), (pointer:coarse) { .result a { min-height:44px; } }
+</style>
 </head>
 <body>
-<header><div class="frame toolbar"><div class="brand"><strong>EDWall</strong><i>Audit</i></div></div></header>
-<main class="frame">
+<a class="skip-link" href="#main-content" id="skip-link">Skip to main content</a>
+<header><div class="frame toolbar"><div class="brand"><strong>EDWall</strong><i>Audit</i></div>
+<nav aria-label="Module navigation"><a href="EDWall.html" id="back-hub">Hub</a></nav>
+<div class="settings"><button type="button" id="theme" aria-pressed="false">Dark theme</button></div>
+</div></header>
+<main class="frame" id="main-content">
   <div class="title"><div><h1>Audit</h1><p id="caption">Portable demonstration entry point</p></div></div>
   <section class="panel">
     <div class="panel-head"><h2 id="heading">Launch context</h2></div>
@@ -141,14 +200,39 @@ dialog p, .actions { padding: 14px 16px; }
 const params = new URLSearchParams(location.search);
 const russian = params.get("lang") === "ru";
 document.documentElement.lang = russian ? "ru" : "en";
-document.documentElement.dataset.theme = params.get("theme") === "dark" ? "dark" : "light";
+const requestedTheme = params.get("theme");
+let currentTheme = requestedTheme === "dark" ? "dark"
+  : requestedTheme === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+  : "light";
+function applyModuleTheme() {
+  document.documentElement.dataset.theme = currentTheme;
+  const saved = new URLSearchParams();
+  for (const key of ["project", "revision", "tag", "attribute", "recordRevision", "operation", "query", "start"]) {
+    if (params.has(key)) saved.set(key, params.get(key));
+  }
+  saved.set("theme", currentTheme);
+  saved.set("lang", russian ? "ru" : "en");
+  const back = document.getElementById("back-hub");
+  back.href = "EDWall.html?" + saved;
+  back.textContent = russian ? "Вернуться в Хаб" : "Return to Hub";
+  const btn = document.getElementById("theme");
+  btn.setAttribute("aria-pressed", currentTheme === "dark");
+  btn.textContent = russian ? "Тёмная тема" : "Dark theme";
+}
+applyModuleTheme();
+document.getElementById("theme").addEventListener("click", () => {
+  currentTheme = currentTheme === "dark" ? "light" : "dark";
+  applyModuleTheme();
+});
 if (russian) {
+  document.getElementById("skip-link").textContent = "Перейти к содержимому";
   document.getElementById("caption").textContent = "Демонстрационная точка входа · Portable";
   document.getElementById("heading").textContent = "Контекст запуска";
   document.getElementById("footer").textContent = "Синтетические демонстрационные данные";
 }
 for (const [key, en, ru] of [
   ["project", "Project", "Проект"], ["revision", "Project revision", "Ревизия проекта"],
+  ["operation", "Operation", "Операция"], ["query", "Filter", "Фильтр"],
   ["tag", "Tag", "Тег"], ["attribute", "Attribute", "Атрибут"],
   ["recordRevision", "Record revision", "Ревизия записи"]
 ]) {
@@ -221,7 +305,17 @@ function publicationFor(release, data, route) {
     && item.package === route.package && item.revision === route.issued);
 }
 
-function makePackage(data, publication, routes, id = crypto.randomUUID()) {
+function safeRandomId() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+function makePackage(data, publication, routes, id = safeRandomId()) {
   return {
     schema: packageSchema, id, project: data.project.id, revision: data.project.revision,
     from: publication.from, package: publication.package, issued: publication.revision,
@@ -343,6 +437,11 @@ const receiver = chooseExchangeFile(words.receive, (packet) => {
   exchangeStatus.textContent = words[key ?? "invalidPackage"];
 });
 receiver.hidden = true;
+const head = document.createElement("div");
+head.className = "panel-head";
+const heading = document.createElement("h2");
+heading.textContent = russian ? "Файловый обмен" : "File exchange";
+head.append(heading);
 const controls = document.createElement("div");
 controls.className = "route-actions";
 controls.append(moduleButton(words.receive, () => receiver.click()), receiver);
@@ -353,7 +452,7 @@ for (const publication of modulePublications.publications.filter(({from}) => fro
   }));
 }
 controls.append(packagePreview, exchangeStatus);
-fileExchange.append(controls);
+fileExchange.append(head, controls);
 fileExchange.hidden = false;
 
 </script>

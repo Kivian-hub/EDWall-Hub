@@ -1,0 +1,36 @@
+{
+  "values": [
+    {
+      "objectId": "pos-p102",
+      "classId": "CFIHOS-30000521",
+      "propertyId": "power",
+      "raw": "160",
+      "value": "160",
+      "unit": "kW",
+      "status": "agreed",
+      "decisionId": "DEC-101",
+      "evidence": {
+        "inputId": "AU8-E11-01",
+        "inputRevision": "R1",
+        "fileSha256": "778b1aeed430c058b1122ca207fe14933327a5f81f672054bb07abec30862956",
+        "locator": "data/payload.json#/observations/2"
+      }
+    }
+  ],
+  "links": [
+    {
+      "objectId": "pos-p101",
+      "classId": "CFIHOS-30000521",
+      "relationId": "drives",
+      "targetId": "pos-p102",
+      "status": "agreed",
+      "decisionId": "DEC-102",
+      "evidence": {
+        "inputId": "AU8-E11-01",
+        "inputRevision": "R1",
+        "fileSha256": "778b1aeed430c058b1122ca207fe14933327a5f81f672054bb07abec30862956",
+        "locator": "data/payload.json#/observations/6"
+      }
+    }
+  ]
+}

@@ -8,10 +8,12 @@
 <p><strong>Coordinate every module. Track every revision. Never lose a receipt.</strong></p>
 
 <p>
+  <a href="#why-edwall-hub">Why Hub?</a> ·
+  <a href="#ecosystem">Ecosystem</a> ·
   <a href="#quickstart"><strong>Quickstart</strong></a> ·
   <a href="#walkthrough">Walkthrough</a> ·
-  <a href="#architecture">Architecture</a> ·
   <a href="#screenshots">Screenshots</a> ·
+  <a href="#architecture">Architecture</a> ·
   <a href="#russian">Русский</a>
 </p>
 
@@ -20,15 +22,93 @@
   <a href="LICENSE"><img alt="Apache-2.0 License" src="https://img.shields.io/badge/license-Apache--2.0-124f43"></a>
   <img alt="Python stdlib" src="https://img.shields.io/badge/runtime-Python%20stdlib%20%7C%20Single%20HTML-3776ab">
   <img alt="Offline-first" src="https://img.shields.io/badge/network-offline--first-a14021">
+  <img alt="Status" src="https://img.shields.io/badge/status-private%20pre--release-a14021">
 </p>
 
 </div>
+
+> **Publication status:** Private pre-release / training-structural candidate. All linked `EDWall-*` repositories on GitHub remain private for now. All fixtures and demonstrations use synthetic training data only.
 
 **EDWall Hub** is the local coordination catalog and exchange-control workbench for the **EDWall** engineering data management suite (EPC / industrial assets). It launches modules, displays pinned revisions and data-flow receipts (**E25–E30**), and verifies customer deliveries without ever forcing modules to depend on a central server or internet connection.
 
 > **Key guarantee:** If the Hub is offline, `Standard`, `Audit`, `3D`, and `Handover` keep working independently. When the Hub returns, it reconciles receipts without ever silently switching an active revision.
 
 ---
+
+<a id="why-edwall-hub"></a>
+
+## Quickstart
+
+### Portable (no installation)
+
+1. Open [`portable/EDWall.html`](portable/EDWall.html) directly in **Chrome** or **Edge** (keep `portable/Standard.html` and `portable/Audit.html` beside it for companion links).
+2. Click **Open project file** and choose [`fixtures/hub-project.json`](fixtures/hub-project.json).
+3. Inspect the catalog, exchange map, receipts, search, EN/RU toggle, and **Atlas Light** / Dark themes — **zero network requests**.
+
+For a round trip, enter `M-102`, select E12 and follow **Open demo · Audit** in the project index. **Return to Hub** restores project EPC-042 / C04, operation OP-042-008 and the exact filter. Identifiers are case sensitive and limited to 240 characters. Imported project files stay in memory. Reopen the matching file after a reload or return to the original tab.
+
+Expand **Standard → 3D · Check export compatibility** under the catalog in either edition. Contracts matrix 0.1.0 recommends Standard 1.1.0 for CSV and XLSX. The 3D receiver does not accept Synapse 2.0.0. The check gives export guidance only. It does not transfer a package or activate a revision.
+
+To rebuild the Portable HTML files from `src/portable/`:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -B -m portable.build
+```
+
+### Server (local loopback, stdlib only)
+
+Default port is **`8768`**. `add-user` prompts interactively for a **12–256 character** password.
+
+```powershell
+$env:PYTHONPATH = "src"
+python -B -m server add-user coordinator coordinator
+python -B -m server serve --port 8768
+```
+
+Optional Server CLI flags (all paths must reside under `Hub/.local/`):
+
+- `--database <path>` — SQLite workspace database (default `.local/server/hub.sqlite3`)
+- `--ct3-demo` — enable [Hub training 0.2.0](docs/TRAINING.md) with the bundled E29 publication and two simulated recipients
+- `--ct3-legacy` — require the original CT-3 0.1.0 kit at `.local/contracts/ct3-0.1.0` and its separate pin
+- `--baseline-workspace <dir>` — enable baseline catalog and navigation
+- `--ew02-ledger <path>` / `--ew02-live-url <url>` — enable EW-02 verification route (loopback HTTP only)
+- `--ew04-status-ledger <path>` — enable EW-04 exchange-status training panel
+- `--handover-registration <path>` — register synthetic loopback Handover receiver & delivery journal (`EDWALL_HANDOVER_SESSION`, `EDWALL_HANDOVER_READ_SESSION` env vars)
+
+### E29 upgrade and recovery
+
+Each E29 revision belongs to the exact project, baseline ID and revision. For example, North and South can both use BASE/R1. Different inputs for the same triple still conflict.
+
+Before upgrading an existing database, stop Hub and back up the complete SQLite database, including any outstanding WAL state. Test the backup on a copy. On first startup the server transactionally retains the old table as `assembled_baselines_v1` and copies its rows under the project-specific key, preserving input JSON, digests and timestamps. An unrecognized key or a conflicting archive name stops migration. For a rollback stop the server, retain the upgraded database separately, restore the complete pre-upgrade backup and run the prior version. The archive holds only the original E29 rows. It cannot recover later changes.
+
+### Verify locally
+
+```powershell
+$env:PYTHONPATH = "src"
+python -B scripts/verify_training.py
+python -B -m pytest -ra src/tests
+python -B scripts/build_sbom.py --check
+python -B scripts/secrets_scan.py --history
+```
+
+---
+
+## Key Advantages / Why EDWall Hub?
+
+- **Offline-first independence** — modules never block on a central server; Portable HTML runs from `file://` with zero network calls (`connect-src 'none'`).
+- **Explicit receipt separation** — distinguishes staging, activation, dispatch, delivery, and customer acceptance (`E20` / `E21` / `E30`) so no state silently implies another.
+- **No silent revision switching** — pinned revisions, SHA-256 digests, conflict detection (`409`), and immutable audit history prevent accidental drift.
+- **Zero third-party runtime dependencies** — pure HTML/CSS/JS and Python 3.11+ standard library with strict CSP (`frame-ancestors 'none'`, `Referrer-Policy: no-referrer`) and **0 `.innerHTML =` calls**.
+- **Accessible Atlas UI** — defaults to **Atlas Light** with **Dark** toggle, EN/RU localization, skip-links, keyboard-friendly dialogs with focus restoration, mobile 390px layout, and light `@media print` stylesheets.
+
+---
+
+<a id="ecosystem"></a>
+
+## EDWall Ecosystem (7 Repositories)
+
+[Repository map and cross-module responsibilities](https://github.com/Kivian-hub/EDWall-System#edwall-ecosystem) · Access requires membership while private.
 
 ## Walkthrough
 
@@ -41,11 +121,11 @@
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/images/hub-light.png" alt="EDWall Hub workspace in light Atlas theme" width="100%">
-      <br><sub><b>Workspace (Light Atlas)</b> — project passport, modules &amp; pinned baseline</sub>
+      <img src="docs/images/hub-light.png" alt="EDWall Hub workspace in Atlas Light theme" width="100%">
+      <br><sub><b>Workspace (Atlas Light)</b> — project passport, modules &amp; pinned baseline</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/images/hub-dark.png" alt="EDWall Hub workspace in dark Atlas theme" width="100%">
+      <img src="docs/images/hub-dark.png" alt="EDWall Hub workspace in Dark Atlas theme" width="100%">
       <br><sub><b>Workspace (Dark Atlas)</b> — identical data, focus &amp; contrast parity</sub>
     </td>
   </tr>
@@ -63,7 +143,7 @@
 
 ---
 
-## Architecture
+## Architecture & Edition Comparison
 
 ```mermaid
 flowchart LR
@@ -74,61 +154,33 @@ flowchart LR
     HO -->|"staging, activation\n& delivery receipts"| HUB
 ```
 
-| Edition | Runtime | Storage | Best for |
-| --- | --- | --- | --- |
-| **Portable** | Single self-contained HTML (`portable/EDWall.html`), zero install | In-browser tab state (no network calls) | Offline demos, direct file inspection & navigation |
-| **Server** | Python 3.11+ standard library only | Local directory + SQLite audit journal | Named user accounts, RBAC, registered E29→E20/E21/E30 dispatch |
+| Capability | Portable (`portable/EDWall.html`) | Server (`python -B -m server`) |
+| --- | --- | --- |
+| Runtime | Single self-contained HTML, zero install | Python 3.11+ standard library only |
+| Storage | In-memory tab state (no network calls) | Local SQLite journal under `Hub/.local/` |
+| Auth & RBAC | N/A (local read/demo exchange) | Named accounts, 12–256 char password, `SameSite=Strict` cookie |
+| Exchange scope | Synthetic demo package/receipt JSON files | **Server-only:** SHA-256 verification, intake & receipts (**E25–E30**), baseline catalog, EW-02/EW-04 routes, Handover E20/E21/E30 delivery journal |
+| Default theme | **Atlas Light** (Dark toggle available) | **Atlas Light** (Dark toggle available) |
 
 ---
 
-## Quickstart
+## Documentation & Security
 
-### Portable (no installation)
-
-1. Open [`portable/EDWall.html`](portable/EDWall.html) directly in **Chrome** or **Edge** (keep `portable/Standard.html` and `portable/Audit.html` beside it for companion links).
-2. Click **Open project file** and choose [`fixtures/hub-project.json`](fixtures/hub-project.json).
-3. Inspect the catalog, exchange map, receipts, search, EN/RU toggle, and light/dark **Atlas** themes — **zero network requests**.
-
-### Server (local, stdlib only)
-
-```powershell
-cd src
-python -B -m server add-user coordinator coordinator
-python -B -m server serve --port 8080
-```
-
-### Verify locally
-
-```powershell
-python -B -m pytest -ra src/tests
-python -B scripts/secrets_scan.py --history
-```
-
----
-
-## Key Features
-
-- **Pinned exchange map (`E25–E30`)** — shows sender revision, accepted receiver revision, timestamps, SHA-256 digests, conflicts, and pending states.
-- **Verified delivery journal** — displays Handover staging receipts, activation receipts, issued **E20** sets, **E21** customer decisions, customer comments, and separate **E30** delivery/acceptance statuses.
-- **Atlas design system** — light & dark themes, EN/RU switching, keyboard navigation, skip-link, `prefers-reduced-motion`, and light print layout (`@media print`).
-- **Zero third-party runtime dependencies** — pure HTML/CSS/JS + Python standard library; zero external CDNs; `0` `.innerHTML =` calls in Hub UI.
-
----
+- [Threat Model (EW-07)](docs/EW-07-THREAT-MODEL-HUB.md)
+- [Claims Reconciliation (EW-07)](docs/EW-07-CLAIMS-HUB.md)
+- [Accessibility Notes (EW-07)](docs/EW-07-A11Y-HUB.md) · [(EW-08)](docs/EW-08-A11Y-HUB.md)
+- [Security / Fuzz Summary (EW-08)](docs/EW-08-SECURITY-FUZZ-HUB.md)
+- [SBOM Inventory (EW-08)](docs/EW-08-SBOM-HUB.json) · [Release Draft (EW-08)](docs/EW-08-RELEASE-DRAFT.md)
+- [`CHANGELOG.md`](CHANGELOG.md) · [`SECURITY.md`](SECURITY.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`RELEASE-NOTES-EW07.md`](RELEASE-NOTES-EW07.md)
 
 ## Repository Layout
 
-- `portable/` — standalone `EDWall.html` (+ companion entry points `Standard.html`, `Audit.html`)
-- `src/` — Server/Portable source (`registered_dispatch.py`, `registered_receipts.py`, `registered-deliveries.js`, `intake.py`) and `src/tests/`
-- `fixtures/` — synthetic training projects (`hub-project.json`, `hub-publications.json`, `workspace.json`, EW-04 ledger)
+- `portable/` — rebuilt standalone `EDWall.html` (+ companion entry points `Standard.html`, `Audit.html`)
+- `src/` — Server/Portable source (`registered_dispatch.py`, `registered_receipts.py`, `registered-deliveries.js`, `intake.py`, `build.py`) and `src/tests/`
+- `fixtures/` — synthetic training projects (`hub-project.json`, `hub-publications.json`, `workspace.json`, EW-04 ledger, Hub training 0.2.0)
 - `release/ew06/` — preserved historical EW-06 release snapshot
 - `scripts/` — `secrets_scan.py`, `build_sbom.py`
-- `.github/` — SHA-pinned read-only CI (`ci.yml`), `dependabot.yml`, `CODEOWNERS`, issue/PR templates
-
----
-
-## Related Modules
-
-`EDWall-Standard` · `EDWall-Audit` · `EDWall-3D` · `EDWall-Handover` · `EDWall-Contracts`
+- `.github/` — SHA-pinned read-only matrix CI (`ci.yml`), `dependabot.yml` (`open-pull-requests-limit: 0`), `CODEOWNERS` (`@Kivian-hub`), issue/PR templates
 
 ---
 
@@ -136,10 +188,16 @@ python -B scripts/secrets_scan.py --history
 
 ## Русский
 
-**EDWall · Hub** — локальный координационный каталог и рабочее место управления обменом между модулями СУИД **EDWall** (`Standard`, `Audit`, `3D`, `Handover`). Поставляется в двух редакциях — **Portable** (один автономный HTML без установки и сетевых запросов) и **Server** (только стандартная библиотека Python 3.11+, роли, журнал ревизий и маршруты **E29/E20/E21/E30**).
+> **Статус:** приватный pre-release / учебно-структурный кандидат. Все связанные репозитории `EDWall-*` на GitHub сейчас остаются приватными.
+
+**EDWall · Hub** — локальный координационный каталог и рабочее место управления обменом между модулями СУИД **EDWall** (`Standard`, `Audit`, `3D`, `Handover`). Поставляется в двух редакциях — **Portable** (один автономный HTML без установки и сетевых запросов) и **Server** (только стандартная библиотека Python 3.11+, порт `8768`, роли, пароль 12–256 символов, журнал ревизий, SHA-256 и маршруты **E25–E30**).
 
 - **Независимость модулей:** при отключённом Хабе все модули продолжают работать; после возврата Хаб сверяет квитанции без автоматического переключения активной ревизии.
-- **Быстрый старт Portable:** откройте [`portable/EDWall.html`](portable/EDWall.html) → **Open project file** → [`fixtures/hub-project.json`](fixtures/hub-project.json).
-- **Проверка:** `python -B -m pytest -ra src/tests` (`66 passed`) и `python -B scripts/secrets_scan.py --history` (`0` находок).
-- **Дизайн-система «Атлас»:** светлая и тёмная темы, EN/RU, клавиатурная навигация, `prefers-reduced-motion`, светлая печать (`@media print`).
+- **Быстрый старт Portable:** откройте [`portable/EDWall.html`](portable/EDWall.html) → **Open project file** → [`fixtures/hub-project.json`](fixtures/hub-project.json). Пересборка: `PYTHONPATH=src python -B -m portable.build`.
+- При поиске `M-102` выберите E12, откройте демонстрационный Audit из указателя и вернитесь в Хаб. Операция OP-042-008, проект EPC-042 / C04 и фильтр сохраняются. Поиск точный, с учётом регистра, до 240 символов. После перезагрузки для внешнего проекта откройте тот же файл повторно.
+- В каталоге откройте «Standard → 3D · Проверить совместимость экспорта». Для CSV и XLSX выбирайте Standard 1.1.0. Профиль Synapse 2.0.0 в 3D не поддерживается. Подсказка по матрице Contracts 0.1.0 не меняет файлы или ревизии.
+- Идентификатор E29 включает проект, имя базы и ревизию. До обновления остановите сервер и сохраните полную резервную копию SQLite с журналом WAL. Проверьте миграцию на копии. При первом старте исходная таблица сохраняется как `assembled_baselines_v1`. При откате остановите сервер, отдельно сохраните новое состояние, восстановите полную резервную копию и запустите прежнюю версию.
+- **Учебная передача** — `python -B -m server serve --ct3-demo` после создания координатора. Комплект Hub 0.2.0 и синтетические данные AU8/E26 включены. Исторический CT-3 0.1.0 проверяется отдельно через `python -B scripts/verify_training.py --historical`.
+- **Проверка:** `PYTHONPATH=src python -B -m pytest -ra src/tests`, `python -B scripts/verify_training.py`, `python -B scripts/build_sbom.py --check`, `python -B scripts/secrets_scan.py --history`.
+- **Дизайн-система «Атлас»:** по умолчанию **Atlas Light**, переключение на тёмную тему, EN/RU, клавиатурная навигация, `skip-link`, `prefers-reduced-motion`, светлая печать (`@media print`).
 - **Лицензия:** [Apache License 2.0](LICENSE) · [NOTICE](NOTICE) · [SECURITY.md](SECURITY.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [CHANGELOG.md](CHANGELOG.md).

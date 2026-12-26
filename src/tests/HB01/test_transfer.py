@@ -1,18 +1,20 @@
 import json
+import shutil
 import socket
+import sys
 import time
-from pathlib import Path
-from threading import Thread
 from contextlib import contextmanager
+from threading import Thread
 
 import pytest
 
 from server.__main__ import HubServer
 from server.store import Store
+from server.transfer import (HISTORICAL_KIT, INVENTORY_SHA256, TRAINING_KIT as KIT,
+                             training_contracts, verified_sources)
 from test_server import accounts, login, request, serving
 
 
-KIT = Path(__file__).resolve().parents[3] / ".local/contracts/ct3-0.1.0"
 ROUTE = "/api/transfer"
 
 
@@ -26,6 +28,48 @@ def transfer_server(store):
         finally:
             server.shutdown()
             worker.join()
+
+
+def test_original_pin_never_accepts_the_bundled_kit():
+    assert INVENTORY_SHA256 == "3305a8a3c7b6670fa995a3c342a726cc23baee83c31c6dca88a8b6267f324b35"
+    with pytest.raises(ValueError, match="published 0.1.0"):
+        verified_sources(KIT)
+    if HISTORICAL_KIT.exists():
+        assert verified_sources(HISTORICAL_KIT) == HISTORICAL_KIT / "src"
+
+
+@pytest.mark.parametrize("relative", [
+    "SHA256SUMS", "src/edwall_contracts/transfer.py", "examples/baseline-complete/data/payload.json",
+    "examples/au8/standard/files/data/native.xlsx", "src/unlisted.py",
+])
+def test_kit_corruption_and_unlisted_code_are_rejected(tmp_path, relative):
+    copy = shutil.copytree(KIT, tmp_path / "kit")
+    with (copy / relative).open("ab") as artifact:
+        artifact.write(b"!")
+    with pytest.raises(ValueError, match="inventory mismatch|Invalid kit member"):
+        verified_sources(copy, training=True)
+
+
+def test_foreign_contract_dependency_is_rejected(monkeypatch):
+    monkeypatch.setitem(sys.modules, "edwall_contracts.profiles", sys.modules[__name__])
+    with pytest.raises(ValueError, match="Import outside the pinned kit"):
+        training_contracts()
+
+
+def test_catalog_reads_pinned_synthetic_publication():
+    from server.baselines import PublicationCatalog
+    from server.transfer import as_reference
+
+    source = KIT / "examples/baseline-complete"
+    raw = (source / "manifest.json").read_bytes()
+    _, package, _ = training_contracts()
+    packet = package.inspect_package(raw, {"data/payload.json": (source / "data/payload.json").read_bytes()},
+                                     project_id="HUB-TRAINING-02", purpose="E29", training=True)
+    reference = as_reference(packet)
+    catalog = PublicationCatalog(source.parent, packet.project_id, [
+        {"reference": reference, "manifest": "baseline-complete/manifest.json"}])
+    assert catalog.closure(reference) == (packet,)
+    assert catalog.algorithms(reference) == ["check/1"]
 
 
 def test_transfer_off_by_default(accounts):
@@ -47,7 +91,6 @@ def drop_reply(server, cookie, body):
         connection.shutdown(socket.SHUT_WR)
 
 
-@pytest.mark.skipif(not KIT.is_dir(), reason="The optional pinned CT-3 kit is not installed")
 def test_pinned_http_delivery_recovers_one_branch_after_restart(accounts):
     store, password = accounts
     with transfer_server(store) as server:
@@ -58,6 +101,7 @@ def test_pinned_http_delivery_recovers_one_branch_after_restart(accounts):
         status, data, _ = request(server, "GET", ROUTE, cookie=coordinator)
         assert status == 200
         catalog = json.loads(data)
+        assert catalog["kit"] == KIT.name and catalog["projectId"] == "HUB-TRAINING-02"
         packages = {p["revision"]: p for p in catalog["packages"]}
         branches = tuple(catalog["recipients"])
 
@@ -77,6 +121,10 @@ def test_pinned_http_delivery_recovers_one_branch_after_restart(accounts):
             return command("activate", branch, revision, idempotencyKey=key,
                            requestId=key, expectedGeneration=generation)
 
+        wrong = dict(packages["R1"], manifestSha256="0" * 64)
+        assert send(command("stage", branches[0], "bad", reference=wrong), 409)["error"] == "REVISION_UNAVAILABLE"
+        assert send(command("resolve", "other"), 403)["error"] == "ACCESS_DENIED"
+        assert send(dict(command("resolve", branches[0]), projectId="other"), 403)["error"] == "ACCESS_DENIED"
         for branch in branches:
             send(command("stage", branch, "R1", reference=packages["R1"]))
             assert send(activation(branch, "R1", 0))["generation"] == 1

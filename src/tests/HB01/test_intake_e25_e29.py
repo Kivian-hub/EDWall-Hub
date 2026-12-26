@@ -1,7 +1,8 @@
 import hashlib
 import json
 import secrets
-from contextlib import contextmanager
+import sqlite3
+from contextlib import closing, contextmanager
 from http.client import HTTPConnection
 from threading import Thread
 
@@ -273,3 +274,87 @@ def test_http_routes_and_rbac(accounts):
         assert status == 200
         assert len(snap["inventories"]) == 4
         assert len(snap["baselines"]) == 1
+
+
+def test_same_baseline_in_two_projects_survives_restart(intake_store):
+    saved = {}
+    for project in ("North", "South"):
+        records = {k: _record(k, project_id=project) for k in EXPECTED_PRODUCERS}
+        for kind, record in records.items():
+            intake_store.submit(kind, record)
+        saved[project] = intake_store.assemble_e29(
+            project_id=project, baseline_id="BASE", revision="R1", refs=_refs_from(records))
+    reopened = IntakeStore(intake_store.path)
+    assert reopened.snapshot()["baselines"] == list(saved.values())
+    assert saved["North"]["sha256"] != saved["South"]["sha256"]
+    for project, baseline in saved.items():
+        assert reopened.baseline(project, "BASE", "R1")["sha256"] == baseline["sha256"]
+        assert reopened.assemble_e29(project_id=project, baseline_id="BASE", revision="R1",
+                                    refs=baseline["inputs"]) == baseline
+    with pytest.raises(ValueError, match="MISSING_BASELINE_INPUTS"):
+        reopened.assemble_e29(project_id="North", baseline_id="BASE", revision="R2",
+                             refs=saved["South"]["inputs"])
+    assert reopened.baseline("north", "BASE", "R1") is None
+
+
+def test_legacy_e29_migration_preserves_rows_and_is_atomic(tmp_path):
+    path = tmp_path / "legacy.sqlite"
+    original = ("BASE", "North", "R1", "a" * 64, '{ "note": "exact" }', "2026-01-01T00:00:00Z")
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("""CREATE TABLE assembled_baselines (
+            baseline_id TEXT NOT NULL, project_id TEXT NOT NULL, revision TEXT NOT NULL,
+            sha256 TEXT NOT NULL, inputs_json TEXT NOT NULL, recorded_at TEXT NOT NULL,
+            PRIMARY KEY (baseline_id, revision))""")
+        db.execute("INSERT INTO assembled_baselines VALUES (?,?,?,?,?,?)", original)
+        db.execute("CREATE TABLE assembled_baselines_v1 (reserved TEXT)")
+    with pytest.raises(sqlite3.OperationalError):
+        IntakeStore(path)
+    with closing(sqlite3.connect(path)) as db, db:
+        assert db.execute("SELECT * FROM assembled_baselines").fetchall() == [original]
+        db.execute("DROP TABLE assembled_baselines_v1")
+    for _ in range(2):
+        current = IntakeStore(path)
+        assert current.baseline("North", "BASE", "R1")["inputs"] == {"note": "exact"}
+        with closing(sqlite3.connect(path)) as db, db:
+            assert db.execute("SELECT * FROM assembled_baselines").fetchall() == [original]
+            assert db.execute("SELECT * FROM assembled_baselines_v1").fetchall() == [original]
+            assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+    for kind in EXPECTED_PRODUCERS:
+        current.submit(kind, _record(kind, project_id="South"))
+    current.assemble_e29(project_id="South", baseline_id="BASE", revision="R1",
+                         refs=_refs_from({k: _record(k, project_id="South") for k in EXPECTED_PRODUCERS}))
+    assert len(IntakeStore(path).snapshot()["baselines"]) == 2
+
+
+def test_unknown_baseline_layout_is_untouched(tmp_path):
+    path = tmp_path / "unknown.sqlite"
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("CREATE TABLE assembled_baselines (value TEXT)")
+        db.execute("INSERT INTO assembled_baselines VALUES ('original')")
+    with pytest.raises(ValueError, match="UNSUPPORTED_BASELINE_SCHEMA"):
+        IntakeStore(path)
+    with closing(sqlite3.connect(path)) as db:
+        assert db.execute("SELECT * FROM assembled_baselines").fetchall() == [("original",)]
+        assert db.execute("PRAGMA table_info(assembled_baselines_v1)").fetchall() == []
+
+
+def test_e29_same_id_across_projects_via_http(accounts):
+    store, password = accounts
+    with _serving(store) as server:
+        cookie = _login(server, "coordinator", password)
+        for project in ("North", "South"):
+            records = {kind: _record(kind, project_id=project) for kind in EXPECTED_PRODUCERS}
+            for kind, rec in records.items():
+                assert _request(server, "POST", "/api/intake/" + kind, body=rec, cookie=cookie)[0] == 200
+            body = {"baselineId": "BASE", "projectId": project, "revision": "R1",
+                    "refs": _refs_from(records)}
+            first = _request(server, "POST", "/api/intake/E29", body=body, cookie=cookie)
+            assert first[0] == 200 and first[1]["projectId"] == project
+            assert _request(server, "POST", "/api/intake/E29", body=body, cookie=cookie) == first
+    with _serving(Store(store.database)) as server:
+        cookie = _login(server, "reader", password)
+        status, snapshot = _request(server, "GET", "/api/intake", cookie=cookie)
+        assert status == 200
+        assert [row["projectId"] for row in snapshot["baselines"]] == ["North", "South"]
+        for row in snapshot["baselines"]:
+            assert {item["projectId"] for item in row["inputs"].values()} == {row["projectId"]}

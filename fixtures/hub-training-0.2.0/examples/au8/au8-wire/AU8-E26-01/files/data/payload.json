@@ -1,0 +1,176 @@
+{
+  "sourceRevisions": [
+    {
+      "projectId": "PS-01",
+      "packageId": "AU8-E10-01",
+      "revision": "R1",
+      "kind": "model-facts",
+      "manifestSha256": "9d3a2ec04cad1b35b25e2ecff6c620f7ba8e3746466602768e6afbccfb937563"
+    },
+    {
+      "projectId": "PS-01",
+      "packageId": "AU8-E11-01",
+      "revision": "R1",
+      "kind": "observations",
+      "manifestSha256": "3817365f7dfbd635cff51ca3d56b2389817a4682095e17a0e49d4f4096851c71"
+    },
+    {
+      "projectId": "PS-01",
+      "packageId": "AU8-E14-01",
+      "revision": "R1",
+      "kind": "links",
+      "manifestSha256": "8f896874af9d94f3abb6690f03b21b584e85b1f0b4e612948f37535d851cebf0"
+    },
+    {
+      "projectId": "PS-01",
+      "packageId": "AU8-E15-01",
+      "revision": "R1",
+      "kind": "finding",
+      "manifestSha256": "a40993a0ae3458c88328670aa4d2d68942d3ab993641ec716aa6eec67c8ef3b7"
+    }
+  ],
+  "rules": [
+    {
+      "projectId": "PS-01",
+      "packageId": "STD-2-L03-fixture",
+      "revision": "1",
+      "kind": "standard",
+      "manifestSha256": "623ca932685b08f72db48f6f98346aa2ebe53541c7f31e1a76ab275a1a2b0ff2"
+    }
+  ],
+  "profiles": [
+    {
+      "kind": "model-facts",
+      "producer": "edwall-3d",
+      "profileVersion": "0.1.0",
+      "purpose": "E10"
+    },
+    {
+      "kind": "observations",
+      "producer": "edwall-audit",
+      "profileVersion": "0.1.0",
+      "purpose": "E11"
+    },
+    {
+      "kind": "validated",
+      "producer": "edwall-audit",
+      "profileVersion": "0.1.0",
+      "purpose": "E12"
+    },
+    {
+      "kind": "quality",
+      "producer": "edwall-audit",
+      "profileVersion": "0.1.0",
+      "purpose": "E13"
+    },
+    {
+      "kind": "links",
+      "producer": "edwall-3d",
+      "profileVersion": "0.1.0",
+      "purpose": "E14"
+    },
+    {
+      "kind": "finding",
+      "producer": "edwall-3d",
+      "profileVersion": "0.1.0",
+      "purpose": "E15"
+    },
+    {
+      "kind": "validated",
+      "producer": "edwall-audit",
+      "profileVersion": "0.1.0",
+      "purpose": "E16"
+    },
+    {
+      "kind": "proposal",
+      "producer": "edwall-audit",
+      "profileVersion": "0.1.0",
+      "purpose": "E22"
+    }
+  ],
+  "resultHashes": [
+    {
+      "projectId": "PS-01",
+      "packageId": "AU8-E10-01",
+      "revision": "R1",
+      "kind": "model-facts",
+      "manifestSha256": "9d3a2ec04cad1b35b25e2ecff6c620f7ba8e3746466602768e6afbccfb937563"
+    },
+    {
+      "projectId": "PS-01",
+      "packageId": "AU8-E11-01",
+      "revision": "R1",
+      "kind": "observations",
+      "manifestSha256": "3817365f7dfbd635cff51ca3d56b2389817a4682095e17a0e49d4f4096851c71"
+    },
+    {
+      "projectId": "PS-01",
+      "packageId": "AU8-E12-01",
+      "revision": "R1",
+      "kind": "validated",
+      "manifestSha256": "b0c44e71877220369efe65391ae6fe2c5ebfec1e11a465578cba3e57b09fb4fa"
+    },
+    {
+      "projectId": "PS-01",
+      "packageId": "AU8-E13-01",
+      "revision": "R1",
+      "kind": "quality",
+      "manifestSha256": "d70bea65c467c2136f98b9331e1f50d2f2fc1d3787023ca46df92ffbdfc5172b"
+    },
+    {
+      "projectId": "PS-01",
+      "packageId": "AU8-E14-01",
+      "revision": "R1",
+      "kind": "links",
+      "manifestSha256": "8f896874af9d94f3abb6690f03b21b584e85b1f0b4e612948f37535d851cebf0"
+    },
+    {
+      "projectId": "PS-01",
+      "packageId": "AU8-E15-01",
+      "revision": "R1",
+      "kind": "finding",
+      "manifestSha256": "a40993a0ae3458c88328670aa4d2d68942d3ab993641ec716aa6eec67c8ef3b7"
+    },
+    {
+      "projectId": "PS-01",
+      "packageId": "AU8-E16-01",
+      "revision": "R1",
+      "kind": "validated",
+      "manifestSha256": "4da014054ca750b3b2277f3dbe3266b19ee656d0ea677873126449da5c7b791a"
+    },
+    {
+      "projectId": "PS-01",
+      "packageId": "AU8-E22-01",
+      "revision": "R1",
+      "kind": "proposal",
+      "manifestSha256": "ccd183fcd6676fb90bd4de0192ce252116b93f9919d8e21e4900255451bca3f9"
+    }
+  ],
+  "limitations": [
+    "synthetic training data inventory only; not accepted data and not a publication",
+    "source file bytes remain with Audit; this inventory holds references only",
+    "no receiver receipts or publication decision; E16 is not published",
+    "E04/E17 model-release closure for Handover is not included in this inventory"
+  ],
+  "agreedFacts": [
+    {
+      "kind": "value",
+      "objectId": "pos-p102",
+      "propertyId": "power",
+      "decisionId": "DEC-101",
+      "packageId": "AU8-E16-01",
+      "revision": "R1",
+      "manifestSha256": "4da014054ca750b3b2277f3dbe3266b19ee656d0ea677873126449da5c7b791a"
+    },
+    {
+      "kind": "link",
+      "objectId": "pos-p101",
+      "relationId": "drives",
+      "targetId": "pos-p102",
+      "decisionId": "DEC-102",
+      "packageId": "AU8-E16-01",
+      "revision": "R1",
+      "manifestSha256": "4da014054ca750b3b2277f3dbe3266b19ee656d0ea677873126449da5c7b791a"
+    }
+  ]
+}

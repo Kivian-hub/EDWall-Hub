@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "0.1.0",
+  "payloadVersion": "0.1.0",
+  "kind": "model-facts",
+  "producer": "edwall-3d",
+  "profileVersion": "0.1.0",
+  "purpose": "E10",
+  "projectId": "PS-01",
+  "packageId": "AU8-E10-01",
+  "revision": "R1",
+  "createdAt": "2026-12-23T20:00:00Z",
+  "scope": "equipment-loads",
+  "inputs": [],
+  "files": [
+    {
+      "path": "data/payload.json",
+      "bytes": 339,
+      "sha256": "8cc94ad5243372df083c1a1007f8ea2be7bd1620267d0d62e0bee56edb970011"
+    }
+  ],
+  "completeness": "complete",
+  "limitations": [
+    "synthetic AU-8 test fixture only; not external acceptance"
+  ],
+  "synthetic": true
+}

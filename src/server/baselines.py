@@ -3,16 +3,21 @@
 import hashlib
 import json
 import os
+import sys
 import tempfile
 from pathlib import Path
 from threading import Lock
 
 from portable.build import ROOT
 from server.catalog import CatalogError, require, within
-from server.transfer import as_reference, load_contracts, verified_sources
+from server.transfer import HISTORICAL_KIT, as_reference, load_contracts, training_contracts, verified_sources
 
-KIT = ROOT / ".local/contracts/ct3-0.1.0"
-_, packages, validation = load_contracts(verified_sources(KIT))
+# A combined historical rehearsal must use the same verified provider for both routes.
+provider = getattr(sys.modules.get("edwall_contracts"), "__file__", None)
+if provider and Path(provider).is_relative_to(HISTORICAL_KIT / "src"):
+    _, packages, validation = load_contracts(verified_sources(HISTORICAL_KIT))
+else:
+    _, packages, validation = training_contracts()
 from edwall_contracts.delivery import RequiredDelivery, confirmed_recipients
 
 

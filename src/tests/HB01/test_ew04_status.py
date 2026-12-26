@@ -31,8 +31,6 @@ def ew04_serving(store, ledger=LEDGER):
 
 
 def ledger_data():
-    if not LEDGER.is_file():
-        pytest.skip("The EW-04 exchange-status training ledger is not present")
     return json.loads(LEDGER.read_text(encoding="utf-8"))
 
 

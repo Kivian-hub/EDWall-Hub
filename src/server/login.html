@@ -8,6 +8,7 @@
 <style>@@STYLE@@</style>
 </head>
 <body>
+<a class="skip-link" href="#signin" id="skip-link">Skip to main content</a>
 <header><div class="frame toolbar">
   <div class="brand"><strong>EDWall</strong><i>Hub</i></div>
   <div class="settings">
@@ -21,38 +22,43 @@
   <form class="panel" id="signin">
     <div class="search"><label for="user" id="user-label"></label><input id="user" required autocomplete="username" maxlength="48"></div>
     <div class="search"><label for="password" id="password-label"></label><input id="password" required type="password" autocomplete="current-password" maxlength="256"></div>
-    <div class="search"><button class="primary" id="submit"></button><p id="message" role="status"></p></div>
+    <div class="search"><button class="primary" id="submit"></button><p id="message" role="alert"></p></div>
   </form>
 </main>
 <footer class="frame"><span>EDWall Hub · 0.3.0 · Server</span><span id="demo"></span></footer>
 <script>
 "use strict";
 const get = (id) => document.getElementById(id);
+function readPref(key) { try { return sessionStorage.getItem(key); } catch { return null; } }
+function writePref(key, value) { try { sessionStorage.setItem(key, value); } catch {} }
 const labels = {
-  en: ["Sign in", "Account", "Password", "Dark theme", "Synthetic demonstration workspace", "Sign-in failed.", "Server unavailable."],
-  ru: ["Вход", "Учётная запись", "Пароль", "Тёмная тема", "Синтетическая демонстрационная область", "Не удалось войти.", "Сервер недоступен."]
+  en: ["Sign in", "Account", "Password", "Dark theme", "Synthetic demonstration workspace", "Sign-in failed.", "Server unavailable.", "Language", "Skip to main content", "EDWall Hub · Sign in"],
+  ru: ["Вход", "Учётная запись", "Пароль", "Тёмная тема", "Синтетическая демонстрационная область", "Не удалось войти.", "Сервер недоступен.", "Язык", "Перейти к содержимому", "EDWall Hub · Вход"]
 };
-get("language").value = sessionStorage.getItem("hub-language") === "ru" ? "ru" : "en";
-let theme = sessionStorage.getItem("hub-theme") ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+get("language").value = readPref("hub-language") === "ru" ? "ru" : "en";
+let theme = readPref("hub-theme") ?? "light";
 function refresh() {
   const language = get("language").value;
   document.documentElement.lang = language;
   document.documentElement.dataset.theme = theme;
   get("theme").setAttribute("aria-pressed", theme === "dark");
-  const [heading, account, password, dark, demo] = labels[language];
+  const [heading, account, password, dark, demo, _fail, _unavail, langLabel, skipLabel, pageTitle] = labels[language];
+  document.title = pageTitle;
   get("heading").textContent = get("submit").textContent = heading;
   get("user-label").textContent = account;
   get("password-label").textContent = password;
+  get("language-label").textContent = langLabel;
+  get("skip-link").textContent = skipLabel;
   get("theme").textContent = dark;
   get("demo").textContent = demo;
 }
 get("theme").addEventListener("click", () => {
   theme = theme === "dark" ? "light" : "dark";
-  sessionStorage.setItem("hub-theme", theme);
+  writePref("hub-theme", theme);
   refresh();
 });
 get("language").addEventListener("change", () => {
-  sessionStorage.setItem("hub-language", get("language").value);
+  writePref("hub-language", get("language").value);
   get("message").textContent = "";
   refresh();
 });

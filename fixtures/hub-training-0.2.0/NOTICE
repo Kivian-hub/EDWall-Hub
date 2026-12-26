@@ -1,0 +1,14 @@
+EDWall Contracts
+Copyright 2026 EDWall contributors
+
+EDWall Contracts is licensed under the Apache License, Version 2.0.
+See LICENSE for the full license text.
+
+Historical material under legacy/ is imported as frozen documentary evidence
+and is not re-licensed by this notice. Its original author, provenance and
+license/notice information, where present, remains applicable. See
+LEGACY-MAP.json and legacy/impact-1.2/.
+
+External standards and names mentioned in documentation (for example CFIHOS,
+DEXPI, PCA RDL) remain the property of their respective owners and are not
+bundled as executable third-party code by this repository.

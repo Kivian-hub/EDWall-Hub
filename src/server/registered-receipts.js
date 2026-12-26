@@ -31,6 +31,9 @@ const registeredReceiptText = {
   }
 };
 const registeredReceiptPanel = byId("registered-handover-exchange");
+const registeredReceiptStatus = element("p", "", "search mono");
+registeredReceiptStatus.setAttribute("role", "status");
+registeredReceiptStatus.tabIndex = -1;
 const producerTitle = {"edwall-standard": "Standard", "edwall-audit": "Audit", "edwall-3d": "3D"};
 const hrt = (key) => registeredReceiptText[language][key];
 let registeredReceiptView;
@@ -122,7 +125,6 @@ function activationCell(cell, entry) {
   const status = activation ? hrt("applied") + " · " + hrt("generation") + " " + activation.receipt.generation
     : hrt(check || "unobserved");
   const label = element("span", status, activation ? "status applied" : "status");
-  label.setAttribute("role", "status");
   cell.append(label);
   if (activation) {
     const {receipt, receiptSha256, policySha256} = activation;
@@ -160,11 +162,9 @@ function renderRegisteredReceipts(focusStatus = false) {
   const view = registeredReceiptView;
   const message = registeredReceiptBusy ? hrt("loading") : registeredReceiptError ? hrt("unavailable")
     : view ? [view.projectId, view.scope, view.entries.length].join(" · ") : "";
-  const status = element("p", message, "search mono");
-  status.setAttribute("role", "status");
-  status.tabIndex = -1;
-  panel.replaceChildren(header, boundary, status);
-  if (focusStatus) status.focus();
+  registeredReceiptStatus.textContent = message;
+  panel.replaceChildren(header, boundary, registeredReceiptStatus);
+  if (focusStatus) registeredReceiptStatus.focus();
   if (!view?.entries.length) {
     if (view && !registeredReceiptBusy) panel.append(element("p", hrt("empty"), "search"));
     return;

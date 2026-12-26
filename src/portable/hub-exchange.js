@@ -38,11 +38,13 @@ function publicationDetails(route) {
 function redrawExchange() {
   renderCatalog();
   renderFlow();
+  syncLaunchContext();
   byId("route-id").tabIndex = -1;
   byId("route-id").focus();
 }
 
 function composePackage(route, item) {
+  const opener = document.activeElement;
   const t = exchangeText[language];
   const dialog = element("dialog");
   const heading = element("h2", t.recipients);
@@ -83,7 +85,10 @@ function composePackage(route, item) {
     redrawExchange();
   }, "primary"));
   dialog.append(title, choices, buttons);
-  dialog.addEventListener("close", () => dialog.remove(), {once: true});
+  dialog.addEventListener("close", () => {
+    dialog.remove();
+    if (opener && opener.isConnected && typeof opener.focus === "function") opener.focus();
+  }, {once: true});
   document.body.append(dialog);
   dialog.showModal();
 }
@@ -103,7 +108,7 @@ function portableExchange(route) {
     container.append(control(t.retry, () => {
       const packet = {...transfer.packet, branches: [transfer.branch]};
       if (transfer.receipt?.state === "rejected") {
-        packet.id = crypto.randomUUID();
+        packet.id = safeRandomId();
         tracked.set(route.operation, {packet, branch: transfer.branch, exportedAt: new Date().toISOString()});
         redrawExchange();
       }

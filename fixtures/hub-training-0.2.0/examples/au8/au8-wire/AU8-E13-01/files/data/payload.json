@@ -1,0 +1,39 @@
+{
+  "ruleRevision": "STD-1",
+  "coverage": {
+    "total": 3,
+    "blocking": 2
+  },
+  "findings": [
+    {
+      "caseId": "case-0c3c90814f5ebaca",
+      "objectId": "EQ-01",
+      "ruleFamily": "pump-power",
+      "propertyId": "power",
+      "state": "persisting",
+      "episode": 2,
+      "reviewRequired": false,
+      "blocking": true
+    },
+    {
+      "caseId": "case-d0c70afd5a917c5e",
+      "objectId": "EQ-04",
+      "ruleFamily": "pump-power",
+      "propertyId": "power",
+      "state": "retired",
+      "episode": 1,
+      "reviewRequired": false,
+      "blocking": false
+    },
+    {
+      "caseId": "case-ace009e0003ca982",
+      "objectId": "L-101",
+      "ruleFamily": "load-power",
+      "propertyId": "power",
+      "state": "new",
+      "episode": 1,
+      "reviewRequired": false,
+      "blocking": true
+    }
+  ]
+}

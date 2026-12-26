@@ -26,4 +26,4 @@ Evidence is kept in the local EW-07 workspace under `.local/checks/ew07-gh-hub/`
 
 ## Licence
 
-MIT (see LICENSE and NOTICE). No publishing action was taken.
+Apache-2.0 (see LICENSE and NOTICE). No publishing action was taken.

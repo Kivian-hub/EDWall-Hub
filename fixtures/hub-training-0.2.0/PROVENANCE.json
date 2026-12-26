@@ -1,0 +1,9 @@
+{
+  "kit": "hub-training-0.2.0",
+  "synthetic": true,
+  "contractsRevision": "29bcff05d1b368df0672094b1342a603263f5036",
+  "protocol": "0.1.0",
+  "registry": "0.1.6",
+  "baselineSource": "fixtures/edwall-draft-0.1.0/examples.json#baseline",
+  "scope": "Hub offline training only. New example identity. No historical kit or acceptance claim."
+}

@@ -15,17 +15,24 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: windows-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        python-version: ["3.12", "3.14"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.14'
+          python-version: ${{ matrix.python-version }}
       - name: Install declared development test runner
         run: python -m pip install --disable-pip-version-check -r requirements-dev.txt
+      - name: Validate SVG banners parse as strict XML
+        run: python -B -c "import pathlib, xml.etree.ElementTree as ET; [ET.fromstring(p.read_text(encoding='utf-8')) for p in sorted(pathlib.Path('docs').rglob('*.svg'))]"
       - name: Run offline Hub test suite
         run: python -B -m pytest -ra src/tests
       - name: Scan tracked files and git history for committed secrets

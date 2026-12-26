@@ -25,11 +25,12 @@
 :root[data-density=compact]{--row:41px}
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--sans); }
+body { overflow-wrap: anywhere; margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--sans); }
 a { color: var(--link); text-underline-offset: 4px; }
 button, input, select { font: inherit; color: inherit; min-height: var(--control); border: 1px solid var(--rule); border-radius: var(--radius); background: var(--surface); padding: 7px 12px; }
 button { cursor: pointer; }
-button:hover { background: var(--wash); }
+button:disabled { opacity: .55; cursor: not-allowed; background: var(--wash); }
+button:hover:not(:disabled) { background: var(--wash); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 h1, h2, h3, p, dl { margin: 0; }
 h1, h2 { font-family: var(--serif); font-weight: 400; line-height: 1.12; }
@@ -44,19 +45,21 @@ header { border-bottom: 1px solid var(--ink); background: var(--surface); }
 .brand { gap: 10px; font-size: 21px; }
 .brand i { border-left: 1px solid var(--rule); padding-left: 10px; font-family: var(--serif); }
 .mark { width: 28px; height: 28px; background: currentColor; clip-path: polygon(0 0, 67% 0, 67% 23%, 0 23%, 0 36%, 31% 36%, 31% 61%, 0 61%, 0 75%, 100% 75%, 100% 100%, 0 100%, 0 61%, 43% 61%, 43% 36%, 100% 36%, 100% 61%, 0 61%); }
-nav a { padding: 8px 0; text-decoration: none; border-bottom: 1px solid var(--rule); }
+nav a { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 0; text-decoration: none; border-bottom: 1px solid var(--rule); }
 .settings { margin-left: auto; gap: 8px; }
 .context { padding-block: 16px; border-bottom: 1px solid var(--line); color: var(--muted); }
 .context select { max-width: 100%; }
 .title { justify-content: space-between; padding-block: clamp(24px, 4vw, 54px) 26px; }
 #project-scope { color: var(--muted); margin-top: 7px; }
-.primary, .primary:hover { background: var(--accent); color: var(--on); }
-.layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 18px; }
+.primary { background: var(--accent); color: var(--on); border-color: var(--accent); }
+.primary:hover:not(:disabled) { background: var(--link); color: var(--on); text-decoration: underline; }
+.layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 .panel { border: 1px solid var(--rule); background: var(--surface); min-width: 0; overflow-wrap: anywhere; }
 .panel-head { justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--line); }
 .module-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .module-grid article { padding: 13px; border: 1px solid var(--line); margin: -1px; }
 .module-grid p { margin: 5px 0 12px; }
+.module-grid a { display: inline-flex; align-items: center; min-height: 36px; padding: 4px 0; }
 .details { padding: 0 16px; }
 .details div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .details div:last-child { border: 0; }
@@ -75,28 +78,40 @@ dd { margin: 0; }
 .status { display: inline-block; padding: 2px 7px; background: var(--wash); color: var(--muted); }
 .status.pending { color: var(--warn); background: var(--warnbg); }
 .status.applied { color: var(--good); background: var(--goodbg); }
+.status.rejected { color: var(--bad); background: var(--badbg); }
 .route-actions { padding: 12px 16px; }
 .exchange-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .exchange-controls [role=status] { width: 100%; }
-.recipient { display: flex; align-items: center; gap: 10px; }
+.recipient { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.ct3-scope .recipient { flex: none; white-space: nowrap; }
+.ct3-scope .recipient input { margin: 0; padding: 0; width: 20px; height: 20px; min-height: 0; }
 .ct3-scope { overflow-wrap: anywhere; }
 #baseline-catalog, #baseline-navigation { overflow-wrap: anywhere; }
 #nav-results { padding: 0; margin: 0; }
 .ct3-scope fieldset { display: flex; flex-wrap: wrap; gap: 12px; min-width: 0; border: 1px solid var(--line); }
 .ct3-scope select { min-width: 0; max-width: 100%; }
 .ct3-scope .actions { justify-content: start; }
-.ct3-scope td button { text-align: left; }
+@media screen {
+  .ct3-scope .table { overflow-wrap: normal; }
+  .ct3-scope .table:focus-visible { outline-offset: -3px; }
+  .ct3-scope td button { white-space: nowrap; text-align: left; }
+}
 .table { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--line); }
 th { background: var(--wash); font-weight: 600; }
 .search { padding: 12px 16px; }
-.search input { flex: 1 1 240px; min-width: 0; }
+.search input:not([type=checkbox]) { flex: 1 1 240px; min-width: 0; }
 .result { padding: 10px 16px; border-top: 1px solid var(--line); display: flex; gap: 10px 16px; flex-wrap: wrap; align-items: baseline; }
 footer { justify-content: space-between; padding-block: 24px; color: var(--muted); }
 #notice { padding: 10px 16px; margin-bottom: 12px; background: var(--warnbg); color: var(--warn); }
 dialog { width: min(440px, 92vw); padding: 0; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); }
-dialog::backdrop { background: #08141188; }
+dialog::backdrop { background: color-mix(in srgb, var(--ink) 55%, transparent); }
+#compatibility { padding: 0 16px; border-top: 1px solid var(--line); }
+#compatibility summary { cursor: pointer; min-height: 44px; padding-block: 11px; color: var(--link); }
+#compatibility .actions { justify-content: start; padding: 6px 0 0; }
+#compatibility select { margin-inline-start: 8px; }
+#compatibility p { margin-block: 10px; }
 dialog p, .actions { padding: 14px 16px; }
 .actions { justify-content: end; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -123,14 +138,55 @@ dialog p, .actions { padding: 14px 16px; }
 }
 .ew04-return, .ew04-release, .ew04-response { border-top: 1px solid var(--rule); padding-bottom: 8px; }
 .ew04-return > h3, .ew04-release > h3, .ew04-response > h3 { padding: 10px 16px 0; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: var(--on); padding: 8px 12px; z-index: 100; }
+.skip-link:focus { left: 12px; top: 12px; }
 .ew04-return .details div, .ew04-release .details div, .ew04-response .details div { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 5px 16px; }
-.ew04-return .details dd, .ew04-release .details dd, .ew04-response .details dd { overflow-wrap: anywhere; }</style>
+.ew04-return .details dd, .ew04-release .details dd, .ew04-response .details dd { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+@media (max-width: 760px), (pointer: coarse) {
+  nav a, .module-grid a, .result a { min-height: 44px; display: inline-flex; align-items: center; }
+}
+@media (max-width: 430px) {
+  :root { --gutter: 12px; }
+  .lane { grid-template-columns: minmax(0, 1fr); }
+  .edge { border-inline: 1px dashed var(--rule); padding-inline: 8px; }
+  .edge::after { content: "↓"; right: 8px; top: auto; bottom: 2px; transform: none; }
+  .lane button.edge small { font-size: 12px; }
+  .details div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+.ew04-block > h4, .ew04-return > h4, .ew04-release > h4, .ew04-response > h4 { padding: 10px 16px 0; margin: 0; font-size: 15px; }
+@media (max-width:700px), (pointer:coarse) {
+  .frame :is(button,select,input:not([type=checkbox])), .frame .module-grid a {min-height:44px}
+  .frame .module-grid a {display:inline-flex;align-items:center}
+}
+@media print {
+  :root, :root[data-theme="dark"] { color-scheme: light; --paper: #fff; --surface: #fff; --sheet: #fff; --ink: #132c28; --muted: #3e534b; --rule: #476059; --line: #aabeb4; --wash: #edf1ec; --accent: #124f43; --active: #8a3118; --link: #095b4f; --tint: #e3eee4; --good: #126953; --goodbg: #dff5eb; --warn: #935607; --warnbg: #fff0cf; --bad: #a93633; --badbg: #ffebe8; --grid: #47745915; }
+  body { background: #fff; color: var(--ink); }
+  header nav, header .settings, .skip-link, #open-file, #project-file, .exchange-controls, .search, #server-panel button, .route-actions button { display: none; }
+  .frame { padding-inline: 0; }
+  .panel, tr { break-inside: avoid; }
+  #compatibility, #pager { display: none !important; }
+  #register { overflow: visible; }
+  #register table { font-size: 10pt; overflow-wrap: normal; }
+  #register th, #register td { padding: 5px 3px; vertical-align: top; }
+  #register button, #register .status { padding: 0; border: 0; min-height: 0; background: transparent; }
+  #register th { white-space: nowrap; }
+  #register .mono { overflow-wrap: anywhere; }
+  #register tr.selected { border-left: 3px solid var(--ink); }
+}
+#pager:not([hidden]) { display:flex; align-items:center; gap:1em; flex-wrap:wrap; margin-block:12px; }
+#pager button { min-height:44px; }
+#results:focus-visible, #register:focus-visible { outline-offset:-3px; }
+.result a { display:inline-flex; align-items:center; min-height:32px; }
+@media (max-width: 740px), (pointer:coarse) { .result a { min-height:44px; } }
+</style>
 </head>
 <body>
+<a class="skip-link" href="#workspace" data-text="skip">Skip to main content</a>
 <header>
   <div class="frame toolbar">
     <div class="brand"><span aria-hidden="true" class="mark"></span><strong>EDWall</strong><i>Hub</i></div>
-    <nav aria-label="Hub"><a href="#workspace" data-text="projects"></a><a href="#exchange" data-text="exchange"></a></nav>
+    <nav aria-label="Hub"><a href="#workspace" data-text="projects"></a><a href="#exchange" data-text="exchange"></a><a id="registered-receipts-link" href="#registered-handover-exchange" hidden></a></nav>
     <div class="settings">
       <button type="button" id="theme" aria-pressed="false"></button>
       <label class="sr" for="language" data-text="language"></label>
@@ -154,17 +210,40 @@ dialog p, .actions { padding: 14px 16px; }
     <section class="panel" aria-labelledby="modules-title">
       <div class="panel-head"><h2 id="modules-title" data-text="modules"></h2><span class="mono" id="module-count"></span></div>
       <div id="modules" class="module-grid"></div>
+      <details id="compatibility">
+        <summary data-text="compatibility"></summary>
+        <div class="actions">
+          <label><span data-text="profile"></span><select id="export-profile"></select></label>
+          <label><span data-text="format"></span><select id="export-format">
+            <option value="csv">CSV</option><option value="xlsx">XLSX</option>
+          </select></label>
+        </div>
+        <p id="compatibility-result" role="status"></p>
+        <p class="small"><span data-text="advisory"></span> · Contracts <span id="matrix-version"></span></p>
+      </details>
     </section>
     <section class="panel" aria-labelledby="passport-title">
       <div class="panel-head"><h2 id="passport-title" data-text="passport"></h2></div>
       <dl id="passport" class="details"></dl>
     </section>
   </div>
-  <section class="panel block" id="baseline-catalog" hidden></section>
-  <section class="panel block" id="baseline-navigation" hidden></section>
-  <section class="panel block" id="ew02-route" hidden></section>
-  <section class="panel block" id="ew04-exchange-status" hidden></section>
-  <section class="panel block" id="ct3-exchange" hidden></section>
+  <section class="panel block" id="baseline-catalog" aria-labelledby="baseline-catalog-title" hidden></section>
+  <section class="panel block" id="baseline-navigation" aria-labelledby="baseline-navigation-title" hidden></section>
+  <section class="panel block" id="ew02-route" aria-labelledby="ew02-route-title" hidden></section>
+  <section class="panel block" id="ew04-exchange-status" aria-labelledby="ew04-exchange-title" hidden></section>
+  <section class="panel block" id="ct3-exchange" aria-labelledby="ct3-exchange-title" hidden></section>
+  <section class="panel block" id="registered-handover-exchange"
+           aria-labelledby="registered-handover-title" hidden></section>
+  <section class="panel block" id="registered-deliveries" aria-labelledby="registered-deliveries-title" hidden></section>
+  <section class="panel block" aria-labelledby="index-title">
+    <div class="panel-head"><h2 id="index-title" data-text="index"></h2></div>
+    <div class="search">
+      <label for="query" data-text="query"></label><input id="query" type="search" aria-describedby="count" autocomplete="off">
+      <span id="count" class="mono" role="status"></span>
+    </div>
+    <div id="pager" hidden></div>
+    <div id="results" tabindex="-1" aria-describedby="count"></div>
+  </section>
   <div class="layout exchange" id="exchange">
     <section class="panel" aria-labelledby="flow-title">
       <div class="panel-head"><h2 id="flow-title" data-text="flow"></h2><span class="small" data-text="direct"></span></div>
@@ -178,15 +257,7 @@ dialog p, .actions { padding: 14px 16px; }
   </div>
   <section class="panel block" aria-labelledby="register-title">
     <div class="panel-head"><h2 id="register-title" data-text="register"></h2></div>
-    <div class="table" id="register"></div>
-  </section>
-  <section class="panel block" aria-labelledby="index-title">
-    <div class="panel-head"><h2 id="index-title" data-text="index"></h2></div>
-    <div class="search">
-      <label for="query" data-text="query"></label><input id="query" type="search" autocomplete="off">
-      <span id="count" class="mono" role="status"></span>
-    </div>
-    <div id="results"></div>
+    <div class="table" id="register" tabindex="0" role="region" aria-labelledby="register-title"></div>
   </section>
 </main>
 <footer class="frame"><span>EDWall Hub · 0.3.0 · Portable</span><span data-text="demo"></span></footer>
@@ -199,6 +270,7 @@ dialog p, .actions { padding: 14px 16px; }
     </div>
 </dialog>
 <script type="application/json" id="fixture">{"schema": "edwall.hub.demo/1", "project": {"id": "EPC-042", "revision": "C04", "site": "PS-01", "name": {"en": "Pump station", "ru": "Насосная станция"}, "scope": {"en": "Detailed engineering", "ru": "Рабочая документация"}, "timezone": "UTC"}, "modules": [{"id": "Standard", "edition": "Portable", "version": "2.4", "demoEntry": true}, {"id": "Audit", "edition": "Portable", "version": "1.2", "demoEntry": true}, {"id": "3D", "edition": "Portable", "version": null, "demoEntry": false}, {"id": "Handover", "edition": "Portable", "version": null, "demoEntry": false}], "routes": [{"id": "E02", "from": "Standard", "to": "Audit", "package": "standard", "issued": "STD-05", "applied": "STD-04", "state": "pending", "operation": "OP-042-005", "at": "2026-12-23T09:10:00Z", "evidence": "Standard / export / STD-05", "receipt": {"id": "ACK-042-004", "revision": "STD-04", "at": "2026-12-22T15:20:00Z"}}, {"id": "E12", "from": "Audit", "to": "3D", "package": "validated", "issued": "VAL-08", "applied": null, "state": "unavailable", "operation": "OP-042-008", "at": "2026-12-23T09:40:00Z", "evidence": "Audit / publication register / VAL-08", "receipt": null}, {"id": "E16", "from": "Audit", "to": "Handover", "package": "validated", "issued": "VAL-08", "applied": null, "state": "unavailable", "operation": "OP-042-009", "at": "2026-12-23T09:45:00Z", "evidence": "Audit / publication register / VAL-08", "receipt": null}], "records": [{"tag": "M-102", "name": {"en": "Electric motor", "ru": "Электродвигатель"}, "document": "PS-01-M102-DS", "attribute": "MOT.POWER", "module": "Audit", "revision": "C02", "evidence": "PS-01-M102-DS / C02 / p. 4"}, {"tag": "P-102", "name": {"en": "Process pump", "ru": "Технологический насос"}, "document": "PS-01-P102-DS", "attribute": "PMP.HEAD", "module": "Standard", "revision": "STD-05", "evidence": "Standard / STD-05 / PMP.HEAD"}]}</script>
+<script type="application/json" id="routes">{"version": "0.1.0", "routes": [{"sender": "Standard", "receiver": "3D", "profile": "standard", "version": "1.1.0", "formats": ["csv", "xlsx"], "supported": true}, {"sender": "Standard", "receiver": "3D", "profile": "synapse", "version": "2.0.0", "formats": ["csv", "xlsx"], "supported": false}]}</script>
 <script type="application/json" id="profile">{"modules": ["Standard", "Audit"], "server": null}</script>
 <script type="application/json" id="publications">{
   "project": "EPC-042",
@@ -225,10 +297,18 @@ dialog p, .actions { padding: 14px 16px; }
 "use strict";
 const strings = {
   en: {
-    projects: "Projects", exchange: "Exchange", language: "Language", project: "Project",
+    compatibility: "Standard → 3D · Check export compatibility",
+    profile: "Profile", format: "Format",
+    compatible: "Supported by 3D.", unsupported: "3D does not accept this profile and format.",
+    useProfile: "Export from Standard using", noRoute: "No compatible route for this format.",
+    advisory: "Reference only. No file or revision is changed.",
+    requestRevision: "Return to the original tab or open the requested revision. This is the sample project.",
+    queryTooLong: "Enter up to 240 characters. The filter was not applied.",
+    projects: "Projects", exchange: "Exchange", language: "Language", project: "Project", skip: "Skip to main content",
     theme: "Dark theme", openFile: "Open project file", modules: "Module catalog",
     passport: "Project passport", flow: "Data flow", direct: "Direct module exchange",
     sheet: "Sheet 01", route: "Route details", register: "Transfer register",
+    previousPage: "Previous", nextPage: "Next",
     index: "Project index", query: "Exact tag, document or attribute", demo: "Synthetic demonstration data",
     reviewFile: "Review project file", cancel: "Cancel", apply: "Open project",
     id: "Project ID", site: "Site", revision: "Revision", timezone: "Time zone", source: "Project file",
@@ -244,11 +324,18 @@ const strings = {
     tooLarge: "Select a project file under 1 MB.", emptyRoutes: "No routes in this revision."
   },
   ru: {
-    projects: "Проекты", exchange: "Обмен", language: "Язык", project: "Проект",
+    compatibility: "Standard → 3D · Проверить совместимость экспорта",
+    profile: "Профиль", format: "Формат",
+    compatible: "Поддерживается в 3D.", unsupported: "3D не принимает это сочетание профиля и формата.",
+    useProfile: "При экспорте из Standard выберите", noRoute: "Для этого формата нет совместимого маршрута.",
+    advisory: "Справочная проверка. Файлы и ревизии остаются без изменений.",
+    requestRevision: "Вернитесь в исходную вкладку или откройте файл запрошенной ревизии. Здесь показан учебный проект.",
+    queryTooLong: "Введите до 240 символов. Фильтр не применён.",
+    projects: "Проекты", exchange: "Обмен", language: "Язык", project: "Проект", skip: "Перейти к содержимому",
     theme: "Тёмная тема", openFile: "Открыть файл проекта", modules: "Каталог модулей",
     passport: "Паспорт проекта", flow: "Потоки данных", direct: "Прямой обмен модулей",
     sheet: "Лист 01", route: "Сведения о маршруте", register: "Журнал передач",
-    index: "Указатель проекта", query: "Точный тег, документ или атрибут", demo: "Синтетические демонстрационные данные",
+    previousPage: "Назад", nextPage: "Далее", index: "Указатель проекта", query: "Точный тег, документ или атрибут", demo: "Синтетические демонстрационные данные",
     reviewFile: "Проверка файла проекта", cancel: "Отмена", apply: "Открыть проект",
     id: "ID проекта", site: "Установка", revision: "Ревизия", timezone: "Часовой пояс", source: "Файл проекта",
     bundled: "Встроенный пример", available: "Стенд доступен", unavailable: "Модуль недоступен",
@@ -303,7 +390,17 @@ function publicationFor(release, data, route) {
     && item.package === route.package && item.revision === route.issued);
 }
 
-function makePackage(data, publication, routes, id = crypto.randomUUID()) {
+function safeRandomId() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+function makePackage(data, publication, routes, id = safeRandomId()) {
   return {
     schema: packageSchema, id, project: data.project.id, revision: data.project.revision,
     from: publication.from, package: publication.package, issued: publication.revision,
@@ -420,11 +517,13 @@ function publicationDetails(route) {
 function redrawExchange() {
   renderCatalog();
   renderFlow();
+  syncLaunchContext();
   byId("route-id").tabIndex = -1;
   byId("route-id").focus();
 }
 
 function composePackage(route, item) {
+  const opener = document.activeElement;
   const t = exchangeText[language];
   const dialog = element("dialog");
   const heading = element("h2", t.recipients);
@@ -465,7 +564,10 @@ function composePackage(route, item) {
     redrawExchange();
   }, "primary"));
   dialog.append(title, choices, buttons);
-  dialog.addEventListener("close", () => dialog.remove(), {once: true});
+  dialog.addEventListener("close", () => {
+    dialog.remove();
+    if (opener && opener.isConnected && typeof opener.focus === "function") opener.focus();
+  }, {once: true});
   document.body.append(dialog);
   dialog.showModal();
 }
@@ -485,7 +587,7 @@ function portableExchange(route) {
     container.append(control(t.retry, () => {
       const packet = {...transfer.packet, branches: [transfer.branch]};
       if (transfer.receipt?.state === "rejected") {
-        packet.id = crypto.randomUUID();
+        packet.id = safeRandomId();
         tracked.set(route.operation, {packet, branch: transfer.branch, exportedAt: new Date().toISOString()});
         redrawExchange();
       }
@@ -522,7 +624,8 @@ const profile = JSON.parse(byId("profile").textContent);
 const moduleIds = new Set(["Standard", "Audit", "3D", "Handover"]);
 const entries = new Map(profile.modules.filter((name) => moduleIds.has(name)).map((name) => [name, name + ".html"]));
 const hasEntry = (module) => module.demoEntry && entries.has(module.id);
-const validText = (value) => typeof value === "string" && value.trim() && value.length <= 240;
+const maxFieldLength = 240;
+const validText = (value) => typeof value === "string" && value.trim() && value.length <= maxFieldLength;
 const localized = (value) => validText(value?.en) && validText(value?.ru);
 const unique = (values) => new Set(values).size === values.length;
 const utc = (value) => typeof value === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(value)
@@ -582,16 +685,59 @@ let active = catalog[0];
 let pendingFile;
 let importRequest = 0;
 let language = "en";
-let theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+let theme = "light";
 const tr = (key) => strings[language][key];
 const directed = (route) => route.from + " → " + route.to;
 const status = (route) => element("span", tr(route.state), "status " + route.state);
 const applied = (route) => route.applied ?? tr("unsent");
 
-function launch(module, record) {
-  if (!hasEntry(module)) return element("span", tr("unavailable"), "status");
+function contextParams() {
   const {id, revision} = active.data.project;
   const params = new URLSearchParams({project: id, revision, lang: language, theme});
+  if (active.query && active.query.length <= maxFieldLength) params.set("query", active.query);
+  if (active.offset) params.set("start", active.offset);
+  if (active.operation) params.set("operation", active.operation);
+  return params;
+}
+
+// Keep both groups current without replacing a focused link or the current route button.
+function syncLaunchContext() {
+  const params = contextParams();
+  for (const link of document.querySelectorAll("#modules a, #results a")) {
+    const target = new URL(link.href);
+    for (const key of ["query", "start", "operation", "lang", "theme"]) {
+      if (params.has(key)) target.searchParams.set(key, params.get(key));
+      else target.searchParams.delete(key);
+    }
+    link.href = target.href;
+  }
+  // File URLs cannot have their query replaced in every browser. Retain only
+  // navigation fields in this history entry. Never persist imported project data.
+  if (!requested || contextApplied) {
+    // A returned record can be identified by document or attribute as well as tag.
+    if (requested === active.data.project.id && incoming.get("revision") === active.data.project.revision
+        && active.query === (incoming.get("query") ?? incoming.get("tag"))) {
+      for (const name of ["tag", "attribute", "recordRevision"]) {
+        if (validText(incoming.get(name))) params.set(name, incoming.get(name));
+      }
+    }
+    const state = {hub: params.toString()};
+    try {
+      if (location.search) {
+        const url = new URL(location.href);
+        url.search = params;
+        history.replaceState(state, "", url);
+      } else history.replaceState(state, "");
+    } catch {
+      // Some file readers forbid replacing the query string.
+      try { history.replaceState(state, ""); } catch { /* Companion links still work. */ }
+    }
+  }
+}
+
+function launch(module, record) {
+  if (!hasEntry(module)) return element("span", tr("unavailable"), "status");
+  const params = contextParams();
   if (record) {
     params.set("tag", record.tag);
     params.set("attribute", record.attribute);
@@ -603,6 +749,29 @@ function launch(module, record) {
   link.rel = "noopener";
   return link;
 }
+
+const matrix = JSON.parse(byId("routes").textContent);
+const exportRoutes = matrix.routes.filter(row => row.sender === "Standard" && row.receiver === "3D");
+const profileLabel = (row) => row.profile + " " + row.version;
+byId("matrix-version").textContent = matrix.version;
+for (const route of exportRoutes) {
+  byId("export-profile").add(new Option(profileLabel(route), route.profile + "@" + route.version));
+}
+function showCompatibility() {
+  const format = byId("export-format").value;
+  const selected = exportRoutes[byId("export-profile").selectedIndex];
+  const supports = (row) => row.supported === true && row.formats.includes(format);
+  const alternative = exportRoutes.find(supports);
+  const result = byId("compatibility-result");
+  if (selected && supports(selected)) {
+    result.textContent = profileLabel(selected) + " · " + format.toUpperCase() + " — " + tr("compatible");
+  } else {
+    result.textContent = tr("unsupported") + " " + (alternative
+      ? tr("useProfile") + " " + profileLabel(alternative) + " · " + format.toUpperCase() + "."
+      : tr("noRoute"));
+  }
+}
+byId("compatibility").addEventListener("change", showCompatibility);
 
 function renderCatalog() {
   const {project, modules} = active.data;
@@ -640,6 +809,7 @@ function saveRoute(route) {
 
 function selectRoute(operation) {
   active.operation = operation;
+  syncLaunchContext();
   renderRoute();
   for (const button of document.querySelectorAll("[data-operation]")) {
     const selected = button.dataset.operation === operation;
@@ -708,14 +878,36 @@ function renderSearch() {
   const query = active.query;
   const records = active.data.records.filter((item) => !query || [item.tag, item.document, item.attribute].includes(query));
   byId("count").textContent = records.length + " / " + active.data.records.length;
-  byId("results").replaceChildren(...records.map((item) => {
+  const size = 50;
+  const offset = Math.min(active.offset ?? 0, Math.max(0, Math.floor((records.length - 1) / size) * size));
+  const pager = byId("pager");
+  active.offset = offset;
+  pager.hidden = records.length <= size;
+  pager.replaceChildren();
+  if (!pager.hidden) {
+    const move = (delta) => {
+      active.offset = offset + delta;
+      renderSearch();
+      byId("results").focus();
+    };
+    const previous = control(tr("previousPage"), () => move(-size), "secondary");
+    const next = control(tr("nextPage"), () => move(size), "secondary");
+    previous.disabled = offset === 0;
+    next.disabled = offset + size >= records.length;
+    pager.append(previous, element("span", (offset + 1) + "–" + Math.min(records.length, offset + size)), next);
+  }
+  byId("results").replaceChildren(...records.slice(offset, offset + size).map((item) => {
     const row = element("div", undefined, "result");
     const module = active.data.modules.find(({id}) => id === item.module);
     row.append(element("code", item.tag), element("strong", item.name[language]),
       element("code", item.attribute), element("span", item.evidence, "small"), launch(module, item));
     return row;
   }));
-  if (!records.length) byId("results").append(element("p", tr("noResults"), "result"));
+  const tooLong = query.length > maxFieldLength;
+  byId("query").setAttribute("aria-invalid", String(tooLong));
+  byId("query").setAttribute("aria-describedby", tooLong ? "count results" : "count");
+  if (!records.length) byId("results").append(element("p", tr(tooLong ? "queryTooLong" : "noResults"), "result"));
+  syncLaunchContext();
 }
 
 function render() {
@@ -723,6 +915,7 @@ function render() {
   for (const item of document.querySelectorAll("[data-text]")) item.textContent = tr(item.dataset.text);
   byId("theme").textContent = tr("theme");
   byId("query").value = active.query;
+  showCompatibility();
   renderCatalog();
   renderFlow();
   renderSearch();
@@ -756,6 +949,7 @@ byId("projects").addEventListener("change", (event) => {
   render();
 });
 byId("query").addEventListener("input", (event) => {
+  active.offset = 0;
   active.query = event.target.value;
   renderSearch();
 });
@@ -786,6 +980,7 @@ function closePreview(apply) {
   if (pendingFile && apply) {
     if (!catalog.includes(pendingFile)) catalog.push(pendingFile);
     active = pendingFile;
+    if (restoreContext()) notice();
     render();
   }
   pendingFile = null;
@@ -799,8 +994,31 @@ byId("preview").addEventListener("cancel", (event) => {
   closePreview(false);
 });
 
+const incoming = new URLSearchParams(history.state?.hub ?? location.search);
+let contextApplied = false;
+const requested = incoming.get("project");
+if (incoming.get("lang") === "ru") language = "ru";
+if (incoming.get("theme") === "dark") theme = "dark";
+byId("language").value = language;
+function restoreContext() {
+  if (contextApplied || requested !== active.data.project.id || incoming.get("revision") !== active.data.project.revision) return false;
+  const start = Number(incoming.get("start"));
+  active.offset = Number.isSafeInteger(start) && start >= 0 && start % 50 === 0 ? start : 0;
+  const query = incoming.get("query") ?? incoming.get("tag") ?? "";
+  if (query.length <= maxFieldLength) active.query = query;
+  const op = incoming.get("operation");
+  if (active.data.routes.some(row => row.operation === op)) active.operation = op;
+  contextApplied = true;
+  return true;
+}
+window.addEventListener("hashchange", syncLaunchContext);
+const matchesRevision = restoreContext();
 setTheme();
 render();
+if (requested && !matchesRevision) {
+  notice("requestRevision");
+  byId("open-file").focus();
+} else if (matchesRevision && active.query) byId("query").focus();
 
 
 </script>

@@ -3,7 +3,8 @@ const profile = JSON.parse(byId("profile").textContent);
 const moduleIds = new Set(["Standard", "Audit", "3D", "Handover"]);
 const entries = new Map(profile.modules.filter((name) => moduleIds.has(name)).map((name) => [name, name + ".html"]));
 const hasEntry = (module) => module.demoEntry && entries.has(module.id);
-const validText = (value) => typeof value === "string" && value.trim() && value.length <= 240;
+const maxFieldLength = 240;
+const validText = (value) => typeof value === "string" && value.trim() && value.length <= maxFieldLength;
 const localized = (value) => validText(value?.en) && validText(value?.ru);
 const unique = (values) => new Set(values).size === values.length;
 const utc = (value) => typeof value === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(value)
@@ -63,16 +64,59 @@ let active = catalog[0];
 let pendingFile;
 let importRequest = 0;
 let language = "en";
-let theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+let theme = "light";
 const tr = (key) => strings[language][key];
 const directed = (route) => route.from + " → " + route.to;
 const status = (route) => element("span", tr(route.state), "status " + route.state);
 const applied = (route) => route.applied ?? tr("unsent");
 
-function launch(module, record) {
-  if (!hasEntry(module)) return element("span", tr("unavailable"), "status");
+function contextParams() {
   const {id, revision} = active.data.project;
   const params = new URLSearchParams({project: id, revision, lang: language, theme});
+  if (active.query && active.query.length <= maxFieldLength) params.set("query", active.query);
+  if (active.offset) params.set("start", active.offset);
+  if (active.operation) params.set("operation", active.operation);
+  return params;
+}
+
+// Keep both groups current without replacing a focused link or the current route button.
+function syncLaunchContext() {
+  const params = contextParams();
+  for (const link of document.querySelectorAll("#modules a, #results a")) {
+    const target = new URL(link.href);
+    for (const key of ["query", "start", "operation", "lang", "theme"]) {
+      if (params.has(key)) target.searchParams.set(key, params.get(key));
+      else target.searchParams.delete(key);
+    }
+    link.href = target.href;
+  }
+  // File URLs cannot have their query replaced in every browser. Retain only
+  // navigation fields in this history entry. Never persist imported project data.
+  if (!requested || contextApplied) {
+    // A returned record can be identified by document or attribute as well as tag.
+    if (requested === active.data.project.id && incoming.get("revision") === active.data.project.revision
+        && active.query === (incoming.get("query") ?? incoming.get("tag"))) {
+      for (const name of ["tag", "attribute", "recordRevision"]) {
+        if (validText(incoming.get(name))) params.set(name, incoming.get(name));
+      }
+    }
+    const state = {hub: params.toString()};
+    try {
+      if (location.search) {
+        const url = new URL(location.href);
+        url.search = params;
+        history.replaceState(state, "", url);
+      } else history.replaceState(state, "");
+    } catch {
+      // Some file readers forbid replacing the query string.
+      try { history.replaceState(state, ""); } catch { /* Companion links still work. */ }
+    }
+  }
+}
+
+function launch(module, record) {
+  if (!hasEntry(module)) return element("span", tr("unavailable"), "status");
+  const params = contextParams();
   if (record) {
     params.set("tag", record.tag);
     params.set("attribute", record.attribute);
@@ -84,6 +128,29 @@ function launch(module, record) {
   link.rel = "noopener";
   return link;
 }
+
+const matrix = JSON.parse(byId("routes").textContent);
+const exportRoutes = matrix.routes.filter(row => row.sender === "Standard" && row.receiver === "3D");
+const profileLabel = (row) => row.profile + " " + row.version;
+byId("matrix-version").textContent = matrix.version;
+for (const route of exportRoutes) {
+  byId("export-profile").add(new Option(profileLabel(route), route.profile + "@" + route.version));
+}
+function showCompatibility() {
+  const format = byId("export-format").value;
+  const selected = exportRoutes[byId("export-profile").selectedIndex];
+  const supports = (row) => row.supported === true && row.formats.includes(format);
+  const alternative = exportRoutes.find(supports);
+  const result = byId("compatibility-result");
+  if (selected && supports(selected)) {
+    result.textContent = profileLabel(selected) + " · " + format.toUpperCase() + " — " + tr("compatible");
+  } else {
+    result.textContent = tr("unsupported") + " " + (alternative
+      ? tr("useProfile") + " " + profileLabel(alternative) + " · " + format.toUpperCase() + "."
+      : tr("noRoute"));
+  }
+}
+byId("compatibility").addEventListener("change", showCompatibility);
 
 function renderCatalog() {
   const {project, modules} = active.data;
@@ -121,6 +188,7 @@ function saveRoute(route) {
 
 function selectRoute(operation) {
   active.operation = operation;
+  syncLaunchContext();
   renderRoute();
   for (const button of document.querySelectorAll("[data-operation]")) {
     const selected = button.dataset.operation === operation;
@@ -189,14 +257,36 @@ function renderSearch() {
   const query = active.query;
   const records = active.data.records.filter((item) => !query || [item.tag, item.document, item.attribute].includes(query));
   byId("count").textContent = records.length + " / " + active.data.records.length;
-  byId("results").replaceChildren(...records.map((item) => {
+  const size = 50;
+  const offset = Math.min(active.offset ?? 0, Math.max(0, Math.floor((records.length - 1) / size) * size));
+  const pager = byId("pager");
+  active.offset = offset;
+  pager.hidden = records.length <= size;
+  pager.replaceChildren();
+  if (!pager.hidden) {
+    const move = (delta) => {
+      active.offset = offset + delta;
+      renderSearch();
+      byId("results").focus();
+    };
+    const previous = control(tr("previousPage"), () => move(-size), "secondary");
+    const next = control(tr("nextPage"), () => move(size), "secondary");
+    previous.disabled = offset === 0;
+    next.disabled = offset + size >= records.length;
+    pager.append(previous, element("span", (offset + 1) + "–" + Math.min(records.length, offset + size)), next);
+  }
+  byId("results").replaceChildren(...records.slice(offset, offset + size).map((item) => {
     const row = element("div", undefined, "result");
     const module = active.data.modules.find(({id}) => id === item.module);
     row.append(element("code", item.tag), element("strong", item.name[language]),
       element("code", item.attribute), element("span", item.evidence, "small"), launch(module, item));
     return row;
   }));
-  if (!records.length) byId("results").append(element("p", tr("noResults"), "result"));
+  const tooLong = query.length > maxFieldLength;
+  byId("query").setAttribute("aria-invalid", String(tooLong));
+  byId("query").setAttribute("aria-describedby", tooLong ? "count results" : "count");
+  if (!records.length) byId("results").append(element("p", tr(tooLong ? "queryTooLong" : "noResults"), "result"));
+  syncLaunchContext();
 }
 
 function render() {
@@ -204,6 +294,7 @@ function render() {
   for (const item of document.querySelectorAll("[data-text]")) item.textContent = tr(item.dataset.text);
   byId("theme").textContent = tr("theme");
   byId("query").value = active.query;
+  showCompatibility();
   renderCatalog();
   renderFlow();
   renderSearch();
@@ -237,6 +328,7 @@ byId("projects").addEventListener("change", (event) => {
   render();
 });
 byId("query").addEventListener("input", (event) => {
+  active.offset = 0;
   active.query = event.target.value;
   renderSearch();
 });
@@ -267,6 +359,7 @@ function closePreview(apply) {
   if (pendingFile && apply) {
     if (!catalog.includes(pendingFile)) catalog.push(pendingFile);
     active = pendingFile;
+    if (restoreContext()) notice();
     render();
   }
   pendingFile = null;
@@ -280,5 +373,28 @@ byId("preview").addEventListener("cancel", (event) => {
   closePreview(false);
 });
 
+const incoming = new URLSearchParams(history.state?.hub ?? location.search);
+let contextApplied = false;
+const requested = incoming.get("project");
+if (incoming.get("lang") === "ru") language = "ru";
+if (incoming.get("theme") === "dark") theme = "dark";
+byId("language").value = language;
+function restoreContext() {
+  if (contextApplied || requested !== active.data.project.id || incoming.get("revision") !== active.data.project.revision) return false;
+  const start = Number(incoming.get("start"));
+  active.offset = Number.isSafeInteger(start) && start >= 0 && start % 50 === 0 ? start : 0;
+  const query = incoming.get("query") ?? incoming.get("tag") ?? "";
+  if (query.length <= maxFieldLength) active.query = query;
+  const op = incoming.get("operation");
+  if (active.data.routes.some(row => row.operation === op)) active.operation = op;
+  contextApplied = true;
+  return true;
+}
+window.addEventListener("hashchange", syncLaunchContext);
+const matchesRevision = restoreContext();
 setTheme();
 render();
+if (requested && !matchesRevision) {
+  notice("requestRevision");
+  byId("open-file").focus();
+} else if (matchesRevision && active.query) byId("query").focus();

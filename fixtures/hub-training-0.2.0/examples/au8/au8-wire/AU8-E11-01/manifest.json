@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "0.1.0",
+  "payloadVersion": "0.1.0",
+  "kind": "observations",
+  "producer": "edwall-audit",
+  "profileVersion": "0.1.0",
+  "purpose": "E11",
+  "projectId": "PS-01",
+  "packageId": "AU8-E11-01",
+  "revision": "R1",
+  "createdAt": "2026-12-23T20:00:00Z",
+  "scope": "equipment-loads",
+  "inputs": [],
+  "files": [
+    {
+      "path": "data/payload.json",
+      "bytes": 4177,
+      "sha256": "778b1aeed430c058b1122ca207fe14933327a5f81f672054bb07abec30862956"
+    }
+  ],
+  "completeness": "complete",
+  "limitations": [
+    "synthetic AU-8 test fixture only; not external acceptance"
+  ],
+  "synthetic": true
+}

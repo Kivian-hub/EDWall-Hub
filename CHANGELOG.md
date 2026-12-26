@@ -1,5 +1,21 @@
 # Changelog
 
+## Local follow-up · 2026-12-26
+
+- Bundled Hub training 0.2.0 with pinned Contracts sources, a distinct E29 demonstration and synthetic AU8/E26 examples. The original CT-3 0.1.0 pin remains separate. The clean checkout exercises transfer recovery, source evidence and dependency verification.
+- Extended directory alias checks to POSIX symbolic links and rejected ambiguous Windows assignments on POSIX hosts.
+
+- Fixed companion return links, operation selection, filters up to 240 characters and keyboard navigation across both Hub editions. The server companion now returns to the authenticated root.
+- Added offline Standard to 3D export guidance from Contracts matrix 0.1.0. Improved A4 transfer register layout and narrow navigation targets.
+- Scoped E29 identities by project with transactional migration and retained original rows. See README for backup and recovery.
+
+## [0.3.0 audit remediation (Stages 0–3, local)] — 2026-12-26
+
+- Stage 0: Fixed SVG XML escaping (`&` → `&amp;`) in `docs/images/banner-light.svg` and `banner-dark.svg`. Restored `prepared` status label (`Prepared` / `Подготовлено`) in `src/server/registered-deliveries.js`. Fixed `.github/ISSUE_TEMPLATE/bug_report.yml` markdown field (`content:` → `value:`). Defaulted Portable and Server login pages to **Atlas Light** (`light`) while preserving Dark toggle and `theme=auto` support.
+- Stages 2–3: Expanded `@media print` token resets and control hiding, added `:disabled` and distinct `.primary:hover` styles, `.layout { align-items: start; }`, token-based `dialog::backdrop`, 390px/430px mobile `.lane` and `.details` stacking with `>= 12px` edge labels, and touch target sizing in `hub.css`. Added panel padding (`ew02.js`, `ew04.js`, `navigation.js`) and back-to-results recovery in `navigation.js`. Added `aria-labelledby` on Server sections, fixed EW-04 heading hierarchy (`h3` → `h4`) and RU localization, added `<h2>` in `module-exchange.js`, localized `skip-link`/login labels/`<title>`, added `.skip-link` to `login.html`/`module.html`, switched `login.html` error notice to `role="alert"`, removed per-row `role="status"` and reused static status elements in `registered-receipts.js` / `registered-deliveries.js`, restored focus on dialog close in `hub-exchange.js`, added `crypto.getRandomValues()` UUID fallback (`safeRandomId`) for `file://`, wrapped `sessionStorage` in `try/catch`, and combined full CSP with `frame-ancestors 'none'` in HTTP headers (`src/server/__main__.py`). Rebuilt `portable/EDWall.html`, `portable/Audit.html`, and `portable/Standard.html`.
+- Stage 1: Added minimal `pyproject.toml`, fixed MIT → Apache-2.0 documentation contradictions, updated `README.md` with private pre-release status, key advantages, 7-repo ecosystem table, Portable vs Server comparison (noting E25–E30/SHA-256 are Server-only), CLI flags, port `8768`, 12–256 char password prompt, and `python -B -m portable.build`. Added matrix CI (`windows-latest` + `ubuntu-latest`, Python `3.12`/`3.14`) and SVG XML validation in `.github/workflows/ci.yml`. Refreshed `docs/EW-08-SBOM-HUB.json`. Kept `.github/dependabot.yml` at `open-pull-requests-limit: 0`.
+- Also reflects previously merged E25–E29 intake, registered deliveries journal, and Apache-2.0 repository licensing.
+
 ## [ew08-hub-0.3.0-candidate.2] — 2026-12-25
 
 Reviewer F-02 claim correction (docs only). Correct clean-clone test-case accounting to **31 passed, 14 skipped of 45 test functions** (6 E26, 7 EW02, 1 CT3); a bare pytest run without edwall_contracts can print 31 passed, 9 skipped because its collection-level module skip covers the six E26 tests. Clarified EW-07 count wording in this changelog and EW-07 claims/release notes. No runtime/test behaviour change. Previous tag ew08-hub-0.3.0-candidate.1 preserved.
@@ -13,7 +29,7 @@ EW-08 local GitHub hardening candidate (not published). Added community files (C
 Local GitHub preparation candidate; **not published, not product acceptance**. Runtime code is unchanged from the accepted EW-06 training-structural package except test-only clean-checkout guards described below.
 
 ### Added
-- `LICENSE` (MIT), `NOTICE`, `.gitattributes`, `.github/workflows/ci.yml`, `requirements-dev.txt`, `SECURITY.md`, `RELEASE-NOTES-EW07.md`.
+- `LICENSE` (Apache-2.0), `NOTICE`, `.gitattributes`, `.github/workflows/ci.yml`, `requirements-dev.txt`, `SECURITY.md`, `RELEASE-NOTES-EW07.md`.
 - `scripts/secrets_scan.py` — offline high-confidence secret-indicator scan for tracked files and git history.
 - `fixtures/ew04-exchange-status-ledger.json` — tracked synthetic EW-04 training ledger for a clean-checkout EW-04 status test.
 - P1 inputs under `docs/`: Hub threat model, SBOM-style inventory, offline vulnerability not-assessed note, claims reconciliation and accessibility residual status.

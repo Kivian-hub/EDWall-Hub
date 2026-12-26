@@ -15,7 +15,26 @@ from test_server import accounts, login, request, serving
 HUB = Path(__file__).resolve().parents[3]
 LEDGER = HUB / ".local/checks/ew02-hub-path/hub-path-ledger.json"
 
-pytestmark = pytest.mark.skipif(not LEDGER.is_file(), reason="The EW-02 Hub-path ledger is not present")
+@pytest.fixture(autouse=True)
+def local_routes(tmp_path, monkeypatch):
+    """Use the real kit when installed. Otherwise exercise HTTP using generated test rows."""
+    if LEDGER.is_file():
+        return
+    from hashlib import sha256
+    rows = []
+    for number in range(1, 17):
+        key = f"EW02-{number:02d}"
+        row = dict(rowId=key, source="Standard", format="csv" if number % 2 else "xlsx",
+                   profile="synthetic", recipient="3D", activeRevision="R1", historyLength=3,
+                   activePackageId=f"test-{key}", hubReceiptId=f"ew02-hub-3d-{number}",
+                   activeDataDigest=sha256(key.encode()).hexdigest())
+        row["hubReceiptSha256"] = sha256(json.dumps(row, sort_keys=True).encode()).hexdigest()
+        rows.append(row)
+    path = tmp_path / "http-test-rows.json"
+    path.write_text(json.dumps({"schemaVersion": "ew02-hub-path-ledger-1",
+                               "synthetic": True, "rows": rows,
+                               "summary": {"rows": 16, "hubPass": 16, "hubCellsPass": 64}}))
+    monkeypatch.setitem(globals(), "LEDGER", path)
 
 
 @contextmanager

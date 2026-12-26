@@ -3,3 +3,5 @@
 *.zip binary
 *.png binary
 *.pdf binary
+# Upstream Contracts files use mixed per-file line endings. Preserve the pinned bytes.
+/fixtures/hub-training-0.2.0/src/** whitespace=cr-at-eol,blank-at-eol,blank-at-eof,space-before-tab

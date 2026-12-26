@@ -146,8 +146,10 @@ byId("open-file").hidden = true;
 byId("projects").disabled = true;
 panel.className = "panel server";
 panel.hidden = false;
-language = sessionStorage.getItem("hub-language") === "ru" ? "ru" : "en";
-theme = sessionStorage.getItem("hub-theme") ?? theme;
+function readSessionPref(key) { try { return sessionStorage.getItem(key); } catch { return null; } }
+function writeSessionPref(key, value) { try { sessionStorage.setItem(key, value); } catch {} }
+if (!incoming.has("lang")) language = readSessionPref("hub-language") === "ru" ? "ru" : "en";
+if (!incoming.has("theme")) theme = readSessionPref("hub-theme") ?? theme;
 byId("language").value = language;
 setTheme();
 render();
@@ -157,7 +159,7 @@ syncBaselineCatalog();
 refreshRegisteredReceipts();
 loadRegisteredDeliveries();
 byId("language").addEventListener("change", () => {
-  sessionStorage.setItem("hub-language", language);
+  writeSessionPref("hub-language", language);
   renderServerPanel();
   renderTransferMap();
   renderBaselineCatalog();
@@ -165,5 +167,5 @@ byId("language").addEventListener("change", () => {
   renderRegisteredReceipts();
   renderRegisteredDeliveries();
 });
-byId("theme").addEventListener("click", () => sessionStorage.setItem("hub-theme", theme));
+byId("theme").addEventListener("click", () => writeSessionPref("hub-theme", theme));
 window.addEventListener("pageshow", (event) => { if (event.persisted) location.reload(); });

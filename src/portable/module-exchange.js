@@ -43,6 +43,11 @@ const receiver = chooseExchangeFile(words.receive, (packet) => {
   exchangeStatus.textContent = words[key ?? "invalidPackage"];
 });
 receiver.hidden = true;
+const head = document.createElement("div");
+head.className = "panel-head";
+const heading = document.createElement("h2");
+heading.textContent = russian ? "Файловый обмен" : "File exchange";
+head.append(heading);
 const controls = document.createElement("div");
 controls.className = "route-actions";
 controls.append(moduleButton(words.receive, () => receiver.click()), receiver);
@@ -53,5 +58,5 @@ for (const publication of modulePublications.publications.filter(({from}) => fro
   }));
 }
 controls.append(packagePreview, exchangeStatus);
-fileExchange.append(controls);
+fileExchange.append(head, controls);
 fileExchange.hidden = false;

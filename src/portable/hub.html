@@ -8,7 +8,7 @@
 <style>@@STYLE@@</style>
 </head>
 <body>
-<a class="skip-link" href="#workspace">Skip to main content</a>
+<a class="skip-link" href="#workspace" data-text="skip">Skip to main content</a>
 <header>
   <div class="frame toolbar">
     <div class="brand"><span aria-hidden="true" class="mark"></span><strong>EDWall</strong><i>Hub</i></div>
@@ -36,20 +36,40 @@
     <section class="panel" aria-labelledby="modules-title">
       <div class="panel-head"><h2 id="modules-title" data-text="modules"></h2><span class="mono" id="module-count"></span></div>
       <div id="modules" class="module-grid"></div>
+      <details id="compatibility">
+        <summary data-text="compatibility"></summary>
+        <div class="actions">
+          <label><span data-text="profile"></span><select id="export-profile"></select></label>
+          <label><span data-text="format"></span><select id="export-format">
+            <option value="csv">CSV</option><option value="xlsx">XLSX</option>
+          </select></label>
+        </div>
+        <p id="compatibility-result" role="status"></p>
+        <p class="small"><span data-text="advisory"></span> · Contracts <span id="matrix-version"></span></p>
+      </details>
     </section>
     <section class="panel" aria-labelledby="passport-title">
       <div class="panel-head"><h2 id="passport-title" data-text="passport"></h2></div>
       <dl id="passport" class="details"></dl>
     </section>
   </div>
-  <section class="panel block" id="baseline-catalog" hidden></section>
-  <section class="panel block" id="baseline-navigation" hidden></section>
-  <section class="panel block" id="ew02-route" hidden></section>
-  <section class="panel block" id="ew04-exchange-status" hidden></section>
-  <section class="panel block" id="ct3-exchange" hidden></section>
+  <section class="panel block" id="baseline-catalog" aria-labelledby="baseline-catalog-title" hidden></section>
+  <section class="panel block" id="baseline-navigation" aria-labelledby="baseline-navigation-title" hidden></section>
+  <section class="panel block" id="ew02-route" aria-labelledby="ew02-route-title" hidden></section>
+  <section class="panel block" id="ew04-exchange-status" aria-labelledby="ew04-exchange-title" hidden></section>
+  <section class="panel block" id="ct3-exchange" aria-labelledby="ct3-exchange-title" hidden></section>
   <section class="panel block" id="registered-handover-exchange"
            aria-labelledby="registered-handover-title" hidden></section>
   <section class="panel block" id="registered-deliveries" aria-labelledby="registered-deliveries-title" hidden></section>
+  <section class="panel block" aria-labelledby="index-title">
+    <div class="panel-head"><h2 id="index-title" data-text="index"></h2></div>
+    <div class="search">
+      <label for="query" data-text="query"></label><input id="query" type="search" aria-describedby="count" autocomplete="off">
+      <span id="count" class="mono" role="status"></span>
+    </div>
+    <div id="pager" hidden></div>
+    <div id="results" tabindex="-1" aria-describedby="count"></div>
+  </section>
   <div class="layout exchange" id="exchange">
     <section class="panel" aria-labelledby="flow-title">
       <div class="panel-head"><h2 id="flow-title" data-text="flow"></h2><span class="small" data-text="direct"></span></div>
@@ -63,15 +83,7 @@
   </div>
   <section class="panel block" aria-labelledby="register-title">
     <div class="panel-head"><h2 id="register-title" data-text="register"></h2></div>
-    <div class="table" id="register"></div>
-  </section>
-  <section class="panel block" aria-labelledby="index-title">
-    <div class="panel-head"><h2 id="index-title" data-text="index"></h2></div>
-    <div class="search">
-      <label for="query" data-text="query"></label><input id="query" type="search" autocomplete="off">
-      <span id="count" class="mono" role="status"></span>
-    </div>
-    <div id="results"></div>
+    <div class="table" id="register" tabindex="0" role="region" aria-labelledby="register-title"></div>
   </section>
 </main>
 <footer class="frame"><span>EDWall Hub · 0.3.0 · @@EDITION@@</span><span data-text="demo"></span></footer>
@@ -84,6 +96,7 @@
     </div>
 </dialog>
 <script type="application/json" id="fixture">@@FIXTURE@@</script>
+<script type="application/json" id="routes">@@ROUTES@@</script>
 <script type="application/json" id="profile">@@PROFILE@@</script>
 <script type="application/json" id="publications">@@PUBLICATIONS@@</script>
 <script>
