@@ -150,7 +150,6 @@ function readSessionPref(key) { try { return sessionStorage.getItem(key); } catc
 function writeSessionPref(key, value) { try { sessionStorage.setItem(key, value); } catch {} }
 if (!incoming.has("lang")) language = readSessionPref("hub-language") === "ru" ? "ru" : "en";
 byId("language").value = language;
-setTheme();
 render();
 renderServerPanel();
 syncTransferMap();

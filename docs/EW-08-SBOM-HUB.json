@@ -2,8 +2,8 @@
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
   "version": "0.3.5",
-  "generatedAt": "2026-12-26T21:29:19.047926+00:00",
-  "baseCommit": "e9c2d1272316c81af95de0ff69e4a0c948d16f42",
+  "generatedAt": "2026-12-26T21:36:21.421814+00:00",
+  "baseCommit": "f728face24ce24384a6a979ca85928e97ec3981b",
   "scope": "local EW-08 candidate working tree; no network data; training-structural only; not a certified SPDX/CycloneDX document",
   "applicationLicense": {
     "name": "Apache-2.0",
@@ -66,7 +66,7 @@
   },
   "fileInventory": {
     "count": 270,
-    "aggregateSha256": "8f381d4b93d6529044e3265f32a056e0c4fbc9431350a068f6618a9719d3ea3b",
+    "aggregateSha256": "83d8616da4b797d267577cfe486650cec33865c37945c68d09a0eeb75a7225cb",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -1341,8 +1341,8 @@
       },
       {
         "path": "src/server/workspace.js",
-        "bytes": 6815,
-        "sha256": "e46fed1991d57f6e882c9b6ead2eeb0afe136f02b881526d9969e36e9acd7840"
+        "bytes": 6803,
+        "sha256": "08279de676a8299a8b963308d00fea43dbad830b98540b54e4aa2f043481fa70"
       },
       {
         "path": "src/tectum/__init__.py",
@@ -1401,8 +1401,8 @@
       },
       {
         "path": "src/tests/HB01/test_server.py",
-        "bytes": 8309,
-        "sha256": "ee408d8e7994a059e237fda0af7e4b075efc5b849fae8269ee1c1da7efd0ab78"
+        "bytes": 8740,
+        "sha256": "c14a71b8edfbfdcb1dda894076f922c4ebe712994dd3f13b1427b17902596a6f"
       },
       {
         "path": "src/tests/HB01/test_suite.py",

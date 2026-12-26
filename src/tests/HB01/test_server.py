@@ -158,6 +158,15 @@ def test_export_guidance_matches_pinned_contracts_and_both_builds():
                 assert (root / "portable" / (module + ".html")).read_bytes() == render_module(module).encode()
 
 
+def test_server_uses_shared_appearance_before_starting_the_workspace():
+    modules = ("Standard", "Audit")
+    page = render_hub(sample_project(modules), modules, {"role": "reader"})
+    startup = page.index('byId("projects").disabled = true')
+    assert page.index("const preferences = workspaceAppearance(") < startup
+    assert "setTheme(" not in page[startup:]
+    assert "render();\nrenderServerPanel();" in page[startup:]
+
+
 def test_server_companion_link_uses_authenticated_home(accounts):
     store, password = accounts
     with serving(store) as server:
