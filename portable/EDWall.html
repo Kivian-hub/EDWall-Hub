@@ -107,8 +107,13 @@ footer { justify-content: space-between; padding-block: 24px; color: var(--muted
 #notice { padding: 10px 16px; margin-bottom: 12px; background: var(--warnbg); color: var(--warn); }
 dialog { width: min(440px, 92vw); padding: 0; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); }
 dialog::backdrop { background: color-mix(in srgb, var(--ink) 55%, transparent); }
-#compatibility { padding: 0 16px; border-top: 1px solid var(--line); }
-#compatibility summary { cursor: pointer; min-height: 44px; padding-block: 11px; color: var(--link); }
+.context-file { display: block; margin-top: 6px; padding: 4px 8px; min-height: 36px; max-width: 100%; overflow-wrap: anywhere; }
+.result .context-file { margin-top: 0; }
+#demo-pages { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+#demo-pages a { display: inline-flex; min-height: 44px; align-items: center; }
+#launch-note { margin: 0 0 12px; color: var(--muted); }
+#launch-help, #compatibility { padding: 0 16px; border-top: 1px solid var(--line); }
+#launch-help summary, #compatibility summary { cursor: pointer; min-height: 44px; padding-block: 11px; color: var(--link); }
 #compatibility .actions { justify-content: start; padding: 6px 0 0; }
 #compatibility select { margin-inline-start: 8px; }
 #compatibility p { margin-block: 10px; }
@@ -165,7 +170,7 @@ dialog p, .actions { padding: 14px 16px; }
   header nav, header .settings, .skip-link, #open-file, #project-file, .exchange-controls, .search, #server-panel button, .route-actions button { display: none; }
   .frame { padding-inline: 0; }
   .panel, tr { break-inside: avoid; }
-  #compatibility, #pager { display: none !important; }
+  #launch-help, .context-file, #compatibility, #pager { display: none !important; }
   #register { overflow: visible; }
   #register table { font-size: 10pt; overflow-wrap: normal; }
   #register th, #register td { padding: 5px 3px; vertical-align: top; }
@@ -210,6 +215,11 @@ dialog p, .actions { padding: 14px 16px; }
     <section class="panel" aria-labelledby="modules-title">
       <div class="panel-head"><h2 id="modules-title" data-text="modules"></h2><span class="mono" id="module-count"></span></div>
       <div id="modules" class="module-grid"></div>
+      <details id="launch-help" hidden>
+        <summary data-text="launchHelp"></summary>
+        <p id="launch-note"></p>
+        <div id="demo-pages"></div>
+      </details>
       <details id="compatibility">
         <summary data-text="compatibility"></summary>
         <div class="actions">
@@ -260,7 +270,7 @@ dialog p, .actions { padding: 14px 16px; }
     <div class="table" id="register" tabindex="0" role="region" aria-labelledby="register-title"></div>
   </section>
 </main>
-<footer class="frame"><span>EDWall Hub · 0.3.0 · Portable</span><span data-text="demo"></span></footer>
+<footer class="frame"><span>EDWall Hub · 0.3.1 · Portable</span><span data-text="demo"></span></footer>
 <dialog id="preview" aria-labelledby="preview-title">
     <div class="panel-head"><h2 id="preview-title" data-text="reviewFile"></h2></div>
     <p id="preview-summary"></p>
@@ -297,6 +307,10 @@ dialog p, .actions { padding: 14px 16px; }
 "use strict";
 const strings = {
   en: {
+    unavailableRoute: "Transfer unavailable", application: "Open application", launchHelp: "Opening apps and saving context",
+    contextFile: "Save context", demoPage: "Training page",
+    suiteNote: "Applications open in separate tabs. Return to this tab to keep your project. Choose files in each application. Save context creates a local reference JSON. Demo pages use separate training packages.",
+    standaloneNote: "This ZIP includes training pages. For full applications open the Portable suite or the HTML in each separate release. Save context creates a local reference JSON. Open project files separately in each application.",
     compatibility: "Standard → 3D · Check export compatibility",
     profile: "Profile", format: "Format",
     compatible: "Supported by 3D.", unsupported: "3D does not accept this profile and format.",
@@ -321,9 +335,13 @@ const strings = {
     download: "Save route summary", noResults: "No exact matches in this revision.",
     invalid: "Unable to open this file. Select a valid Hub demo project JSON.",
     conflict: "This project revision is already open with different content.",
-    tooLarge: "Select a project file under 1 MB.", emptyRoutes: "No routes in this revision."
+    tooLarge: "Select a project file up to 1 MiB.", emptyRoutes: "No routes in this revision."
   },
   ru: {
+    unavailableRoute: "Передача недоступна", application: "Открыть приложение", launchHelp: "Запуск приложений и сохранение контекста",
+    contextFile: "Сохранить контекст", demoPage: "Учебная страница",
+    suiteNote: "Приложения откроются в отдельных вкладках. Чтобы продолжить работу с проектом, вернитесь в эту вкладку. Выбирайте файлы в приложениях. Контекст сохраняется локально в справочный JSON. Стенды используют отдельные учебные пакеты.",
+    standaloneNote: "В этом архиве есть учебные страницы. Для запуска приложений откройте общий комплект Portable или HTML отдельного выпуска. Контекст сохраняется локально в справочный JSON. Откройте файлы проекта отдельно в приложениях.",
     compatibility: "Standard → 3D · Проверить совместимость экспорта",
     profile: "Профиль", format: "Формат",
     compatible: "Поддерживается в 3D.", unsupported: "3D не принимает это сочетание профиля и формата.",
@@ -347,7 +365,7 @@ const strings = {
     download: "Сохранить сводку маршрута", noResults: "В этой ревизии точных совпадений нет.",
     invalid: "Не удалось открыть файл. Выберите корректный JSON демонстрационного проекта Hub.",
     conflict: "Эта ревизия проекта уже открыта с другим содержимым.",
-    tooLarge: "Выберите файл проекта размером до 1 МБ.", emptyRoutes: "В этой ревизии маршрутов нет."
+    tooLarge: "Выберите файл проекта размером до 1 МиБ.", emptyRoutes: "В этой ревизии маршрутов нет."
   }
 };
 
@@ -362,7 +380,7 @@ const exchangeText = {
     invalidPackage: "Invalid package or wrong recipient.", invalidReceipt: "Receipt does not match an exported branch.",
     alreadyReceived: "This branch has a different final receipt.",
     savedReceipt: "Demo receipt saved.", noRecipient: "Choose at least one recipient.",
-    fileLimit: "Choose a JSON file under 256 KB."
+    fileLimit: "Choose a JSON file up to 256 KiB."
   },
   ru: {
     compose: "Подготовить демопакет", receive: "Открыть демопакет", readReceipt: "Открыть демоквитанцию",
@@ -374,7 +392,7 @@ const exchangeText = {
     invalidPackage: "Некорректный пакет или другой получатель.", invalidReceipt: "Квитанция не соответствует выгруженной ветви.",
     alreadyReceived: "У ветви уже есть другая итоговая квитанция.",
     savedReceipt: "Демоквитанция сохранена.", noRecipient: "Выберите хотя бы одного получателя.",
-    fileLimit: "Выберите файл JSON размером до 256 КБ."
+    fileLimit: "Выберите файл JSON размером до 256 КиБ."
   }
 };
 
@@ -438,11 +456,18 @@ function makeReceipt(packet, branch, state) {
   };
 }
 
+function receiptTime(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return false;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && date.toISOString() === (value.includes(".") ? value : value.replace("Z", ".000Z"));
+}
+
 function matchesReceipt(packet, branch, receipt) {
   if (receipt?.schema !== receiptSchema || !["applied", "rejected"].includes(receipt.state)
-      || typeof receipt.at !== "string" || !Number.isFinite(Date.parse(receipt.at))) return false;
+      || !receiptTime(receipt.at)) return false;
   const expected = makeReceipt(packet, branch, receipt.state);
-  return [...branchFields, "id", "packet", "project", "revision", "from", "package", "issued", "applied"]
+  return Object.keys(receipt).length === Object.keys(expected).length
+    && [...branchFields, "id", "packet", "project", "revision", "from", "package", "issued", "applied"]
     .every((key) => receipt[key] === expected[key]);
 }
 
@@ -604,7 +629,8 @@ function portableExchange(route) {
         return;
       }
       if (branch.receipt) {
-        status.textContent = branch.receipt.state === receipt.state ? t[receipt.state] : t.alreadyReceived;
+        status.textContent = branch.receipt.state === receipt.state && branch.receipt.at === receipt.at
+          ? t[receipt.state] : t.alreadyReceived;
         return;
       }
       branch.receipt = receipt;
@@ -623,7 +649,10 @@ const byId = (id) => document.getElementById(id);
 const profile = JSON.parse(byId("profile").textContent);
 const moduleIds = new Set(["Standard", "Audit", "3D", "Handover"]);
 const entries = new Map(profile.modules.filter((name) => moduleIds.has(name)).map((name) => [name, name + ".html"]));
-const hasEntry = (module) => module.demoEntry && entries.has(module.id);
+// Only the trusted build profile can supply launch targets. Project JSON cannot.
+const applications = new Map(Object.entries(profile.applications ?? {}));
+const hasDemo = (module) => module.demoEntry && entries.has(module.id);
+const hasEntry = (module) => applications.size ? applications.has(module.id) : hasDemo(module);
 const maxFieldLength = 240;
 const validText = (value) => typeof value === "string" && value.trim() && value.length <= maxFieldLength;
 const localized = (value) => validText(value?.en) && validText(value?.ru);
@@ -688,7 +717,8 @@ let language = "en";
 let theme = "light";
 const tr = (key) => strings[language][key];
 const directed = (route) => route.from + " → " + route.to;
-const status = (route) => element("span", tr(route.state), "status " + route.state);
+const routeStatus = (route) => tr(route.state === "unavailable" ? "unavailableRoute" : route.state);
+const status = (route) => element("span", routeStatus(route), "status " + route.state);
 const applied = (route) => route.applied ?? tr("unsent");
 
 function contextParams() {
@@ -703,7 +733,7 @@ function contextParams() {
 // Keep both groups current without replacing a focused link or the current route button.
 function syncLaunchContext() {
   const params = contextParams();
-  for (const link of document.querySelectorAll("#modules a, #results a")) {
+  for (const link of document.querySelectorAll("a[data-demo]")) {
     const target = new URL(link.href);
     for (const key of ["query", "start", "operation", "lang", "theme"]) {
       if (params.has(key)) target.searchParams.set(key, params.get(key));
@@ -735,8 +765,8 @@ function syncLaunchContext() {
   }
 }
 
-function launch(module, record) {
-  if (!hasEntry(module)) return element("span", tr("unavailable"), "status");
+function launchDemo(module, record) {
+  if (!hasDemo(module)) return element("span", tr("unavailable"), "status");
   const params = contextParams();
   if (record) {
     params.set("tag", record.tag);
@@ -744,10 +774,44 @@ function launch(module, record) {
     params.set("recordRevision", record.revision);
   }
   const link = element("a", tr("launch") + " · " + module.id);
+  link.dataset.demo = module.id;
   link.href = entries.get(module.id) + "?" + params;
   link.target = "_blank";
   link.rel = "noopener";
   return link;
+}
+
+function saveContext(module, record) {
+  const {id, revision, site} = active.data.project;
+  const route = visibleRoutes(active).find(item => item.operation === active.operation);
+  const reference = {
+    schema: "edwall.hub.launch/1", purpose: "reference", module: module.id,
+    project: {id, revision, site}, operation: route?.operation ?? null,
+    issued: route?.issued ?? null, applied: route?.applied ?? null,
+    record: record ? {tag: record.tag, document: record.document, attribute: record.attribute,
+      revision: record.revision, evidence: record.evidence} : null
+  };
+  saveJson(reference, "EDWall-" + module.id + "-context.json");
+}
+
+function launch(module, record) {
+  if (!applications.size) return launchDemo(module, record);
+  const app = applications.get(module.id);
+  if (!app) return element("span", tr("unavailable"), "status");
+  const label = tr("application") + " · " + module.id;
+  const link = element("a", record ? label : tr("application"));
+  link.setAttribute("aria-label", label);
+  link.href = app.entry + (app.preferences ? "?" + new URLSearchParams({lang: language, theme}) : "");
+  link.dataset.application = module.id;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  return link;
+}
+
+function contextButton(module, record) {
+  const save = control(tr("contextFile"), () => saveContext(module, record), "context-file");
+  save.setAttribute("aria-label", tr("contextFile") + " · " + (record?.tag ?? module.id));
+  return save;
 }
 
 const matrix = JSON.parse(byId("routes").textContent);
@@ -791,14 +855,22 @@ function renderCatalog() {
   byId("passport").replaceChildren(...details([
     ["id", project.id], ["site", project.site], ["revision", project.revision],
     ["timezone", project.timezone], ["source", profile.server ? tr("serverWorkspace") : active.filename ?? tr("bundled")],
-    ["outstanding", pending ? pending.operation + " · " + tr(pending.state) : tr("none")]
+    ["outstanding", pending ? pending.operation + " · " + routeStatus(pending) : tr("none")]
   ]).children);
   byId("modules").replaceChildren(...modules.map((module) => {
     const card = element("article");
-    card.append(element("h3", module.id), element("p", module.version
-      ? module.edition + " / " + module.version : module.edition, "small"), launch(module));
+    const app = applications.get(module.id);
+    const description = app ? "Portable / " + app.version
+      : !applications.size && hasDemo(module) ? tr("demoPage") : module.edition;
+    card.append(element("h3", module.id), element("p", description, "small"), launch(module));
+    if (!profile.server) card.append(contextButton(module));
     return card;
   }));
+  if (!profile.server) {
+    byId("launch-help").hidden = false;
+    byId("launch-note").textContent = tr(applications.size ? "suiteNote" : "standaloneNote");
+    byId("demo-pages").replaceChildren(...(applications.size ? modules.filter(hasDemo).map(m => launchDemo(m)) : []));
+  }
 }
 
 function saveRoute(route) {
@@ -837,7 +909,7 @@ function renderRoute() {
   const lastReceipt = route.lastReceipt ?? route.receipt;
   byId("route").replaceChildren(details([
     ["direction", directed(route)], ["package", route.id + " / " + route.package],
-    ["issued", route.issued], ["applied", applied(route)], ["state", tr(route.state)],
+    ["issued", route.issued], ["applied", applied(route)], ["state", routeStatus(route)],
     ["receipt", lastReceipt ? lastReceipt.id + " · " + lastReceipt.at : tr("missing")],
     ["updated", route.at], ["evidence", route.evidence]
   ]), publicationDetails(route), actions);
@@ -849,7 +921,7 @@ function renderFlow() {
   byId("diagram").replaceChildren(...routes.map((route) => {
     const lane = element("div", undefined, "lane");
     const edge = routeControl(route, route.id + " · " + route.package, "edge");
-    edge.append(element("code", route.issued + " → " + applied(route)), element("small", tr(route.state)));
+    edge.append(element("code", route.issued + " → " + applied(route)), element("small", routeStatus(route)));
     lane.append(element("div", route.from, "node"), edge, element("div", route.to, "node"));
     return lane;
   }));
@@ -901,6 +973,7 @@ function renderSearch() {
     const module = active.data.modules.find(({id}) => id === item.module);
     row.append(element("code", item.tag), element("strong", item.name[language]),
       element("code", item.attribute), element("span", item.evidence, "small"), launch(module, item));
+    if (!profile.server) row.append(contextButton(module, item));
     return row;
   }));
   const tooLong = query.length > maxFieldLength;

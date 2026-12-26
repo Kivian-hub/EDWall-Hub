@@ -31,7 +31,7 @@ def _require_sha256(value, field="sha256"):
 
 
 def _canonical_json(value):
-    return json.dumps(value, sort_keys=True, separators=(",", ":"))
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
 class IntakeStore:
@@ -132,7 +132,8 @@ class IntakeStore:
                 (kind, project_id, package_id, revision),
             ).fetchone()
             if existing is not None:
-                if existing[0] != sha256:
+                # A declared source digest alone cannot establish equality of submitted metadata.
+                if existing[0] != sha256 or existing[2] != payload_json:
                     raise ValueError("IDEMPOTENCY_CONFLICT")
                 return {
                     "kind": kind,

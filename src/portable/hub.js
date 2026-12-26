@@ -2,7 +2,10 @@ const byId = (id) => document.getElementById(id);
 const profile = JSON.parse(byId("profile").textContent);
 const moduleIds = new Set(["Standard", "Audit", "3D", "Handover"]);
 const entries = new Map(profile.modules.filter((name) => moduleIds.has(name)).map((name) => [name, name + ".html"]));
-const hasEntry = (module) => module.demoEntry && entries.has(module.id);
+// Only the trusted build profile can supply launch targets. Project JSON cannot.
+const applications = new Map(Object.entries(profile.applications ?? {}));
+const hasDemo = (module) => module.demoEntry && entries.has(module.id);
+const hasEntry = (module) => applications.size ? applications.has(module.id) : hasDemo(module);
 const maxFieldLength = 240;
 const validText = (value) => typeof value === "string" && value.trim() && value.length <= maxFieldLength;
 const localized = (value) => validText(value?.en) && validText(value?.ru);
@@ -67,7 +70,8 @@ let language = "en";
 let theme = "light";
 const tr = (key) => strings[language][key];
 const directed = (route) => route.from + " → " + route.to;
-const status = (route) => element("span", tr(route.state), "status " + route.state);
+const routeStatus = (route) => tr(route.state === "unavailable" ? "unavailableRoute" : route.state);
+const status = (route) => element("span", routeStatus(route), "status " + route.state);
 const applied = (route) => route.applied ?? tr("unsent");
 
 function contextParams() {
@@ -82,7 +86,7 @@ function contextParams() {
 // Keep both groups current without replacing a focused link or the current route button.
 function syncLaunchContext() {
   const params = contextParams();
-  for (const link of document.querySelectorAll("#modules a, #results a")) {
+  for (const link of document.querySelectorAll("a[data-demo]")) {
     const target = new URL(link.href);
     for (const key of ["query", "start", "operation", "lang", "theme"]) {
       if (params.has(key)) target.searchParams.set(key, params.get(key));
@@ -114,8 +118,8 @@ function syncLaunchContext() {
   }
 }
 
-function launch(module, record) {
-  if (!hasEntry(module)) return element("span", tr("unavailable"), "status");
+function launchDemo(module, record) {
+  if (!hasDemo(module)) return element("span", tr("unavailable"), "status");
   const params = contextParams();
   if (record) {
     params.set("tag", record.tag);
@@ -123,10 +127,44 @@ function launch(module, record) {
     params.set("recordRevision", record.revision);
   }
   const link = element("a", tr("launch") + " · " + module.id);
+  link.dataset.demo = module.id;
   link.href = entries.get(module.id) + "?" + params;
   link.target = "_blank";
   link.rel = "noopener";
   return link;
+}
+
+function saveContext(module, record) {
+  const {id, revision, site} = active.data.project;
+  const route = visibleRoutes(active).find(item => item.operation === active.operation);
+  const reference = {
+    schema: "edwall.hub.launch/1", purpose: "reference", module: module.id,
+    project: {id, revision, site}, operation: route?.operation ?? null,
+    issued: route?.issued ?? null, applied: route?.applied ?? null,
+    record: record ? {tag: record.tag, document: record.document, attribute: record.attribute,
+      revision: record.revision, evidence: record.evidence} : null
+  };
+  saveJson(reference, "EDWall-" + module.id + "-context.json");
+}
+
+function launch(module, record) {
+  if (!applications.size) return launchDemo(module, record);
+  const app = applications.get(module.id);
+  if (!app) return element("span", tr("unavailable"), "status");
+  const label = tr("application") + " · " + module.id;
+  const link = element("a", record ? label : tr("application"));
+  link.setAttribute("aria-label", label);
+  link.href = app.entry + (app.preferences ? "?" + new URLSearchParams({lang: language, theme}) : "");
+  link.dataset.application = module.id;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  return link;
+}
+
+function contextButton(module, record) {
+  const save = control(tr("contextFile"), () => saveContext(module, record), "context-file");
+  save.setAttribute("aria-label", tr("contextFile") + " · " + (record?.tag ?? module.id));
+  return save;
 }
 
 const matrix = JSON.parse(byId("routes").textContent);
@@ -170,14 +208,22 @@ function renderCatalog() {
   byId("passport").replaceChildren(...details([
     ["id", project.id], ["site", project.site], ["revision", project.revision],
     ["timezone", project.timezone], ["source", profile.server ? tr("serverWorkspace") : active.filename ?? tr("bundled")],
-    ["outstanding", pending ? pending.operation + " · " + tr(pending.state) : tr("none")]
+    ["outstanding", pending ? pending.operation + " · " + routeStatus(pending) : tr("none")]
   ]).children);
   byId("modules").replaceChildren(...modules.map((module) => {
     const card = element("article");
-    card.append(element("h3", module.id), element("p", module.version
-      ? module.edition + " / " + module.version : module.edition, "small"), launch(module));
+    const app = applications.get(module.id);
+    const description = app ? "Portable / " + app.version
+      : !applications.size && hasDemo(module) ? tr("demoPage") : module.edition;
+    card.append(element("h3", module.id), element("p", description, "small"), launch(module));
+    if (!profile.server) card.append(contextButton(module));
     return card;
   }));
+  if (!profile.server) {
+    byId("launch-help").hidden = false;
+    byId("launch-note").textContent = tr(applications.size ? "suiteNote" : "standaloneNote");
+    byId("demo-pages").replaceChildren(...(applications.size ? modules.filter(hasDemo).map(m => launchDemo(m)) : []));
+  }
 }
 
 function saveRoute(route) {
@@ -216,7 +262,7 @@ function renderRoute() {
   const lastReceipt = route.lastReceipt ?? route.receipt;
   byId("route").replaceChildren(details([
     ["direction", directed(route)], ["package", route.id + " / " + route.package],
-    ["issued", route.issued], ["applied", applied(route)], ["state", tr(route.state)],
+    ["issued", route.issued], ["applied", applied(route)], ["state", routeStatus(route)],
     ["receipt", lastReceipt ? lastReceipt.id + " · " + lastReceipt.at : tr("missing")],
     ["updated", route.at], ["evidence", route.evidence]
   ]), publicationDetails(route), actions);
@@ -228,7 +274,7 @@ function renderFlow() {
   byId("diagram").replaceChildren(...routes.map((route) => {
     const lane = element("div", undefined, "lane");
     const edge = routeControl(route, route.id + " · " + route.package, "edge");
-    edge.append(element("code", route.issued + " → " + applied(route)), element("small", tr(route.state)));
+    edge.append(element("code", route.issued + " → " + applied(route)), element("small", routeStatus(route)));
     lane.append(element("div", route.from, "node"), edge, element("div", route.to, "node"));
     return lane;
   }));
@@ -280,6 +326,7 @@ function renderSearch() {
     const module = active.data.modules.find(({id}) => id === item.module);
     row.append(element("code", item.tag), element("strong", item.name[language]),
       element("code", item.attribute), element("span", item.evidence, "small"), launch(module, item));
+    if (!profile.server) row.append(contextButton(module, item));
     return row;
   }));
   const tooLong = query.length > maxFieldLength;

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 · offline application launch and replay checks
+
+- Added a separate Portable suite assembled from pinned local releases. The catalog and index open actual application HTML files. Saved context is a local JSON reference. Training links remain separately labelled.
+- The small Portable ZIP still runs independently. Server registry and training transfers remain loopback demonstrations.
+- Portable rejects invalid calendar timestamps and distinguishes a changed final receipt. Server rejects duplicate request fields and returns HTTP 409 when a replay changes inventory metadata under the same declared hash.
+
 ## Local follow-up · 2026-12-26
 
 - Bundled Hub training 0.2.0 with pinned Contracts sources, a distinct E29 demonstration and synthetic AU8/E26 examples. The original CT-3 0.1.0 pin remains separate. The clean checkout exercises transfer recovery, source evidence and dependency verification.

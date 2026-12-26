@@ -1,5 +1,9 @@
 const strings = {
   en: {
+    unavailableRoute: "Transfer unavailable", application: "Open application", launchHelp: "Opening apps and saving context",
+    contextFile: "Save context", demoPage: "Training page",
+    suiteNote: "Applications open in separate tabs. Return to this tab to keep your project. Choose files in each application. Save context creates a local reference JSON. Demo pages use separate training packages.",
+    standaloneNote: "This ZIP includes training pages. For full applications open the Portable suite or the HTML in each separate release. Save context creates a local reference JSON. Open project files separately in each application.",
     compatibility: "Standard → 3D · Check export compatibility",
     profile: "Profile", format: "Format",
     compatible: "Supported by 3D.", unsupported: "3D does not accept this profile and format.",
@@ -24,9 +28,13 @@ const strings = {
     download: "Save route summary", noResults: "No exact matches in this revision.",
     invalid: "Unable to open this file. Select a valid Hub demo project JSON.",
     conflict: "This project revision is already open with different content.",
-    tooLarge: "Select a project file under 1 MB.", emptyRoutes: "No routes in this revision."
+    tooLarge: "Select a project file up to 1 MiB.", emptyRoutes: "No routes in this revision."
   },
   ru: {
+    unavailableRoute: "Передача недоступна", application: "Открыть приложение", launchHelp: "Запуск приложений и сохранение контекста",
+    contextFile: "Сохранить контекст", demoPage: "Учебная страница",
+    suiteNote: "Приложения откроются в отдельных вкладках. Чтобы продолжить работу с проектом, вернитесь в эту вкладку. Выбирайте файлы в приложениях. Контекст сохраняется локально в справочный JSON. Стенды используют отдельные учебные пакеты.",
+    standaloneNote: "В этом архиве есть учебные страницы. Для запуска приложений откройте общий комплект Portable или HTML отдельного выпуска. Контекст сохраняется локально в справочный JSON. Откройте файлы проекта отдельно в приложениях.",
     compatibility: "Standard → 3D · Проверить совместимость экспорта",
     profile: "Профиль", format: "Формат",
     compatible: "Поддерживается в 3D.", unsupported: "3D не принимает это сочетание профиля и формата.",
@@ -50,6 +58,6 @@ const strings = {
     download: "Сохранить сводку маршрута", noResults: "В этой ревизии точных совпадений нет.",
     invalid: "Не удалось открыть файл. Выберите корректный JSON демонстрационного проекта Hub.",
     conflict: "Эта ревизия проекта уже открыта с другим содержимым.",
-    tooLarge: "Выберите файл проекта размером до 1 МБ.", emptyRoutes: "В этой ревизии маршрутов нет."
+    tooLarge: "Выберите файл проекта размером до 1 МиБ.", emptyRoutes: "В этой ревизии маршрутов нет."
   }
 };

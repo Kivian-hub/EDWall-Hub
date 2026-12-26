@@ -45,13 +45,18 @@ def publications():
     return inline_script(ROOT.joinpath("fixtures/hub-publications.json").read_text(encoding="utf-8"))
 
 
-def render_hub(project, modules, server=None):
+def render_hub(project, modules, server=None, *, applications=None):
+    if applications and server is not None:
+        raise ValueError("File entry points are only available in the Portable suite")
+    profile = {"modules": modules, "server": server}
+    if applications:
+        profile["applications"] = applications
     assets = {
         "STYLE": style(),
         "FIXTURE": inline_script(json.dumps(project, ensure_ascii=False)),
         "STRINGS": inline_script(SOURCE.joinpath("strings.js").read_text(encoding="utf-8")),
         "APP": inline_script(SOURCE.joinpath("hub.js").read_text(encoding="utf-8")),
-        "PROFILE": inline_script(json.dumps({"modules": modules, "server": server}, ensure_ascii=False)),
+        "PROFILE": inline_script(json.dumps(profile, ensure_ascii=False)),
         "ROUTES": inline_script(json.dumps(ROUTE_MATRIX)),
         "EDITION": "Server" if server is not None else "Portable",
         "CONNECT": "'none'" if server is None else "'self'",

@@ -1,0 +1,22 @@
+EDWall Hub 0.3.1 | Portable suite
+
+Extract the entire ZIP to a new local folder. Keep Apps and EDWall.html together.
+Open EDWall.html in Microsoft Edge or Chrome. No installer or local service is
+required. Select Open application in the catalog to launch a packaged app in
+its own tab. To return, switch back to the original Hub tab. Keep that tab open
+when using imported projects. You can also open an application's HTML directly.
+
+Applications have separate workspaces. A launch does not load a project,
+select a matching object or apply a revision. Hub passes language and theme
+only to applications that support those preferences. Use Save context for a
+local JSON reference to the project, revision, operation and selected record.
+This file is for reference. It is not an engineering exchange package.
+Use explicit export and file selection for supported exchanges.
+
+Open demo links lead to the separate synthetic companion pages next to
+EDWall.html. Their training packages and receipts are independent of the
+applications under Apps. Use synthetic data for these exercises.
+
+The root LICENSE and NOTICE apply to Hub. Module license files, notices and notes
+are inside each Apps subfolder. applications.json records the original archive
+names, versions and SHA-256 digests. FILES.sha256 identifies unpacked files.

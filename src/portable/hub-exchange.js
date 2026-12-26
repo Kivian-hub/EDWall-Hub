@@ -125,7 +125,8 @@ function portableExchange(route) {
         return;
       }
       if (branch.receipt) {
-        status.textContent = branch.receipt.state === receipt.state ? t[receipt.state] : t.alreadyReceived;
+        status.textContent = branch.receipt.state === receipt.state && branch.receipt.at === receipt.at
+          ? t[receipt.state] : t.alreadyReceived;
         return;
       }
       branch.receipt = receipt;

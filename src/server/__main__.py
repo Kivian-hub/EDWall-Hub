@@ -212,7 +212,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         self.error(HTTPStatus.NOT_FOUND, "not_found")
 
-    def json_body(self, maximum=16384, *, object_pairs_hook=None):
+    def json_body(self, maximum=16384, *, object_pairs_hook=unique_members):
         length = self.headers.get("Content-Length", "")
         if self.headers.get_content_type() != "application/json" or not length.isascii() or not length.isdecimal():
             raise ValueError("invalid_request")

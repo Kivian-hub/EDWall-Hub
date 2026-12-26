@@ -39,7 +39,22 @@
 
 ## Quickstart
 
-### Portable (no installation)
+### Portable suite with installed applications
+
+Choose the **Portable Suite ZIP** to launch the four packaged applications. Extract it to a fresh directory. Open **EDWall.html** and use **Open application** in the catalog or project index. Return to the original Hub tab to keep the project, exact search and selected route. Launch links come from the verified build. A project file cannot set their targets.
+
+**Save context** writes a local `edwall.hub.launch/1` JSON reference with the project, site, revision, selected operation and, for an index result, its exact tag, document, attribute, record revision and evidence locator. Treat the file as project data. Applications have separate workspaces. Choose files explicitly in each application. Opening a tab does not import records or apply a revision. The transfer register and **Open demo** links use synthetic training data.
+
+To rebuild offline, put the local module ZIPs listed in [portable-releases.json](src/portable/portable-releases.json) in one folder. The builder accepts an optional subfolder for each application by name. It verifies pinned SHA-256 digests before reading any ZIP contents. No downloads or installations are performed.
+
+```powershell
+$env:PYTHONPATH = "src"
+python -B -m portable.suite --inputs .local/inputs --output .local/Hub-Suite.zip
+```
+
+Choose a fresh output path. Add `--modules Standard Audit` to include only those two installed apps. Each module retains its own files, license and notices under `Apps/`. The suite includes `applications.json` with the archive identities and `FILES.sha256` with the unpacked file digests. Hub's repository inventory covers the builder and pins. Packaged applications have their own release inventories.
+
+### Small Portable ZIP and source checkout
 
 1. Open [`portable/EDWall.html`](portable/EDWall.html) directly in **Chrome** or **Edge** (keep `portable/Standard.html` and `portable/Audit.html` beside it for companion links).
 2. Click **Open project file** and choose [`fixtures/hub-project.json`](fixtures/hub-project.json).
@@ -193,6 +208,7 @@ flowchart LR
 **EDWall · Hub** — локальный координационный каталог и рабочее место управления обменом между модулями СУИД **EDWall** (`Standard`, `Audit`, `3D`, `Handover`). Поставляется в двух редакциях — **Portable** (один автономный HTML без установки и сетевых запросов) и **Server** (только стандартная библиотека Python 3.11+, порт `8768`, роли, пароль 12–256 символов, журнал ревизий, SHA-256 и маршруты **E25–E30**).
 
 - **Независимость модулей:** при отключённом Хабе все модули продолжают работать; после возврата Хаб сверяет квитанции без автоматического переключения активной ревизии.
+- **Общий комплект Portable** — распакуйте Portable Suite целиком и откройте EDWall.html. Настоящие приложения запускаются в отдельных вкладках. Для продолжения работы вернитесь во вкладку Хаба. Справочный JSON сохраняет контекст выбора. Файлы проекта открывайте в каждом приложении отдельно. Учебные страницы и квитанции доступны независимо.
 - **Быстрый старт Portable:** откройте [`portable/EDWall.html`](portable/EDWall.html) → **Open project file** → [`fixtures/hub-project.json`](fixtures/hub-project.json). Пересборка: `PYTHONPATH=src python -B -m portable.build`.
 - При поиске `M-102` выберите E12, откройте демонстрационный Audit из указателя и вернитесь в Хаб. Операция OP-042-008, проект EPC-042 / C04 и фильтр сохраняются. Поиск точный, с учётом регистра, до 240 символов. После перезагрузки для внешнего проекта откройте тот же файл повторно.
 - В каталоге откройте «Standard → 3D · Проверить совместимость экспорта». Для CSV и XLSX выбирайте Standard 1.1.0. Профиль Synapse 2.0.0 в 3D не поддерживается. Подсказка по матрице Contracts 0.1.0 не меняет файлы или ревизии.

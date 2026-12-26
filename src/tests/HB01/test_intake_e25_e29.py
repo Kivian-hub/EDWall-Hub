@@ -140,6 +140,36 @@ def test_submit_idempotent_and_conflict(intake_store):
         intake_store.submit("E25", changed)
 
 
+@pytest.mark.parametrize("kind", EXPECTED_PRODUCERS)
+def test_replay_checks_the_submitted_metadata_after_restart(intake_store, kind):
+    body = dict(_record(kind), tags=["001", "1", "P-001"], area={"site": "Юг", "level": 2})
+    first = intake_store.submit(kind, body)
+    reopened = IntakeStore(intake_store.path)
+    assert reopened.submit(kind, dict(body, area={"level": 2, "site": "Юг"})) == first
+    for changed in (dict(body, tags=["1", "P-001"]), dict(body, area={"site": "Юг", "level": 3})):
+        with pytest.raises(ValueError, match="IDEMPOTENCY_CONFLICT"):
+            reopened.submit(kind, changed)
+    assert reopened.snapshot()["inventories"] == [first]
+
+
+def test_http_rejects_ambiguous_inventory_and_distinguishes_replay(accounts):
+    store, password = accounts
+    with _serving(store) as server:
+        cookie = _login(server, "coordinator", password)
+        body = dict(_record("E25"), tags=["001", "1"])
+        endpoint = "/api/intake/E25"
+        conn = HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+        try:
+            conn.request("POST", endpoint, json.dumps(body)[:-1] + ', "tags": []}',
+                         {"Content-Type": "application/json", "Origin": server.origin, "Cookie": cookie})
+            assert conn.getresponse().status == 400
+        finally:
+            conn.close()
+        assert _request(server, "POST", endpoint, body=body, cookie=cookie)[0] == 200
+        status, detail = _request(server, "POST", endpoint, body=dict(body, tags=["1"]), cookie=cookie)
+        assert (status, detail["error"]) == (409, "IDEMPOTENCY_CONFLICT")
+
+
 def test_e29_blocks_when_input_missing_or_mismatched(intake_store):
     records = {kind: _record(kind) for kind in ("E25", "E26", "E27")}
     for kind, rec in records.items():

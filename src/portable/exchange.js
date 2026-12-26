@@ -9,7 +9,7 @@ const exchangeText = {
     invalidPackage: "Invalid package or wrong recipient.", invalidReceipt: "Receipt does not match an exported branch.",
     alreadyReceived: "This branch has a different final receipt.",
     savedReceipt: "Demo receipt saved.", noRecipient: "Choose at least one recipient.",
-    fileLimit: "Choose a JSON file under 256 KB."
+    fileLimit: "Choose a JSON file up to 256 KiB."
   },
   ru: {
     compose: "Подготовить демопакет", receive: "Открыть демопакет", readReceipt: "Открыть демоквитанцию",
@@ -21,7 +21,7 @@ const exchangeText = {
     invalidPackage: "Некорректный пакет или другой получатель.", invalidReceipt: "Квитанция не соответствует выгруженной ветви.",
     alreadyReceived: "У ветви уже есть другая итоговая квитанция.",
     savedReceipt: "Демоквитанция сохранена.", noRecipient: "Выберите хотя бы одного получателя.",
-    fileLimit: "Выберите файл JSON размером до 256 КБ."
+    fileLimit: "Выберите файл JSON размером до 256 КиБ."
   }
 };
 
@@ -85,11 +85,18 @@ function makeReceipt(packet, branch, state) {
   };
 }
 
+function receiptTime(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return false;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && date.toISOString() === (value.includes(".") ? value : value.replace("Z", ".000Z"));
+}
+
 function matchesReceipt(packet, branch, receipt) {
   if (receipt?.schema !== receiptSchema || !["applied", "rejected"].includes(receipt.state)
-      || typeof receipt.at !== "string" || !Number.isFinite(Date.parse(receipt.at))) return false;
+      || !receiptTime(receipt.at)) return false;
   const expected = makeReceipt(packet, branch, receipt.state);
-  return [...branchFields, "id", "packet", "project", "revision", "from", "package", "issued", "applied"]
+  return Object.keys(receipt).length === Object.keys(expected).length
+    && [...branchFields, "id", "packet", "project", "revision", "from", "package", "issued", "applied"]
     .every((key) => receipt[key] === expected[key]);
 }
 

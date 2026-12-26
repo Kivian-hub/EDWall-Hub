@@ -107,8 +107,13 @@ footer { justify-content: space-between; padding-block: 24px; color: var(--muted
 #notice { padding: 10px 16px; margin-bottom: 12px; background: var(--warnbg); color: var(--warn); }
 dialog { width: min(440px, 92vw); padding: 0; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); }
 dialog::backdrop { background: color-mix(in srgb, var(--ink) 55%, transparent); }
-#compatibility { padding: 0 16px; border-top: 1px solid var(--line); }
-#compatibility summary { cursor: pointer; min-height: 44px; padding-block: 11px; color: var(--link); }
+.context-file { display: block; margin-top: 6px; padding: 4px 8px; min-height: 36px; max-width: 100%; overflow-wrap: anywhere; }
+.result .context-file { margin-top: 0; }
+#demo-pages { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+#demo-pages a { display: inline-flex; min-height: 44px; align-items: center; }
+#launch-note { margin: 0 0 12px; color: var(--muted); }
+#launch-help, #compatibility { padding: 0 16px; border-top: 1px solid var(--line); }
+#launch-help summary, #compatibility summary { cursor: pointer; min-height: 44px; padding-block: 11px; color: var(--link); }
 #compatibility .actions { justify-content: start; padding: 6px 0 0; }
 #compatibility select { margin-inline-start: 8px; }
 #compatibility p { margin-block: 10px; }
@@ -165,7 +170,7 @@ dialog p, .actions { padding: 14px 16px; }
   header nav, header .settings, .skip-link, #open-file, #project-file, .exchange-controls, .search, #server-panel button, .route-actions button { display: none; }
   .frame { padding-inline: 0; }
   .panel, tr { break-inside: avoid; }
-  #compatibility, #pager { display: none !important; }
+  #launch-help, .context-file, #compatibility, #pager { display: none !important; }
   #register { overflow: visible; }
   #register table { font-size: 10pt; overflow-wrap: normal; }
   #register th, #register td { padding: 5px 3px; vertical-align: top; }
@@ -277,7 +282,7 @@ const exchangeText = {
     invalidPackage: "Invalid package or wrong recipient.", invalidReceipt: "Receipt does not match an exported branch.",
     alreadyReceived: "This branch has a different final receipt.",
     savedReceipt: "Demo receipt saved.", noRecipient: "Choose at least one recipient.",
-    fileLimit: "Choose a JSON file under 256 KB."
+    fileLimit: "Choose a JSON file up to 256 KiB."
   },
   ru: {
     compose: "Подготовить демопакет", receive: "Открыть демопакет", readReceipt: "Открыть демоквитанцию",
@@ -289,7 +294,7 @@ const exchangeText = {
     invalidPackage: "Некорректный пакет или другой получатель.", invalidReceipt: "Квитанция не соответствует выгруженной ветви.",
     alreadyReceived: "У ветви уже есть другая итоговая квитанция.",
     savedReceipt: "Демоквитанция сохранена.", noRecipient: "Выберите хотя бы одного получателя.",
-    fileLimit: "Выберите файл JSON размером до 256 КБ."
+    fileLimit: "Выберите файл JSON размером до 256 КиБ."
   }
 };
 
@@ -353,11 +358,18 @@ function makeReceipt(packet, branch, state) {
   };
 }
 
+function receiptTime(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return false;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && date.toISOString() === (value.includes(".") ? value : value.replace("Z", ".000Z"));
+}
+
 function matchesReceipt(packet, branch, receipt) {
   if (receipt?.schema !== receiptSchema || !["applied", "rejected"].includes(receipt.state)
-      || typeof receipt.at !== "string" || !Number.isFinite(Date.parse(receipt.at))) return false;
+      || !receiptTime(receipt.at)) return false;
   const expected = makeReceipt(packet, branch, receipt.state);
-  return [...branchFields, "id", "packet", "project", "revision", "from", "package", "issued", "applied"]
+  return Object.keys(receipt).length === Object.keys(expected).length
+    && [...branchFields, "id", "packet", "project", "revision", "from", "package", "issued", "applied"]
     .every((key) => receipt[key] === expected[key]);
 }
 

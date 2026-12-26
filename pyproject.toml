@@ -1,6 +1,6 @@
 [project]
 name = "edwall-hub"
-version = "0.3.0"
+version = "0.3.1"
 description = "EDWall Hub: local coordination catalog, exchange map, baselines, and delivery receipts (private training-structural candidate)."
 readme = "README.md"
 license = { text = "Apache-2.0" }

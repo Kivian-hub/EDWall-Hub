@@ -14,6 +14,8 @@ This repository is a local training-structural candidate. Do not claim product a
 From the repository root (Windows PowerShell tested; adapt paths on other systems):
 
     python -B -m pytest -ra src/tests
+    node scripts/test_portable_receipts.cjs
+    python -B scripts/build_sbom.py --check
     python -B scripts/secrets_scan.py --history
 
 A clean checkout includes the [pinned synthetic training kit](docs/TRAINING.md). Run the full suite without a sibling repository or local rehearsal data. Report actual counts. CI runs the same core tests on push/pull request with read-only permissions; hosted CI is not a publication channel.
