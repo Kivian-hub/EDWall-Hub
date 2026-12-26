@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.4 · Atlas and EIMS
+
+- Choose Atlas or EIMS independently of light, dark or automatic mode. Keep the current selection and search when switching.
+- Use keyboard search, labeled mobile navigation and larger touch targets.
+- Choose a transfer step, inspect the project passport and search for M-102 with **Ctrl+K** or **Command+K**. The full Suite passes the interface, language and resolved theme to each newly launched application.
+- Refresh screenshots and the optional walkthrough using synthetic records.
+
 ## 0.3.3 · Direct Portable transfers and discussion
 
 - The full Portable Suite now guides Standard → 3D → Audit → Handover between local tabs. Senders open the receiving application directly. No intermediate file handling or server is required.

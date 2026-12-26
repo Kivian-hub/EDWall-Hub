@@ -30,7 +30,7 @@ async function api(path, body) {
     method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)
   });
   if (response.status === 401) {
-    location.replace("/");
+    location.reload();
     throw new Error("session expired");
   }
   return response;
@@ -149,7 +149,6 @@ panel.hidden = false;
 function readSessionPref(key) { try { return sessionStorage.getItem(key); } catch { return null; } }
 function writeSessionPref(key, value) { try { sessionStorage.setItem(key, value); } catch {} }
 if (!incoming.has("lang")) language = readSessionPref("hub-language") === "ru" ? "ru" : "en";
-if (!incoming.has("theme")) theme = readSessionPref("hub-theme") ?? theme;
 byId("language").value = language;
 setTheme();
 render();
@@ -167,5 +166,4 @@ byId("language").addEventListener("change", () => {
   renderRegisteredReceipts();
   renderRegisteredDeliveries();
 });
-byId("theme").addEventListener("click", () => writeSessionPref("hub-theme", theme));
 window.addEventListener("pageshow", (event) => { if (event.persisted) location.reload(); });

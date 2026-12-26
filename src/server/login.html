@@ -12,6 +12,10 @@
 <header><div class="frame toolbar">
   <div class="brand"><strong>EDWall</strong><i>Hub</i></div>
   <div class="settings">
+      <label class="interface-choice"><span id="ui-label">Interface</span>
+        <select id="interface"><option value="atlas">Atlas</option><option value="eims">EIMS</option></select>
+      </label>
+      <button id="auto-theme" type="button" aria-pressed="false">Auto</button>
     <button type="button" id="theme" aria-pressed="false"></button>
     <label for="language" id="language-label" class="sr">Language</label>
     <select id="language"><option value="en">EN</option><option value="ru">RU</option></select>
@@ -25,9 +29,10 @@
     <div class="search"><button class="primary" id="submit"></button><p id="message" role="alert"></p></div>
   </form>
 </main>
-<footer class="frame"><span>EDWall Hub · 0.3.3 · Server</span><span id="demo"></span></footer>
+<footer class="frame"><span>EDWall Hub · 0.3.4 · Server</span><span id="demo"></span></footer>
 <script>
 "use strict";
+@@APPEARANCE@@
 const get = (id) => document.getElementById(id);
 function readPref(key) { try { return sessionStorage.getItem(key); } catch { return null; } }
 function writePref(key, value) { try { sessionStorage.setItem(key, value); } catch {} }
@@ -35,13 +40,33 @@ const labels = {
   en: ["Sign in", "Account", "Password", "Dark theme", "Synthetic demonstration workspace", "Sign-in failed.", "Server unavailable.", "Language", "Skip to main content", "EDWall Hub · Sign in"],
   ru: ["Вход", "Учётная запись", "Пароль", "Тёмная тема", "Синтетическая демонстрационная область", "Не удалось войти.", "Сервер недоступен.", "Язык", "Перейти к содержимому", "EDWall Hub · Вход"]
 };
-get("language").value = readPref("hub-language") === "ru" ? "ru" : "en";
-let theme = readPref("hub-theme") ?? "light";
+const incoming = new URLSearchParams(history.state?.hub ?? location.search);
+if (history.state?.scheme) incoming.set("theme", history.state.scheme);
+const lang = incoming.get("lang");
+get("language").value = ["en", "ru"].includes(lang) ? lang : readPref("hub-language") === "ru" ? "ru" : "en";
+const prefs = workspaceAppearance(incoming, refresh);
+
+function resumeWorkspace() {
+  // Only restore known navigation fields. Never copy credentials or a redirect target.
+  const context = new URLSearchParams();
+  for (const key of ["project", "revision", "tag", "attribute", "recordRevision", "operation", "query", "start"]) {
+    const value = incoming.get(key);
+    if (value && value.length <= 1024) context.set(key, value);
+  }
+  context.set("lang", get("language").value);
+  context.set("ui", get("interface").value);
+  context.set("theme", prefs.mode);
+  try {
+    history.replaceState({hub:context.toString(), scheme:prefs.mode}, "", "/");
+    location.reload();
+  } catch {
+    location.replace("/?" + context);
+  }
+}
 function refresh() {
   const language = get("language").value;
   document.documentElement.lang = language;
-  document.documentElement.dataset.theme = theme;
-  get("theme").setAttribute("aria-pressed", theme === "dark");
+  prefs.relabel();
   const [heading, account, password, dark, demo, _fail, _unavail, langLabel, skipLabel, pageTitle] = labels[language];
   document.title = pageTitle;
   get("heading").textContent = get("submit").textContent = heading;
@@ -52,11 +77,6 @@ function refresh() {
   get("theme").textContent = dark;
   get("demo").textContent = demo;
 }
-get("theme").addEventListener("click", () => {
-  theme = theme === "dark" ? "light" : "dark";
-  writePref("hub-theme", theme);
-  refresh();
-});
 get("language").addEventListener("change", () => {
   writePref("hub-language", get("language").value);
   get("message").textContent = "";
@@ -70,7 +90,7 @@ get("signin").addEventListener("submit", async (event) => {
       method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({user: get("user").value, password: get("password").value})
     });
-    if (response.ok) location.replace("/");
+    if (response.ok) resumeWorkspace();
     else get("message").textContent = labels[get("language").value][5];
   } catch {
     get("message").textContent = labels[get("language").value][6];

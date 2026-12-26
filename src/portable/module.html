@@ -11,7 +11,12 @@
 <a class="skip-link" href="#main-content" id="skip-link">Skip to main content</a>
 <header><div class="frame toolbar"><div class="brand"><strong>EDWall</strong><i>@@MODULE@@</i></div>
 <nav aria-label="Module navigation"><a href="@@HUB_URL@@" id="back-hub">Hub</a></nav>
-<div class="settings"><button type="button" id="theme" aria-pressed="false">Dark theme</button></div>
+<div class="settings">
+      <label class="interface-choice"><span id="ui-label">Interface</span>
+        <select id="interface"><option value="atlas">Atlas</option><option value="eims">EIMS</option></select>
+      </label>
+      <button id="auto-theme" type="button" aria-pressed="false">Auto</button>
+      <button type="button" id="theme" aria-pressed="false">Dark theme</button></div>
 </div></header>
 <main class="frame" id="main-content">
   <div class="title"><div><h1>@@MODULE@@</h1><p id="caption">@@EDITION@@ demonstration entry point</p></div></div>
@@ -23,20 +28,19 @@
 </main>
 <footer class="frame"><span id="footer">Synthetic demonstration data</span></footer>
 <script>
+@@APPEARANCE@@
 const params = new URLSearchParams(location.search);
 const russian = params.get("lang") === "ru";
 document.documentElement.lang = russian ? "ru" : "en";
-const requestedTheme = params.get("theme");
-let currentTheme = requestedTheme === "dark" ? "dark"
-  : requestedTheme === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
-  : "light";
+workspaceAppearance(params, applyModuleTheme);
 function applyModuleTheme() {
-  document.documentElement.dataset.theme = currentTheme;
+  const currentTheme = document.documentElement.dataset.theme;
   const saved = new URLSearchParams();
   for (const key of ["project", "revision", "tag", "attribute", "recordRevision", "operation", "query", "start"]) {
     if (params.has(key)) saved.set(key, params.get(key));
   }
   saved.set("theme", currentTheme);
+  saved.set("ui", document.documentElement.dataset.interface);
   saved.set("lang", russian ? "ru" : "en");
   const back = document.getElementById("back-hub");
   back.href = "@@HUB_URL@@?" + saved;
@@ -46,10 +50,6 @@ function applyModuleTheme() {
   btn.textContent = russian ? "Тёмная тема" : "Dark theme";
 }
 applyModuleTheme();
-document.getElementById("theme").addEventListener("click", () => {
-  currentTheme = currentTheme === "dark" ? "light" : "dark";
-  applyModuleTheme();
-});
 if (russian) {
   document.getElementById("skip-link").textContent = "Перейти к содержимому";
   document.getElementById("caption").textContent = "Демонстрационная точка входа · @@EDITION@@";

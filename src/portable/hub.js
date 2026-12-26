@@ -46,7 +46,7 @@ const applied = (route) => route.applied ?? tr("unsent");
 
 function contextParams() {
   const {id, revision} = active.data.project;
-  const params = new URLSearchParams({project: id, revision, lang: language, theme});
+  const params = new URLSearchParams({project: id, revision, lang: language, theme, ui: document.documentElement.dataset.interface});
   if (active.query && active.query.length <= maxFieldLength) params.set("query", active.query);
   if (active.offset) params.set("start", active.offset);
   if (active.operation) params.set("operation", active.operation);
@@ -59,7 +59,7 @@ function syncLaunchContext() {
   const params = contextParams();
   for (const link of document.querySelectorAll("a[data-demo]")) {
     const target = new URL(link.href);
-    for (const key of ["query", "start", "operation", "lang", "theme"]) {
+    for (const key of ["query", "start", "operation", "lang", "theme", "ui"]) {
       if (params.has(key)) target.searchParams.set(key, params.get(key));
       else target.searchParams.delete(key);
     }
@@ -75,7 +75,7 @@ function syncLaunchContext() {
         if (validText(incoming.get(name))) params.set(name, incoming.get(name));
       }
     }
-    const state = {hub: params.toString()};
+    const state = {hub: params.toString(), scheme: preferences.mode};
     try {
       if (location.search) {
         const url = new URL(location.href);
@@ -212,12 +212,11 @@ function launch(module, record) {
   const label = tr("application") + " · " + module.id;
   const link = element("a", record ? label : tr("application"));
   link.setAttribute("aria-label", label);
-  link.href = app.entry + (app.preferences ? "?" + new URLSearchParams({lang: language, theme}) : "");
+  link.href = app.entry + (app.preferences ? "?" + new URLSearchParams({lang: language, theme, ui: document.documentElement.dataset.interface}) : "");
   link.dataset.application = module.id;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
-  const url = link.href;
-  link.addEventListener("click", event => openFromHub(event, module.id, url));
+  link.addEventListener("click", event => openFromHub(event, module.id, link.href));
   return link;
 }
 
@@ -412,6 +411,7 @@ function renderSearch() {
 
 function render() {
   document.documentElement.lang = language;
+  preferences.relabel();
   for (const item of document.querySelectorAll("[data-text]")) item.textContent = tr(item.dataset.text);
   byId("theme").textContent = tr("theme");
   byId("query").value = active.query;
@@ -432,11 +432,12 @@ function setTheme() {
   byId("theme").setAttribute("aria-pressed", theme === "dark");
 }
 
-byId("theme").addEventListener("click", () => {
-  theme = theme === "light" ? "dark" : "light";
-  setTheme();
-  renderCatalog();
-  renderSearch();
+document.addEventListener("keydown", event => {
+  if ((!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey ||
+      event.code !== "KeyK" || document.querySelector("dialog[open]")) return;
+  event.preventDefault();
+  byId("query").focus();
+  byId("query").select();
 });
 byId("language").addEventListener("change", (event) => {
   language = event.target.value;
@@ -497,7 +498,19 @@ const incoming = new URLSearchParams(history.state?.hub ?? location.search);
 let contextApplied = false;
 const requested = incoming.get("project");
 if (incoming.get("lang") === "ru") language = "ru";
-if (incoming.get("theme") === "dark") theme = "dark";
+const appearanceParams = new URLSearchParams(incoming);
+if (history.state?.scheme) appearanceParams.set("theme",history.state.scheme);
+const preferences = workspaceAppearance(appearanceParams, resolved => {
+  theme = resolved;
+  for (const link of document.querySelectorAll("a[data-application]")) {
+    const app = applications.get(link.dataset.application);
+    if (app?.preferences) link.href = app.entry + "?" + new URLSearchParams({
+      lang:language, theme, ui:document.documentElement.dataset.interface
+    });
+  }
+  syncLaunchContext();
+});
+theme = document.documentElement.dataset.theme;
 byId("language").value = language;
 function restoreContext() {
   if (contextApplied || requested !== active.data.project.id || incoming.get("revision") !== active.data.project.revision) return false;

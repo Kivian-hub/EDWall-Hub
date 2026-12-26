@@ -166,6 +166,10 @@ async function verify(browser, root, language, width, theme, sample = false) {
     const hub = await context.newPage();
     await hub.goto(pathToFileURL(path.join(root, "EDWall.html")).href);
     await hub.selectOption("#language", language);
+    const ui = language === "ru" ? "eims" : "atlas";
+    await hub.selectOption("#interface", ui);
+    await hub.keyboard.press("Control+k");
+    assert.equal(await hub.evaluate(() => document.activeElement.id), "query");
     if (theme === "dark") await hub.press("#theme", "Enter");
     await hub.press("#review-transfer summary", "Enter");
     assert(await hub.locator("#review-transfer ol").isVisible());
@@ -196,10 +200,11 @@ async function verify(browser, root, language, width, theme, sample = false) {
     const handover = await open(audit, "#handover-send", "Handover");
     await audit.locator('#handover-status[data-tone="ok"]').waitFor();
     for (const page of [audit, handover]) {
+      assert.equal(await page.locator("html").getAttribute("data-interface"), ui);
       assert.equal(await page.locator("html").getAttribute("lang"), language);
       assert.equal(await page.locator("html").getAttribute("data-theme"), theme);
       assert.equal(await page.evaluate(() => window.opener === null), true);
-      assert.deepEqual(Object.fromEntries(new URL(page.url()).searchParams), {lang: language, theme});
+      assert.deepEqual(Object.fromEntries(new URL(page.url()).searchParams), {lang: language, theme, ui});
       assert.equal(new URL(page.url()).hash, "");
     }
     const packet = await download(handover, "#audit-save");
@@ -220,6 +225,7 @@ async function verify(browser, root, language, width, theme, sample = false) {
     await returned.locator('#catalog-receipt[data-state="received"]').waitFor();
     await handover.locator("#audit-hub-status").filter({hasText: /Hub (confirmed|подтвердил)/}).waitFor();
     assert.equal(await returned.evaluate(() => window.opener === null), true);
+    assert.equal(await returned.locator("html").getAttribute("data-interface"), ui);
     assert.equal(await returned.locator("html").getAttribute("lang"), language);
     assert.equal(await returned.locator("html").getAttribute("data-theme"), theme);
     assert.equal(await returned.innerText("#count"), "2 / 2");
@@ -228,7 +234,7 @@ async function verify(browser, root, language, width, theme, sample = false) {
     await returned.fill("#query", ids[1]);
     assert.equal(await returned.innerText("#count"), "1 / 2");
     assert((await returned.innerText("#results")).includes(ids[1]));
-    assert.deepEqual(Object.fromEntries(new URL(returned.url()).searchParams), {lang: language, theme});
+    assert.deepEqual(Object.fromEntries(new URL(returned.url()).searchParams), {lang: language, theme, ui});
     assert.equal(new URL(returned.url()).hash, "");
     assert.equal(await hub.innerText("#route"), original);
     assert.deepEqual(errors, []);

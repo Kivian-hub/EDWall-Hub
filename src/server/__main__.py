@@ -14,7 +14,7 @@ from pathlib import Path
 from threading import Lock
 from urllib.parse import parse_qs, urlsplit
 
-from portable.build import MODULES, ROOT, render_hub, render_module, style
+from portable.build import MODULES, ROOT, render_hub, render_module, style, appearance
 from server.ew02 import Ew02Error, Ew02Routes
 from server.ew04 import Ew04Routes
 from server.intake import IntakeStore
@@ -158,7 +158,7 @@ class Handler(BaseHTTPRequestHandler):
         if not role:
             if path == "/":
                 page = SOURCE.joinpath("login.html").read_text(encoding="utf-8")
-                self.html(page.replace("@@STYLE@@", style()))
+                self.html(page.replace("@@STYLE@@", style()).replace("@@APPEARANCE@@", appearance()))
             else:
                 self.error(HTTPStatus.UNAUTHORIZED, "sign_in_required")
             return

@@ -51,7 +51,7 @@ Choose the **Portable Suite ZIP**, verify its checksum and extract it into a fre
 
 No local service or intermediate file selection is required between applications. Each transfer starts when you choose to send. Continue in the tab that receives the data. **Open new tab** starts a separate session. **Return to tab** requests focus for the last tab opened from Hub for that application. Your browser may require manual tab switching. Hub cannot focus a tab opened by another module. Keep the original Hub tab open to retain the selected project, route and search.
 
-Hub passes language and theme when launching an application. Sender and recipient exchange data directly. Hub does not read the receiving tab's content or store the conversation. **Save context** writes a local `edwall.hub.launch/1` reference containing project and record details. Keep this file and saved histories private. Use verified releases from trusted sources. The **Open demo** links and bundled demo register remain training examples.
+Hub passes the interface, language and current theme when launching an application. Sender and recipient exchange data directly. Hub does not read the receiving tab's content or store the conversation. **Save context** writes a local `edwall.hub.launch/1` reference containing project and record details. Keep this file and saved histories private. Use verified releases from trusted sources. The **Open demo** links and bundled demo register remain training examples.
 
 Keep the Suite directory structure intact. Outside the Suite place the matching released HTML files together in one folder with their required files. Standard can open `EDWall-3D.html`, 3D can open `Audit-Portable.html`, Audit can open `Handover.html` and Handover can open `EDWall.html`. If the browser blocks new windows, existing file exchange tools remain available. Standard 1.1.0 CSV and XLSX can be imported in 3D. In Audit choose **Save packet**, then **Open Audit packet** in Handover for a separate file transfer.
 
@@ -68,7 +68,7 @@ Choose a fresh output path. Include all four releases for the full workflow. Add
 
 1. Open [`portable/EDWall.html`](portable/EDWall.html) directly in **Chrome** or **Edge** (keep `portable/Standard.html` and `portable/Audit.html` beside it for companion links).
 2. Click **Open project file** and choose [`fixtures/hub-project.json`](fixtures/hub-project.json).
-3. Inspect the catalog, exchange map, receipts, search, EN/RU toggle, and **Atlas Light** / Dark themes — **zero network requests**.
+3. Inspect the catalog, exchange map, receipts, search, EN/RU toggle, and both Atlas and EIMS in light or dark mode — **zero network requests**.
 
 The Portable project picker accepts UTF-8 Hub catalog JSON up to **32 MiB**, **100,000 records** and **1,000 routes**. Text fields allow up to 240 characters. It rejects invalid UTF-8, excessive nesting and excessive element counts. Rejected imports preserve the current project, filter and selected route.
 
@@ -129,7 +129,7 @@ python -B scripts/secrets_scan.py --history
 - **Explicit receipt separation** — distinguishes staging, activation, dispatch, delivery, and customer acceptance (`E20` / `E21` / `E30`) so no state silently implies another.
 - **No silent revision switching** — pinned revisions, SHA-256 digests, conflict detection (`409`), and immutable audit history prevent accidental drift.
 - **Zero third-party runtime dependencies** — pure HTML/CSS/JS and Python 3.11+ standard library with strict CSP (`frame-ancestors 'none'`, `Referrer-Policy: no-referrer`) and **0 `.innerHTML =` calls**.
-- **Accessible Atlas UI** — defaults to **Atlas Light** with **Dark** toggle, EN/RU localization, skip-links, keyboard-friendly dialogs with focus restoration, mobile 390px layout, and light `@media print` stylesheets.
+- **Accessible workspaces** — Atlas and EIMS support light, dark and system settings, English and Russian labels, keyboard focus and reduced motion.
 
 ---
 
@@ -141,36 +141,27 @@ python -B scripts/secrets_scan.py --history
 
 ## Walkthrough
 
-![EDWall Hub walkthrough: project catalog, exchange map, Russian locale, dark Atlas theme and delivery details](docs/images/demo-walkthrough.gif)
+[Open the Hub 0.3.4 release](https://github.com/Kivian-hub/EDWall-Hub/releases/tag/v0.3.4) · [Download the complete offline Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.4/EDWall-Hub-0.3.4-Portable-Suite.zip)
 
----
+**Atlas** uses document headings, precise identifiers and ruled sections. **EIMS** groups tools around the working data and uses a sidebar on wide displays. Choose a light or dark theme independently, or use **Auto** to follow the device. The selection is local when browser storage is available.
+
+Choose a transfer step, inspect the project passport and search for M-102 with **Ctrl+K** or **Command+K**. The full Suite passes the interface, language and resolved theme to each newly launched application.
+
+<details>
+  <summary>Play the seven-screen walkthrough · 21 seconds</summary>
+
+![Hub on synthetic data, Atlas and EIMS, search and language changes](docs/images/demo-walkthrough.gif)
+
+</details>
 
 ## Screenshots
 
-<table>
-  <tr>
-    <td width="50%" align="center">
-      <img src="docs/images/hub-light.png" alt="EDWall Hub workspace in Atlas Light theme" width="100%">
-      <br><sub><b>Workspace (Atlas Light)</b> — project passport, modules &amp; pinned baseline</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src="docs/images/hub-dark.png" alt="EDWall Hub workspace in Dark Atlas theme" width="100%">
-      <br><sub><b>Workspace (Dark Atlas)</b> — identical data, focus &amp; contrast parity</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center">
-      <img src="docs/images/hub-exchange.png" alt="EDWall Hub exchange map and route status" width="100%">
-      <br><sub><b>Exchange Map</b> — sender/receiver revisions, route states &amp; receipts</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src="docs/images/hub-ru.png" alt="EDWall Hub Russian localization" width="100%">
-      <br><sub><b>Русский интерфейс</b> — independent EN/RU toggle &amp; theme state</sub>
-    </td>
-  </tr>
-</table>
+| Atlas | EIMS |
+| --- | --- |
+| ![Light Atlas](docs/images/hub-light.png) | ![Light EIMS](docs/images/hub-eims-light.png) |
+| ![Dark Atlas](docs/images/hub-atlas-dark.png) | ![Dark EIMS](docs/images/hub-dark.png) |
 
----
+[Search](docs/images/hub-search.png) · [Russian interface](docs/images/hub-ru.png) · [Phone layout](docs/images/hub-mobile.png) · [Exchange](docs/images/hub-exchange.png)
 
 ## Architecture & Edition Comparison
 
@@ -189,7 +180,7 @@ flowchart LR
 | Storage | In-memory tab state (no network calls) | Local SQLite journal under `Hub/.local/` |
 | Auth & RBAC | N/A (local read/demo exchange) | Named accounts, 12–256 char password, `SameSite=Strict` cookie |
 | Exchange scope | Hub training JSON files. The full Suite supports direct Standard → 3D → Audit → Handover → Hub delivery and repeated Audit ↔ Handover comments. | **Server-only:** SHA-256 verification, intake & receipts (**E25–E30**), baseline catalog, EW-02/EW-04 routes, Handover E20/E21/E30 delivery journal |
-| Default theme | **Atlas Light** (Dark toggle available) | **Atlas Light** (Dark toggle available) |
+| Default theme | Atlas or EIMS · Auto, Light, Dark | Atlas or EIMS · Auto, Light, Dark |
 
 ---
 
@@ -236,5 +227,5 @@ flowchart LR
 - Идентификатор E29 включает проект, имя базы и ревизию. До обновления остановите сервер и сохраните полную резервную копию SQLite с журналом WAL. Проверьте миграцию на копии. При первом старте исходная таблица сохраняется как `assembled_baselines_v1`. При откате остановите сервер, отдельно сохраните новое состояние, восстановите полную резервную копию и запустите прежнюю версию.
 - **Учебная передача** — `python -B -m server serve --ct3-demo` после создания координатора. Комплект Hub 0.2.0 и синтетические данные AU8/E26 включены. Исторический CT-3 0.1.0 проверяется отдельно через `python -B scripts/verify_training.py --historical`.
 - **Проверка:** `PYTHONPATH=src python -B -m pytest -ra src/tests`, `python -B scripts/verify_training.py`, `python -B scripts/build_sbom.py --check`, `python -B scripts/secrets_scan.py --history`.
-- **Дизайн-система «Атлас»:** по умолчанию **Atlas Light**, переключение на тёмную тему, EN/RU, клавиатурная навигация, `skip-link`, `prefers-reduced-motion`, светлая печать (`@media print`).
+- Выберите Atlas или EIMS. Светлая и тёмная темы доступны в обоих интерфейсах. Режим «Авто» следует настройкам устройства. Для поиска нажмите Ctrl+K или ⌘K.
 - **Лицензия:** [Apache License 2.0](LICENSE) · [NOTICE](NOTICE) · [SECURITY.md](SECURITY.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [CHANGELOG.md](CHANGELOG.md).

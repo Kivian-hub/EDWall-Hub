@@ -25,13 +25,13 @@ A clean checkout includes the [pinned synthetic training kit](docs/TRAINING.md).
 
 After verifying and extracting the complete Portable Suite ZIP, run the following in the Hub checkout matching the release.
 
-    node scripts/check_portable_suite.cjs ".local/EDWall-Hub-0.3.3-Suite"
+    node scripts/check_portable_suite.cjs ".local/EDWall-Hub-0.3.4-Suite"
 
 This optional check uses a locally installed Node.js, playwright-core and Microsoft Edge. If needed set EDWALL_PLAYWRIGHT_CORE to the absolute path of the installed playwright-core package and EDWALL_BROWSER_CHANNEL to chrome for an installed Chrome. No download is performed. The check compares release pins and file hashes, launches Audit through Hub, sends two synthetic rows directly to Handover, checks both receipts and exchanges twelve comments in English and Russian sessions. It compares the history downloads, verifies Handover → Hub receipt and exact tag search in a new tab, and leaves the Hub E16 route unchanged.
 
 For an additional run through all four applications, use the following command.
 
-    node scripts/check_portable_suite.cjs ".local/EDWall-Hub-0.3.3-Suite" --sample
+    node scripts/check_portable_suite.cjs ".local/EDWall-Hub-0.3.4-Suite" --sample
 
 This headless check substitutes a temporary in-memory directory for the native Standard folder picker. It exercises the real Standard sample generator, its R2 publication, the 3D preview and Apply action, a two-element IFC built into the test, direct register reconciliation, review receipts and two-way comments. All four transfers occur in the packaged applications. Use an independent desktop run for native folder permissions and persistence.
 

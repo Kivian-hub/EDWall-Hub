@@ -66,7 +66,7 @@ def assemble(inputs, selected=MODULES):
     locations = {
         "Standard": "Apps/Standard/EDWall-Standard Portable.html",
         "3D": "Apps/3D/EDWall-3D.html",
-        "Audit": "Apps/Audit/EDWall-Audit-Portable-0.1.0rc6/Audit-Portable.html",
+        "Audit": "Apps/Audit/EDWall-Audit-Portable-0.1.0rc7/Audit-Portable.html",
         "Handover": "Apps/Handover/Handover.html",
     }
     for sender, receiver in (("Standard", "3D"), ("3D", "Audit"), ("Audit", "Handover")):
@@ -93,7 +93,7 @@ def build(inputs, output, selected):
     output.parent.mkdir(parents=True, exist_ok=True)
     with ZipFile(output, "x") as archive:
         for name, data in sorted(files.items()):
-            info = ZipInfo("EDWall-Hub-0.3.3-Suite/" + name, (2026, 12, 26, 0, 0, 0))
+            info = ZipInfo("EDWall-Hub-0.3.4-Suite/" + name, (2026, 12, 26, 0, 0, 0))
             info.create_system = 3
             info.external_attr = 0o100644 << 16
             archive.writestr(info, data, compress_type=ZIP_DEFLATED, compresslevel=9)

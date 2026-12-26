@@ -1,7 +1,10 @@
-EDWall Hub 0.3.3 | Portable Suite
+EDWall Hub 0.3.4 | Portable Suite
 
 Verify the archive checksum. Extract the entire ZIP to a fresh local folder.
 Keep EDWall.html and Apps together. Open EDWall.html in Edge or Chrome.
+
+Choose Atlas or EIMS in Interface. Auto follows the device theme.
+Use Ctrl+K or Command+K to jump to project search.
 
 Direct transfers
 Select a step in Hub. Open the first sender in a new tab. For each next step,
@@ -34,7 +37,7 @@ Opening a new tab starts a separate session. Return to tab requests focus for
 the last tab of that application opened by Hub. Switch tabs manually if an
 application opened the tab or the browser does not change focus.
 
-Hub passes only language and theme to the applications. Save context creates a
+Hub passes the interface, language and current theme to the applications. Save context creates a
 local reference to your project and selection. Keep saved files private. Hub
 catalog JSON must be UTF-8, up to 32 MiB, with at most 100,000 records, 1,000
 routes and 240 characters per text field. Keep imported project files for reuse.

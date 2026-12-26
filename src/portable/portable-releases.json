@@ -1,29 +1,29 @@
 {
   "Standard": {
-    "version": "1.3.0-rc.14",
-    "zip": "01-EDWall-Standard-1.3.0-rc.14-Portable-and-Source.zip",
-    "sha256": "1cb99d6d0fe4f0924badf33485ffff29f84222f50d8ad8385517ff17a8b15b65",
+    "version": "1.3.0-rc.15",
+    "zip": "01-EDWall-Standard-1.3.0-rc.15-Portable-and-Source.zip",
+    "sha256": "5fce121fff906fe7a3818fa8738297ff6da8e310bf500f900c740b3ed0e338a7",
     "entry": "EDWall-Standard Portable.html",
     "preferences": true
   },
   "Audit": {
-    "version": "0.1.0rc6",
-    "zip": "EDWall-Audit-Portable-0.1.0rc6.zip",
-    "sha256": "26a821187db0afaf927b2519c65c261732a4602740708b60f39a0c9c6eda03a5",
-    "entry": "EDWall-Audit-Portable-0.1.0rc6/Audit-Portable.html",
+    "version": "0.1.0rc7",
+    "zip": "EDWall-Audit-Portable-0.1.0rc7.zip",
+    "sha256": "bdf852bd34df373e99f1040e4415077585f49923a3a2cc3b0e7fb06b982c36ec",
+    "entry": "EDWall-Audit-Portable-0.1.0rc7/Audit-Portable.html",
     "preferences": true
   },
   "3D": {
-    "version": "1.3.0-rc.12",
-    "zip": "EDWall-3D-1.3.0-rc.12-Portable.zip",
-    "sha256": "3e98df8c91f2a2f4419b21a9121c55b27c1f46673b13261cc582f778c31c2b57",
+    "version": "1.3.0-rc.13",
+    "zip": "EDWall-3D-1.3.0-rc.13-Portable.zip",
+    "sha256": "69bcc6a250b1c9547ac3b01baeffa8219e352ae03bf894163babf7e9b644d374",
     "entry": "EDWall-3D.html",
     "preferences": true
   },
   "Handover": {
-    "version": "0.6.3",
-    "zip": "EDWall-Handover-0.6.3-Portable.zip",
-    "sha256": "d63e15e856a7fd0d551173f9739225434006888cd762ae68f65520d098185459",
+    "version": "0.6.4",
+    "zip": "EDWall-Handover-0.6.4-Portable.zip",
+    "sha256": "c8a3996aa7ef1c59364528562a19cbbe57088e3f0b5c1666d9b3c05b3b9d0676",
     "entry": "Handover.html",
     "preferences": true
   }

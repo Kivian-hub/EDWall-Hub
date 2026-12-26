@@ -53,6 +53,7 @@ def render_hub(project, modules, server=None, *, applications=None):
         profile["applications"] = applications
     assets = {
         "STYLE": style(),
+        "APPEARANCE": appearance(),
         "FIXTURE": inline_script(json.dumps(project, ensure_ascii=False)),
         "STRINGS": inline_script(SOURCE.joinpath("strings.js").read_text(encoding="utf-8")),
         "PROJECT": inline_script(SOURCE.joinpath("project.js").read_text(encoding="utf-8")),
@@ -78,6 +79,10 @@ def render_hub(project, modules, server=None, *, applications=None):
     return page
 
 
+def appearance():
+    return inline_script(SOURCE.joinpath("appearance.js").read_text(encoding="utf-8"))
+
+
 def render_module(name, edition="Portable"):
     module_page = SOURCE.joinpath("module.html").read_text(encoding="utf-8")
     exchange = ""
@@ -86,7 +91,7 @@ def render_module(name, edition="Portable"):
         fixture = f"const moduleFixture = {data};\nconst modulePublications = {publications()};\n"
         exchange = fixture + inline_script(SOURCE.joinpath("exchange.js").read_text(encoding="utf-8"))
         exchange += "\n" + inline_script(SOURCE.joinpath("module-exchange.js").read_text(encoding="utf-8"))
-    return (module_page.replace("@@STYLE@@", style()).replace("@@MODULE@@", escape(name))
+    return (module_page.replace("@@APPEARANCE@@", appearance()).replace("@@STYLE@@", style()).replace("@@MODULE@@", escape(name))
             .replace("@@HUB_URL@@", "EDWall.html" if edition == "Portable" else "./")
             .replace("@@EDITION@@", edition).replace("@@MODULE_EXCHANGE@@", exchange))
 
