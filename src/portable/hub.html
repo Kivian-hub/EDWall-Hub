@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src @@CONNECT@@">
 <title>EDWall · Hub</title>
@@ -33,8 +34,23 @@
     </div>
     <input type="file" id="project-file" accept=".json,application/json" hidden>
   </div>
+  <p id="catalog-receipt" role="status" hidden></p>
   <p id="notice" role="status" hidden></p>
   <div id="server-panel" hidden></div>
+  <section id="portable-workflow" class="panel" aria-labelledby="workflow-title" hidden>
+    <div class="panel-head">
+      <h2 id="workflow-title" data-text="workflow"></h2>
+      <span class="small" data-text="guide"></span>
+    </div>
+    <div id="workflow-steps" role="group" aria-labelledby="workflow-title"></div>
+    <div id="workflow-description">
+      <div>
+        <p id="workflow-instruction" aria-live="polite"></p>
+        <p id="workflow-hint" class="small" data-text="existingTab"></p>
+      </div>
+      <div id="workflow-actions"></div>
+    </div>
+  </section>
   <div class="layout">
     <section class="panel" aria-labelledby="modules-title">
       <div class="panel-head"><h2 id="modules-title" data-text="modules"></h2><span class="mono" id="module-count"></span></div>
@@ -104,7 +120,7 @@
     <div class="table" id="register" tabindex="0" role="region" aria-labelledby="register-title"></div>
   </section>
 </main>
-<footer class="frame"><span>EDWall Hub · 0.3.2 · @@EDITION@@</span><span data-text="demo"></span></footer>
+<footer class="frame"><span>EDWall Hub · 0.3.3 · @@EDITION@@</span><span data-text="demo"></span></footer>
 <dialog id="preview" aria-labelledby="preview-title">
     <div class="panel-head"><h2 id="preview-title" data-text="reviewFile"></h2></div>
     <p id="preview-summary"></p>
@@ -124,6 +140,7 @@
 @@HUB_EXCHANGE@@
 @@PROJECT@@
 @@APP@@
+@@RECEIVE@@
 @@SERVER_APP@@
 </script>
 </body>

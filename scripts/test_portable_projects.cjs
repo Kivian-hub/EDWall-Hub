@@ -15,7 +15,38 @@ const {readProjectFile, searchRecords, validate, boundedStructure} = vm.runInNew
 const fixture = JSON.parse(read("fixtures", "hub-project.json"));
 const file = (content) => new Blob([content]);
 
+async function testCatalog() {
+  const receiver = read("src", "portable", "receive.js");
+  assert(html.includes(receiver));
+  const decode = vm.runInNewContext(source + "\n" + receiver + "\ndecodeCatalog", {
+    fixture, TextDecoder, ArrayBuffer, crypto: require("node:crypto").webcrypto, location: {hash: ""}
+  });
+  const nonce = "ab".repeat(16);
+  const body = {schema: "edwall.handover.catalog.v1", scope: "Test", asOf: "2026-12-26T08:01:05.020Z",
+    sha256: "c0".repeat(32), tags: ["001", "тег-2"]};
+  function message(changes = {}) {
+    const bytes = new TextEncoder().encode(JSON.stringify({...body, ...changes})).buffer;
+    return {type: "edwall.portable.send.v1", sender: "Handover", receiver: "Hub", nonce, standard: null,
+      count: 2, bytes, sha256: require("node:crypto").createHash("sha256").update(new Uint8Array(bytes)).digest("hex")};
+  }
+  const {data, packet} = await decode(message(), nonce);
+  assert.equal(packet, body.sha256);
+  assert.equal(searchRecords(data.records, body.tags[1])[0].evidence, "Handover #2");
+  assert(data.modules.every(row => !row.demoEntry));
+  assert.equal(data.routes.length, 0);
+  for (const change of [{count: 1}, {count: 100001}, {sender: "Audit"}, {receiver: "Audit"}, {nonce: "bad"},
+    {sha256: "0".repeat(64)}, {standard: {}}, {bytes: new ArrayBuffer(32 * 1024 * 1024 + 1)}]) {
+    await assert.rejects(decode({...message(), ...change}, nonce));
+  }
+  for (const change of [{scope: ""}, {tags: ["a", "a"]}, {tags: ["a", " "]}, {tags: ["a", "x".repeat(241)]},
+    {asOf: "2026-02-29T00:00:00Z"}, {sha256: "invalid"}, {schema: "unknown"}, {url: "unknown"}]) {
+    await assert.rejects(decode(message(change), nonce));
+  }
+  console.log("Handover catalog, digest, routing, limits and rejected payloads passed");
+}
+
 async function test() {
+  await testCatalog();
   const routes = Array.from({length: 1000}, (_, i) => ({...fixture.routes[0], operation: "OP-" + i}));
   const records = Array.from({length: 100000}, (_, i) => ({...fixture.records[0], tag: "T-" + i}));
   const catalog = {...fixture, records, routes};

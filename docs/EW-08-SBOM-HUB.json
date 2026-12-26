@@ -1,9 +1,9 @@
 {
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
-  "version": "0.3.2",
-  "generatedAt": "2026-12-26T19:26:49.006901+00:00",
-  "baseCommit": "8390e694e947eb51ebee09d0aac0266383462d39",
+  "version": "0.3.3",
+  "generatedAt": "2026-12-26T19:55:50.435975+00:00",
+  "baseCommit": "cee7d6d20baaf00956002426fbfc9b6be37ae316",
   "scope": "local EW-08 candidate working tree; no network data; training-structural only; not a certified SPDX/CycloneDX document",
   "applicationLicense": {
     "name": "Apache-2.0",
@@ -27,7 +27,7 @@
     },
     {
       "name": "Portable HTML/CSS/JS",
-      "version": "Hub 0.3.2",
+      "version": "Hub 0.3.3",
       "license": "Apache-2.0 (project)",
       "source": "this repository",
       "role": "browser-only runtime, no third-party runtime library"
@@ -66,8 +66,8 @@
     ]
   },
   "fileInventory": {
-    "count": 264,
-    "aggregateSha256": "793fb7a1448d676b37b9e0c66f3bceaa89c0000335b74d2c8a916b83dc33692a",
+    "count": 265,
+    "aggregateSha256": "8bf76512ef8d7529c093018fb42fb3997da5a027d357e5ee18f3b250b810ecec",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -117,8 +117,8 @@
       },
       {
         "path": "CHANGELOG.md",
-        "bytes": 8726,
-        "sha256": "70296a5cf05e0c61892bdace6160ecedd2bb3667fddd6257f67e4b506b9fdaa1"
+        "bytes": 9546,
+        "sha256": "b98bb0fe42129b5b352bb755e62666bd41174c870c10ec03400d9de39c969974"
       },
       {
         "path": "CODE_OF_CONDUCT.md",
@@ -127,8 +127,8 @@
       },
       {
         "path": "CONTRIBUTING.md",
-        "bytes": 2555,
-        "sha256": "f893544cb91214027b18ce54e0ff457cefddcb64e5dc907b0b7271052c7dfea7"
+        "bytes": 3270,
+        "sha256": "a09750692256786f177775df7120639031cd35000f8567c430ebc6163ddc1ead"
       },
       {
         "path": "LEGACY-MAP.json",
@@ -147,8 +147,8 @@
       },
       {
         "path": "README.md",
-        "bytes": 21138,
-        "sha256": "6b404b1df3b15792d90294f39a3715140e8c9a9c220977bd9ca64052e1cd0c82"
+        "bytes": 23246,
+        "sha256": "be908f69cad5096de988234937e80d2ecb9e47c58e9f9b75f83b01123cf731f8"
       },
       {
         "path": "RELEASE-NOTES-EW07.md",
@@ -207,8 +207,8 @@
       },
       {
         "path": "docs/PORTABLE-SUITE.txt",
-        "bytes": 2680,
-        "sha256": "8fa65f92795d92115d3edb82601e10be8c97e7b5897b8c3bc78d158785a8b708"
+        "bytes": 2686,
+        "sha256": "6165c8f6ed65c2726064dcaf864859a37f9755dd40ad314fa8a3ebf196eb6c9f"
       },
       {
         "path": "docs/TRAINING.md",
@@ -802,23 +802,23 @@
       },
       {
         "path": "portable/Audit.html",
-        "bytes": 29513,
-        "sha256": "4199a54399cfe8875528cd949713496ec90375fe7f4327a7629723ba9774a5fb"
+        "bytes": 31339,
+        "sha256": "90c0fefbc3de89cf9a580813deb9383258a229aa319633ef8d69a9850dde44f9"
       },
       {
         "path": "portable/EDWall.html",
-        "bytes": 67525,
-        "sha256": "1c3435b9dc3c81ae681dd02240b96444d04e88798ff19f488e392703213700ec"
+        "bytes": 82014,
+        "sha256": "3ac47f2a22a7ea680af5fc2f194690a9eadc6b26d61b3ac11a995dbb86749891"
       },
       {
         "path": "portable/Standard.html",
-        "bytes": 29525,
-        "sha256": "531a0b80a3425f32ca6e664d395eb9da7347c2b6c43d49dc4217259977156e4d"
+        "bytes": 31351,
+        "sha256": "ffbeb50615d5c5c46ae7be9ff7fa1b1784e9adfe6d5c9e7ebd3d4dbfd7ab4b7e"
       },
       {
         "path": "pyproject.toml",
         "bytes": 292,
-        "sha256": "e37c28c4279a023d9c237218417c1b39eee79c1af5602eca333c918902dbc789"
+        "sha256": "db5acc2935576f4fd45165a0b2b48956dd8eb8271ab6e627b401f1e670ca03eb"
       },
       {
         "path": "pytest.ini",
@@ -1118,12 +1118,12 @@
       {
         "path": "scripts/build_sbom.py",
         "bytes": 5546,
-        "sha256": "a83a1e448e85387f567d0b064bdc79fdb5d09cead85708713b237df40845d89f"
+        "sha256": "09067c819894b7e8aa69a4eda24e4ae42750fb3c1a9938d46dbcb169fce0ecd2"
       },
       {
         "path": "scripts/check_portable_suite.cjs",
-        "bytes": 5974,
-        "sha256": "6b1ce30b9179f50b3f4577c38bf51b61b49a7d62d4159221e23385194b2775ef"
+        "bytes": 13420,
+        "sha256": "c3f13260aed5aadcd2a2f0ce2abf9fa63d812d726c9da946cdb46dd3e73237e2"
       },
       {
         "path": "scripts/secrets_scan.py",
@@ -1132,8 +1132,8 @@
       },
       {
         "path": "scripts/test_portable_projects.cjs",
-        "bytes": 3029,
-        "sha256": "46e9b5f5b3acdcf5d54f415209591af643b7a5095cebef049fc5b08f2145398c"
+        "bytes": 4828,
+        "sha256": "1451908a04196625c5856e74b0ae3ce72e5cc32db8de5596fa7b32a23aad8268"
       },
       {
         "path": "scripts/test_portable_receipts.cjs",
@@ -1152,8 +1152,8 @@
       },
       {
         "path": "src/portable/build.py",
-        "bytes": 4947,
-        "sha256": "8ac85a0d0c5758902317a0f5049193d52cdece2e7a3b1cab82c40d7c61b4fbef"
+        "bytes": 5066,
+        "sha256": "4ce9510f0c218ed7bf52fd2da043b1525881be3e04554c18d6310b6ebf4221a3"
       },
       {
         "path": "src/portable/exchange.js",
@@ -1167,18 +1167,18 @@
       },
       {
         "path": "src/portable/hub.css",
-        "bytes": 12165,
-        "sha256": "377807d648818cba41b20a2dffb61622729b33e43272400e84b926edc9066b8d"
+        "bytes": 13991,
+        "sha256": "6e2c7d103b8e3ae835f7c4095af52c92546d9774511a4ad57bebb93fe9f5c5ce"
       },
       {
         "path": "src/portable/hub.html",
-        "bytes": 6567,
-        "sha256": "340a61e6bce740f59cc09e6442879edf15e5f2c2f9c36741b939519cc4323cbc"
+        "bytes": 7255,
+        "sha256": "28b570333df1a3967f35de5a1ee247ea99358db18e7f0523b8e81f714f7abe0d"
       },
       {
         "path": "src/portable/hub.js",
-        "bytes": 18305,
-        "sha256": "1d15291a940b13661ebd4f8c03ba8ae6c3ec33e513188269da20fdb36cad6c7b"
+        "bytes": 22134,
+        "sha256": "824a01ba2203845f208baa0a8460612b7a0210bd8c4e4fa823c87cba77b6400d"
       },
       {
         "path": "src/portable/module-exchange.js",
@@ -1193,7 +1193,7 @@
       {
         "path": "src/portable/portable-releases.json",
         "bytes": 1003,
-        "sha256": "0b697056e9cf3de3c938e8ee26642c1a6993a483e8a97ca0c8d2f3eebb4d1118"
+        "sha256": "da136558af3b592af2e5dc5293cfa795d2ca1c4921e2e8df248a6c59cf4d2c27"
       },
       {
         "path": "src/portable/project.js",
@@ -1201,14 +1201,19 @@
         "sha256": "f001c4c5253f5d71263acb690ae5a30563886dc8b181fc7afb6de439d2eb9595"
       },
       {
+        "path": "src/portable/receive.js",
+        "bytes": 4453,
+        "sha256": "ba969f3152425e0b929e47a48e9924fd118fad8dcb6db793f722ed264585c8ca"
+      },
+      {
         "path": "src/portable/strings.js",
-        "bytes": 9977,
-        "sha256": "4284129b19e3f2c31fba5905784f9d7f1744e260cf862b319e6805c4afd74b8a"
+        "bytes": 13681,
+        "sha256": "aee102c4cb163c913cd86f79179d1cc75c9b244d61233f431c8e5d6f164b9461"
       },
       {
         "path": "src/portable/suite.py",
-        "bytes": 5267,
-        "sha256": "9b6ac7e90c4da61b59fc9c8a2954f462defefa3451ab755d207b56ff87fbf5e9"
+        "bytes": 5679,
+        "sha256": "424a9abde91e16c833b69f4060a5f5bf29b0a28d8bc121fadb56d4b0fa3f0333"
       },
       {
         "path": "src/server/__main__.py",
@@ -1263,7 +1268,7 @@
       {
         "path": "src/server/login.html",
         "bytes": 4064,
-        "sha256": "b77e96a96435ea69aba3186710a1d3753f3cb1f4b42d0b54d967568ee7923fb5"
+        "sha256": "c2bcc75195ece709ef401646aa00f5f9e6b94a2603760d0565a0d45726350f69"
       },
       {
         "path": "src/server/navigation.js",
@@ -1377,8 +1382,8 @@
       },
       {
         "path": "src/tests/HB01/test_suite.py",
-        "bytes": 4600,
-        "sha256": "97a74e8238c631976025048724c6d556db52126339ed308185f428c2abdf4232"
+        "bytes": 6008,
+        "sha256": "5c4330955621efb673a4cd98709044247a6cbd39ceead363d4405eee55c34b01"
       },
       {
         "path": "src/tests/HB01/test_transfer.py",

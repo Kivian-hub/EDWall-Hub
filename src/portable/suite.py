@@ -61,13 +61,21 @@ def assemble(inputs, selected=MODULES):
         files.update({folder + relative: data for relative, data in members.items()})
         entries[name] = dict(entry=folder + pin["entry"], version=pin["version"],
                              preferences=pin["preferences"])
-    # Audit opens ../../Handover/Handover.html from its own versioned folder.
-    # Keep that relative path stable without changing any released application.
-    if "Audit" in entries and "Handover" in entries:
-        audit = entries["Audit"]
-        if (audit["entry"] != f"Apps/Audit/EDWall-Audit-Portable-{audit['version']}/Audit-Portable.html"
-                or entries["Handover"]["entry"] != "Apps/Handover/Handover.html"):
-            raise ValueError("Unexpected Audit or Handover location for direct review transfer")
+    # These addresses are compiled into the neighboring releases. Never rewrite
+    # their HTML to repair a missing relative entry point.
+    locations = {
+        "Standard": "Apps/Standard/EDWall-Standard Portable.html",
+        "3D": "Apps/3D/EDWall-3D.html",
+        "Audit": "Apps/Audit/EDWall-Audit-Portable-0.1.0rc6/Audit-Portable.html",
+        "Handover": "Apps/Handover/Handover.html",
+    }
+    for sender, receiver in (("Standard", "3D"), ("3D", "Audit"), ("Audit", "Handover")):
+        if sender in entries and receiver in entries:
+            for name in (sender, receiver):
+                if entries[name]["entry"] != locations[name]:
+                    raise ValueError(f"Unexpected {name} location for direct transfer from {sender} to {receiver}")
+    if "Handover" in entries and entries["Handover"]["entry"] != locations["Handover"]:
+        raise ValueError("Unexpected Handover location for direct transfer to Hub")
     demos = ("Standard", "Audit")
     for module in demos:
         files[module + ".html"] = render_module(module).encode()
@@ -85,7 +93,7 @@ def build(inputs, output, selected):
     output.parent.mkdir(parents=True, exist_ok=True)
     with ZipFile(output, "x") as archive:
         for name, data in sorted(files.items()):
-            info = ZipInfo("EDWall-Hub-0.3.2-Suite/" + name, (2026, 12, 26, 0, 0, 0))
+            info = ZipInfo("EDWall-Hub-0.3.3-Suite/" + name, (2026, 12, 26, 0, 0, 0))
             info.create_system = 3
             info.external_attr = 0o100644 << 16
             archive.writestr(info, data, compress_type=ZIP_DEFLATED, compresslevel=9)

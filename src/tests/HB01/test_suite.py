@@ -84,14 +84,40 @@ def test_wrong_hash_missing_entry_and_missing_archive_leave_no_output(tmp_path, 
     assert not dest.exists()
 
 
-@pytest.mark.parametrize("moved", ["Audit", "Handover"])
-def test_pair_rejects_moved_entry_but_single_app_remains_independent(tmp_path, monkeypatch, moved):
-    for name in ("Audit", "Handover"):
+@pytest.mark.parametrize("pair", [("Standard", "3D"), ("3D", "Audit"), ("Audit", "Handover")])
+@pytest.mark.parametrize("index", [0, 1])
+def test_sender_and_receiver_locations_are_checked_for_installed_peers(tmp_path, monkeypatch, pair, index):
+    moved = pair[index]
+    for name in pair:
         pin = suite.PINS[name]
         entry = ("relocated/" if name == moved else "") + pin["entry"]
         _, updated = module(tmp_path, name, entry=entry)
         monkeypatch.setitem(suite.PINS, name, dict(updated, version=pin["version"]))
-    with pytest.raises(ValueError, match="direct review transfer"):
-        suite.assemble(tmp_path, ["Audit", "Handover"])
+    with pytest.raises(ValueError, match="direct transfer"):
+        suite.assemble(tmp_path, pair)
+    if moved == "Handover":  # Hub is present even with one installed application.
+        with pytest.raises(ValueError, match="to Hub"):
+            suite.assemble(tmp_path, [moved])
+        return
     single = suite.assemble(tmp_path, [moved])
     assert set(json.loads(single["applications.json"])) == {moved}
+
+
+def test_complete_suite_resolves_all_released_relative_targets(tmp_path, monkeypatch):
+    for name, pin in suite.PINS.items():
+        _, updated = module(tmp_path, name, entry=pin["entry"])
+        monkeypatch.setitem(suite.PINS, name, dict(updated, version=pin["version"]))
+    files = suite.assemble(tmp_path)
+    pins = json.loads(files["applications.json"])
+    handover = tmp_path / "Apps/Handover" / pins["Handover"]["entry"]
+    assert (handover.parent / "../../EDWall.html").resolve() == tmp_path / "EDWall.html"
+    assert b"edwall.handover.catalog.v1" in files["EDWall.html"]
+    for sender, receiver, relative in [
+        ("Standard", "3D", "../3D/EDWall-3D.html"),
+        ("3D", "Audit", "../Audit/EDWall-Audit-Portable-0.1.0rc6/Audit-Portable.html"),
+        ("Audit", "Handover", "../../Handover/Handover.html"),
+    ]:
+        sender_path = tmp_path / "Apps" / sender / pins[sender]["entry"]
+        receiver_path = tmp_path / "Apps" / receiver / pins[receiver]["entry"]
+        assert (sender_path.parent / relative).resolve() == receiver_path
+        assert receiver_path.relative_to(tmp_path).as_posix() in files

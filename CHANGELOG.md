@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.3 · Direct Portable transfers and discussion
+
+- The full Portable Suite now guides Standard → 3D → Audit → Handover between local tabs. Senders open the receiving application directly. No intermediate file handling or server is required.
+- Audit and Handover support repeated comments on individual rows from either side. Save the matching history before switching inputs or closing the session.
+- Handover can send a verified, searchable tag catalog to a separate Hub tab without changing the existing project. Hub can request focus for a tab it opened. The catalog includes direct launch instructions and preserves project, search and route selection. The offline builder checks all four transfer paths.
+- Extended the optional offline Edge test with repeated replies and an end-to-end sample exercise.
+
 ## 0.3.2 · Portable review register and large catalogs
 
 - Updated Portable Suite to Audit 0.1.0rc5 and Handover 0.6.2. The builder checks their relative entry points. Hub explains the direct register transfer, automatic receipt, one return comment per transfer and file fallback in English and Russian. Standard to 3D continues to use file exports.

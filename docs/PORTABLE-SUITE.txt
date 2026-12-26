@@ -1,45 +1,49 @@
-EDWall Hub 0.3.2 | Portable suite
+EDWall Hub 0.3.3 | Portable Suite
 
-Extract the entire ZIP to a new local folder. Keep Apps and EDWall.html together.
-Open EDWall.html in Microsoft Edge or Chrome. No installer or local service is
-required. Select Open application in the catalog to launch a packaged app in
-its own tab. To return, switch back to the original Hub tab. Keep that tab open
-when using imported projects. You can also open an application's HTML directly.
+Verify the archive checksum. Extract the entire ZIP to a fresh local folder.
+Keep EDWall.html and Apps together. Open EDWall.html in Edge or Chrome.
 
-Applications have separate workspaces. A launch does not load a project,
-select a matching object or apply a revision. Hub passes language and theme
-only to applications that support those preferences. Use Save context for a
-local JSON reference to the project, revision, operation and selected record.
-This file is for reference. It is not an engineering exchange package.
-Hub catalog JSON must be UTF-8, up to 32 MiB, with at most 100,000 records,
-1,000 routes and 240 characters in a text field.
+Direct transfers
+Select a step in Hub. Open the first sender in a new tab. For each next step,
+continue in the receiving tab. Each send is explicit. No local server or
+intermediate file selection is required.
 
-Audit to Handover | Review register
-Keep both apps installed and preserve the Apps folder structure.
-1. In Hub open the full Audit application. On Reconciliation choose a source
-   and assignment files. Choose Calculate, then Send to Handover.
-2. Keep Audit open. Handover opens in a new tab or window. It checks the
-   register and automatically returns a receipt to Audit. Check the row count.
-3. Review issues and any reviewer note in Handover. The receipt confirms
-   delivery only. E16 and customer approval remain separate decisions.
-4. Keep both windows open. Select a row, enter a comment in Handover and
-   choose Send comment to Audit. Check the row ID and text in Audit. Each
-   direct transfer allows one comment of up to 1,000 characters. For manual
-   exchange or a missing confirmation, use Save comment in Handover.
+1. Standard to 3D
+   In Export, choose a revision and EDWall-3D 1.1.0. Check inventory and
+   select Send to 3D. The receipt confirms a preview. Check it before Apply.
+2. 3D to Audit
+   Load a model with tags and import its elements. Select Send register to
+   Audit. Audit reconciles the register automatically and returns a receipt.
+   Each tag counts once. A costs CSV can optionally supply work_id, cost and
+   currency. Match each work_id to the exact tag.
+3. Audit to Handover
+   Check the reconciliation. Select Send to Handover and verify the row count
+   in Audit. Review any issues in Handover. The receipt confirms delivery only.
+   E16 and customer approval remain separate decisions.
+4. Comments
+   Keep Audit and Handover open. Select a row, write a comment and send it.
+   Both sides can reply repeatedly. Save history before changing the data or
+   closing a tab. Use Open history with the matching register.
+5. Handover to Hub
+   Choose Send register to Hub. A separate Hub tab verifies the catalog
+   and confirms receipt. Search by exact tag. Only identifiers, scope, time
+   and source packet digest cross this link. Comments stay in the review
+   tabs. Resend after reload. The original Hub project stays open.
 
-If the browser blocks the window, choose Save packet in Audit and then
-Open Audit packet in Handover. Choose Save receipt to keep a copy. Keep
-these files local. For separate releases, put Handover.html beside
-Audit-Portable.html. Use only verified releases from trusted sources.
+Opening a new tab starts a separate session. Return to tab requests focus for
+the last tab of that application opened by Hub. Switch tabs manually if an
+application opened the tab or the browser does not change focus.
 
-Standard to 3D | File exchange
-Export the Standard 1.1.0 profile as CSV or XLSX. Select the export in 3D,
-check the preview and apply it there. Hub only checks profile compatibility.
+Hub passes only language and theme to the applications. Save context creates a
+local reference to your project and selection. Keep saved files private. Hub
+catalog JSON must be UTF-8, up to 32 MiB, with at most 100,000 records, 1,000
+routes and 240 characters per text field. Keep imported project files for reuse.
 
-Open demo links lead to the separate synthetic companion pages next to
-EDWall.html. Their training packages and receipts are independent of the
-applications under Apps. Use synthetic data for these exercises.
+Only installed pairs appear in the guide. Keep the Suite structure intact. For
+separate releases put the matching application HTML files in one directory.
+If a pop-up is blocked, existing file tools remain available. Use only trusted
+releases. Open demo uses separate synthetic examples and training receipts.
 
-The root LICENSE and NOTICE apply to Hub. Module license files, notices and notes
-are inside each Apps subfolder. applications.json records the original archive
-names, versions and SHA-256 digests. FILES.sha256 identifies unpacked files.
+The root LICENSE and NOTICE apply to Hub. Each Apps subfolder contains its own
+licenses and notices. applications.json records release names, versions and
+SHA-256 digests. FILES.sha256 identifies unpacked files.

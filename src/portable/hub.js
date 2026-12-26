@@ -55,6 +55,7 @@ function contextParams() {
 
 // Keep both groups current without replacing a focused link or the current route button.
 function syncLaunchContext() {
+  if (active.packet || location.hash.startsWith("#edwall-handover=")) return;
   const params = contextParams();
   for (const link of document.querySelectorAll("a[data-demo]")) {
     const target = new URL(link.href);
@@ -117,6 +118,93 @@ function saveContext(module, record) {
   saveJson(reference, "EDWall-" + module.id + "-context.json");
 }
 
+// The guide follows the installed pair, never an address from a project or a message.
+const steps = [
+  {from: "Standard", to: "3D", text: "sendStandard"},
+  {from: "3D", to: "Audit", text: "sendModel"},
+  {from: "Audit", to: "Handover", text: "sendReview"},
+  {from: "Handover", to: "Audit", text: "returnComments"},
+  {from: "Handover", to: "Hub", text: "sendHub"}
+].filter(step => applications.has(step.from) && (step.to === "Hub" || applications.has(step.to)));
+let currentStep = steps[0];
+const launchedTabs = new Map();
+
+function refreshTabs() {
+  for (const [id, tab] of launchedTabs) {
+    if (tab.closed) launchedTabs.delete(id);
+  }
+  for (const button of document.querySelectorAll("[data-resume]")) {
+    button.hidden = !launchedTabs.has(button.dataset.resume);
+  }
+}
+
+function openFromHub(event, id, url) {
+  // Modified clicks keep native link behavior and noopener protection.
+  if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const tab = window.open("about:blank", "_blank");
+  if (!tab) return;
+  try {
+    // Disown the opener before any app code runs. Only retain a handle for focus.
+    tab.opener = null;
+    tab.location.replace(url);
+  } catch {
+    tab.close();
+    return;
+  }
+  event.preventDefault();
+  launchedTabs.set(id, tab);
+  refreshTabs();
+}
+
+function resumeTab(id) {
+  const button = control(tr("returnTab"), () => {
+    const tab = launchedTabs.get(id);
+    if (tab && !tab.closed) tab.focus();
+    else refreshTabs();
+  }, "return-tab");
+  button.dataset.resume = id;
+  button.hidden = !launchedTabs.has(id);
+  button.setAttribute("aria-label", tr("returnTab") + " · " + id);
+  return button;
+}
+
+function showStep(step, moveFocus = false) {
+  currentStep = step;
+  const buttons = byId("workflow-steps").children;
+  for (const button of buttons) button.setAttribute("aria-pressed", button.dataset.step === step.text);
+  byId("workflow-instruction").textContent = tr(step.text);
+  const actions = byId("workflow-actions");
+  const connected = step.from === "Handover";
+  byId("workflow-hint").hidden = connected;
+  if (connected) {
+    // A new receiver page has no channel to the original Audit tab.
+    actions.replaceChildren(element("strong", tr("useReceiver")));
+  } else {
+    const link = launch({id: step.from});
+    link.removeAttribute("data-application");
+    link.id = "workflow-start";
+    link.textContent = tr("newTab") + " · " + step.from;
+    link.setAttribute("aria-label", link.textContent);
+    actions.replaceChildren(link, resumeTab(step.from));
+  }
+  if (moveFocus) buttons[steps.indexOf(step)].focus();
+}
+
+function renderWorkflow() {
+  if (!steps.length) return;
+  byId("portable-workflow").hidden = false;
+  byId("workflow-steps").replaceChildren(...steps.map((step, index) => {
+    const button = control("", () => showStep(step));
+    button.dataset.step = step.text;
+    button.setAttribute("aria-controls", "workflow-description");
+    button.append(element("span", String(index + 1).padStart(2, "0"), "mono"),
+      step.text === "returnComments" ? tr("commentsStep") : directed(step));
+    return button;
+  }));
+  showStep(currentStep);
+}
+window.addEventListener("focus", refreshTabs);
+
 function launch(module, record) {
   if (!applications.size) return launchDemo(module, record);
   const app = applications.get(module.id);
@@ -128,6 +216,8 @@ function launch(module, record) {
   link.dataset.application = module.id;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
+  const url = link.href;
+  link.addEventListener("click", event => openFromHub(event, module.id, url));
   return link;
 }
 
@@ -171,7 +261,11 @@ function renderCatalog() {
   byId("context").textContent = project.id + " / " + project.site + " / " + project.revision
     + (profile.server ? " · Server" : " · Portable");
   byId("project-name").textContent = project.name[language];
-  byId("project-scope").textContent = project.scope[language];
+  byId("project-scope").textContent = active.scope ?? project.scope[language];
+  if (!profile.server) {
+    const state = byId("catalog-receipt").dataset.state;
+    catalogStatus(active.packet ? "received" : state === "received" ? "" : state ?? "");
+  }
   byId("diagram-revision").textContent = project.id + " / " + project.revision;
   byId("module-count").textContent = modules.filter(hasEntry).length + " / " + modules.length;
   const pending = visibleRoutes(active).find(({state}) => state !== "applied");
@@ -186,10 +280,12 @@ function renderCatalog() {
     const description = app ? "Portable / " + app.version
       : !applications.size && hasDemo(module) ? tr("demoPage") : module.edition;
     card.append(element("h3", module.id), element("p", description, "small"), launch(module));
+    if (app) card.append(resumeTab(module.id));
     if (!profile.server) card.append(contextButton(module));
     return card;
   }));
   if (!profile.server) {
+    renderWorkflow();
     byId("launch-help").hidden = false;
     // Only the full Portable apps exchange registers. The companion pages are demos.
     byId("review-transfer").hidden = !applications.has("Audit") || !applications.has("Handover");
@@ -231,6 +327,8 @@ function renderRoute() {
   }
   const actions = element("div", undefined, "route-actions");
   actions.append(control(tr("download"), () => saveRoute(route)));
+  const step = steps.find(item => item.from === route.from && item.to === route.to);
+  if (step) actions.append(control(tr("viewStep"), () => showStep(step, true), "route-guide"));
   const lastReceipt = route.lastReceipt ?? route.receipt;
   byId("route").replaceChildren(details([
     ["direction", directed(route)], ["package", route.id + " / " + route.package],

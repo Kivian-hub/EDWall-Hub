@@ -25,6 +25,30 @@ nav a { display: inline-flex; align-items: center; min-height: 36px; padding: 6p
 .context { padding-block: 16px; border-bottom: 1px solid var(--line); color: var(--muted); }
 .context select { max-width: 100%; }
 .title { justify-content: space-between; padding-block: clamp(24px, 4vw, 54px) 26px; }
+#portable-workflow { margin-bottom: 18px; }
+#workflow-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+#workflow-steps button { display: flex; gap: 12px; align-items: center; min-height: 46px; padding: 8px 16px; margin: -1px; text-align: start; border-color: var(--line); }
+#workflow-steps button .mono { color: var(--muted); font-size: 13px; }
+#workflow-steps button[aria-pressed=true] { background: var(--tint); box-shadow: inset 0 -3px var(--accent); font-weight: 600; }
+#workflow-steps button:focus-visible { position: relative; z-index: 1; }
+#workflow-description { display: flex; justify-content: space-between; gap: 10px 24px; align-items: center; flex-wrap: wrap; padding: 14px 16px; }
+#workflow-description > div:first-child { flex: 1 1 520px; min-width: 0; }
+#workflow-description .small { margin-top: 6px; }
+#workflow-actions { display: grid; gap: 4px; max-width: 100%; }
+#workflow-actions strong { font-size: 14px; }
+#workflow-start { display: block; text-align: center; background: var(--accent); color: var(--on); padding: 11px 14px; min-height: 44px; }
+#workflow-start:hover { background: var(--link); }
+.return-tab { display: block; padding: 4px 8px; background: var(--tint); min-height: 44px; max-width: 100%; }
+#modules .return-tab { margin-top: 4px; }
+.route-guide { margin-inline-start: 8px; }
+@media (max-width: 740px) {
+  #workflow-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #workflow-steps button { padding: 8px; font-size: 14px; gap: 6px; }
+  #workflow-steps button:nth-child(odd):last-child { grid-column: 1 / -1; }
+  #workflow-steps .mono { display: none; }
+  #workflow-actions { width: 100%; }
+  .route-guide { margin: 6px 0 0; }
+}
 .project-picker { text-align: end; }
 #project-limits { margin-top: 6px; }
 #open-file[hidden] + #project-limits { display: none; }
@@ -86,6 +110,7 @@ th { background: var(--wash); font-weight: 600; }
 .record-reference { flex: 1 1 240px; }
 .record-evidence { display: block; }
 footer { justify-content: space-between; padding-block: 24px; color: var(--muted); }
+#catalog-receipt { overflow-wrap: anywhere; margin-bottom: 12px; }
 #notice { padding: 10px 16px; margin-bottom: 12px; background: var(--warnbg); color: var(--warn); }
 dialog { width: min(440px, 92vw); padding: 0; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); }
 dialog::backdrop { background: color-mix(in srgb, var(--ink) 55%, transparent); }
@@ -154,7 +179,7 @@ dialog p, .actions { padding: 14px 16px; }
   header nav, header .settings, .skip-link, .project-picker, #project-file, .exchange-controls, .search, #server-panel button, .route-actions button { display: none; }
   .frame { padding-inline: 0; }
   .panel, tr { break-inside: avoid; }
-  #launch-help, #review-transfer, .context-file, #compatibility, #pager { display: none !important; }
+  #portable-workflow, .return-tab, #launch-help, #review-transfer, .context-file, #compatibility, #pager { display: none !important; }
   #register { overflow: visible; }
   #register table { font-size: 10pt; overflow-wrap: normal; }
   #register th, #register td { padding: 5px 3px; vertical-align: top; }
