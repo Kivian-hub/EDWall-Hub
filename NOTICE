@@ -7,4 +7,4 @@ Licensed under the Apache License, Version 2.0 (see LICENSE).
 
 No third-party runtime libraries are bundled: Portable is plain HTML/CSS/JS and Server uses the Python standard library. Pytest is a development-only test runner declared in requirements-dev.txt and is not redistributed in this repository.
 
-The design tokens and Atlas wording come from the EDWall project design system; this repository is a training-structural local GitHub preparation candidate, not a product-acceptance or publication statement.
+The design tokens and Atlas wording come from the EDWall project design system.

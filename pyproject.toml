@@ -1,7 +1,7 @@
 [project]
 name = "edwall-hub"
 version = "0.3.5"
-description = "EDWall Hub: local coordination catalog, exchange map, baselines, and delivery receipts (private training-structural candidate)."
+description = "Open EDWall applications and track project revisions, transfers and receipts."
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.11"

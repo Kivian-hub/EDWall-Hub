@@ -1,9 +1,7 @@
-# Support
+# Hub support
 
-This is a local training-structural Hub candidate. Use the repository issue templates for reproducible bug reports or feature suggestions after any future publication decision. Before publication, use the project owner's existing EDWall collaboration channel.
+If a transfer opens a demonstration page, check that you extracted the full Suite and that `Apps` is beside `EDWall.html`. If a transfer opens a blank session, return to the tab that received the data. See [the transfer guide](docs/PORTABLE-SUITE.txt).
 
-- Never post credentials, private data, .local evidence or security details in a public issue.
-- For security, follow SECURITY.md.
-- There is no invented email address, phone number or external support portal for this repository.
+Contact the project owner through the agreed EDWall channel. Include your browser, version, package name, sender, receiver and the last action before the problem. Use sample identifiers and say whether you loaded any optional test files.
 
-State tested environment, exact file/version, steps, expected vs observed, and whether an optional external fixture was present.
+Report security concerns privately as described in [SECURITY.md](SECURITY.md). Keep credentials and real project data out of issues and logs. There is no production service agreement for this build.

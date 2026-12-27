@@ -22,7 +22,7 @@ intermediate file selection is required.
 3. Audit to Handover
    Check the reconciliation. Select Send to Handover and verify the row count
    in Audit. Review any issues in Handover. The receipt confirms delivery only.
-   E16 and customer approval remain separate decisions.
+   The reviewer approves the data separately. The customer records acceptance after delivery.
 4. Comments
    Keep Audit and Handover open. Select a row, write a comment and send it.
    Both sides can reply repeatedly. Save history before changing the data or

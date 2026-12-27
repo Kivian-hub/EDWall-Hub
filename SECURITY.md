@@ -1,18 +1,18 @@
 # Security policy
 
-This is a local training-structural repository preparation candidate, not a production security certification.
+Hub is available for local evaluation. Its security has not been certified for production.
 
 ## Reporting and scope
 
-- Do not disclose secrets in issues or logs. Report suspected vulnerabilities to the local project maintainer through the existing EDWall owner process; no public disclosure is authorized by this candidate.
+- Send findings privately to the maintainer through the agreed EDWall channel. Keep secrets out of logs and issues. Public disclosure requires separate approval.
 - Do not commit `.local`, credentials, private keys, tokens or working data. Run `python -B scripts/secrets_scan.py --history` before a future publication decision. The scan is a focused high-confidence indicator heuristic, not a guarantee.
 - The local Server is loopback-only and has training-mode cookie authentication. It has no TLS/SSO/LAN support. Portable state lives in browser memory.
 - Optional external ledgers/fixtures are outside this repository.
 
 ## Threat model
 
-See `docs/EW-07-THREAT-MODEL-HUB.md` for assets, trust boundaries, mitigations and residual risks. Known residual gaps: no TLS, no SSO, no CSRF token beyond SameSite, no production acceptance, no external fuzzing or vulnerability-feed verdict.
+Current limitations include no TLS, no SSO, no CSRF token beyond SameSite, no production acceptance, no external fuzzing or vulnerability-feed verdict.
 
 ## Supported state
 
-Only the current repository candidate is in scope. Accepted EW-06 evidence and versions are preserved read-only under `release/ew06/`.
+This policy covers the current build. Earlier versions and acceptance records remain read-only.
