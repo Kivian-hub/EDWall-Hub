@@ -1,8 +1,8 @@
 # EDWall Hub
 
-**Alpha build for testing.** Approved synthetic exercises only. Keep source archives inside the development team.
+**Alpha build for testing.** This repository contains the source code and development releases. This version is not intended for production use. Use only approved synthetic data.
 
-[Workstation downloads](https://github.com/Kivian-hub/EDWall-Hub-Alpha/releases/latest) · [IT review](SECURITY.md)
+[Test distributions for workstations](https://github.com/Kivian-hub/EDWall-Hub-Test/releases/latest) · [IT review](SECURITY.md)
 
 [Download the Portable Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.5/EDWall-Hub-0.3.5-Portable-Suite.zip) · [All files for 0.3.5](https://github.com/Kivian-hub/EDWall-Hub/releases/latest) · [Русский](#русский)
 
@@ -33,9 +33,9 @@ The catalog contains identifiers, scope, time and a checksum for the Audit packe
 
 ## Русский
 
-**Альфа-версия для тестирования.** Только согласованные испытания на учебных данных. Архивы исходников остаются внутри команды разработки.
+**Альфа-версия для тестирования.** Здесь опубликованы исходный код и сборки для разработчиков. Эта версия не предназначена для промышленной эксплуатации. Используйте только согласованные учебные данные.
 
-[Версии для рабочего места](https://github.com/Kivian-hub/EDWall-Hub-Alpha/releases/latest) · [Проверка ИТ](SECURITY.md)
+[Дистрибутивы Test для рабочего места](https://github.com/Kivian-hub/EDWall-Hub-Test/releases/latest) · [Проверка ИТ](SECURITY.md)
 
 [Комплект с четырьмя приложениями](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.5/EDWall-Hub-0.3.5-Portable-Suite.zip) открывается без установки. Распакуйте архив целиком, оставьте папку `Apps` рядом с `EDWall.html` и откройте этот файл в Edge или Chrome. В малом архиве вместо приложений открываются учебные страницы.
 
