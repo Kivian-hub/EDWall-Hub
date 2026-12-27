@@ -2,8 +2,8 @@
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
   "version": "0.3.5",
-  "generatedAt": "2026-12-27T06:10:52.795616+00:00",
-  "baseCommit": "047ffb5b4f99748b03cd4c6c1237cb57047a9078",
+  "generatedAt": "2026-12-27T07:14:34.664402+00:00",
+  "baseCommit": "37133b3e9edccdb99d8abc3efc350c99e1b83fb3",
   "scope": "local EW-08 candidate working tree; no network data; training-structural only; not a certified SPDX/CycloneDX document",
   "applicationLicense": {
     "name": "Apache-2.0",
@@ -66,7 +66,7 @@
   },
   "fileInventory": {
     "count": 270,
-    "aggregateSha256": "bc441e76a7873be2d0ce7bb38272e26992aad7ece99b6da18cedde55f2c60972",
+    "aggregateSha256": "0eb358ccb3993b1bb123c7fc99985a79642550a1cac8b54ba47d66df540e107c",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -146,8 +146,8 @@
       },
       {
         "path": "README.md",
-        "bytes": 3743,
-        "sha256": "4360708a51507321422e3828c41a87384149f1f8959fc7cf7c7e05a644145c34"
+        "bytes": 4205,
+        "sha256": "ce8d147de281e2cf0a56ccbce10c92335de43ccd0b05ff46ec331473010fe6f4"
       },
       {
         "path": "RELEASE-NOTES-EW07.md",
@@ -156,8 +156,8 @@
       },
       {
         "path": "SECURITY.md",
-        "bytes": 1043,
-        "sha256": "a2c7b771975531a64ceb8f338c528fcfaf070e53301d11aee47b0fd4914a89c2"
+        "bytes": 2897,
+        "sha256": "0fe71612a685dc5489d2646c5623f6029ed9d06e35bb2537b5ec89ea2f28e971"
       },
       {
         "path": "SUPPORT.md",

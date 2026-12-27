@@ -1,6 +1,8 @@
 # EDWall Hub
 
-**Alpha build for testing.** Use sample data or a copy of your project.
+**Alpha build for testing.** Approved synthetic exercises only. Keep source archives inside the development team.
+
+[Workstation downloads](https://github.com/Kivian-hub/EDWall-Hub-Alpha/releases/latest) · [IT review](SECURITY.md)
 
 [Download the Portable Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.5/EDWall-Hub-0.3.5-Portable-Suite.zip) · [All files for 0.3.5](https://github.com/Kivian-hub/EDWall-Hub/releases/latest) · [Русский](#русский)
 
@@ -10,7 +12,7 @@ Back up your database before upgrading the server.
 
 ## Quickstart
 
-Extract the whole Suite ZIP to a new folder. Keep `Apps` beside `EDWall.html`. Open `EDWall.html` in Edge or Chrome and allow new tabs. The smaller Portable ZIP contains sample pages for the other applications.
+Extract the whole Suite ZIP to a new folder. Keep `Apps` beside `EDWall.html`. Open `EDWall.html` in Edge or Chrome. If browser policy blocks a new tab, use the file handoff. The smaller Portable ZIP contains sample pages for the other applications.
 
 ![Project and transfers in Hub](docs/images/hub-light.png)
 
@@ -31,7 +33,9 @@ The catalog contains identifiers, scope, time and a checksum for the Audit packe
 
 ## Русский
 
-**Альфа-версия для тестирования.** Используйте учебные данные или копию проекта.
+**Альфа-версия для тестирования.** Только согласованные испытания на учебных данных. Архивы исходников остаются внутри команды разработки.
+
+[Версии для рабочего места](https://github.com/Kivian-hub/EDWall-Hub-Alpha/releases/latest) · [Проверка ИТ](SECURITY.md)
 
 [Комплект с четырьмя приложениями](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.5/EDWall-Hub-0.3.5-Portable-Suite.zip) открывается без установки. Распакуйте архив целиком, оставьте папку `Apps` рядом с `EDWall.html` и откройте этот файл в Edge или Chrome. В малом архиве вместо приложений открываются учебные страницы.
 
