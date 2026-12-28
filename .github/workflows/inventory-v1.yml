@@ -1,0 +1,83 @@
+# Call locally at the tested commit. Other repositories should pin the full commit SHA.
+name: Read-only project inventory
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    name: Inventory on Windows
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Record the selected tree and check workflow references
+        shell: python -I -B {0}
+        run: |
+          import hashlib, json, os, re, subprocess, sys
+
+          def git(*args):
+              return subprocess.check_output(["git", *args])
+          entries = git("ls-files","-s","-z").split(b"\0")
+          tree = hashlib.sha256()
+          actions = checks = local = 0
+          problems = []
+          workflows = {e.split(b"\t",1)[1] for e in entries if e}
+          for entry in entries:
+              if not entry:
+                  continue
+              header, raw = entry.split(b"\t",1)
+              mode, oid, stage = header.split()
+              tree.update(entry+b"\0")
+              if stage != b"0":
+                  problems.append("unmerged")
+              if not raw.startswith(b".github/workflows/") or not raw.endswith((b".yml",b".yaml")):
+                  continue
+              checks += 1
+              if mode not in (b"100644", b"100755"):
+                  problems.append("link")
+                  continue
+              # Read the indexed blob, independent of local line endings. No project imports.
+              source = git("cat-file","blob",oid.decode("ascii")).decode("utf-8-sig")
+              for line in source.splitlines():
+                  if line.lstrip().startswith("#"):
+                      continue
+                  if re.search(r"""(?:^|[\s{,])["']?uses["']?\s*:""",line) is None:
+                      continue
+                  # Only a workflow included in this tree may use the relative form.
+                  local_call = re.fullmatch(r"\s+uses:\s+(\./\.github/workflows/[a-zA-Z0-9_-]+\.ya?ml)\s*(?:#.*)?", line)
+                  if local_call:
+                      target = local_call[1][2:].encode("ascii")
+                      if target in workflows:
+                          local += 1
+                      else:
+                          problems.append("missing local workflow")
+                      continue
+                  match = re.fullmatch(r"\s*(?:-\s+)?uses:\s+([a-zA-Z0-9_.-]+/[a-zA-Z0-9_./-]+)@[a-fA-F0-9]{40}\s*(?:#.*)?",line)
+                  if match and ".." not in match[1].split("/"):
+                      actions += 1
+                  else:
+                      problems.append("reference")
+          if not checks or not actions:
+              problems.append("missing workflow or action")
+          result = dict(version=1, source=git("rev-parse","HEAD").decode("ascii").strip(),
+                        indexedFiles=len(entries)-1, indexSha256=tree.hexdigest(),
+                        python=sys.version.split()[0], node=subprocess.check_output(["node","--version"]).decode().strip(),
+                        workflows=checks, pinnedReferences=actions, localWorkflows=local, problems=problems)
+          data = json.dumps(result,sort_keys=True)
+          print(data)
+          if os.environ.get("GITHUB_STEP_SUMMARY"):
+              with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as out:
+                  out.write("### Source inventory\n\n    "+data+"\n")
+          if problems:
+              raise SystemExit(1)

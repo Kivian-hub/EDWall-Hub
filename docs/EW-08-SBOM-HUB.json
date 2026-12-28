@@ -2,8 +2,8 @@
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
   "version": "0.3.5",
-  "generatedAt": "2026-12-27T08:40:42.451300+00:00",
-  "baseCommit": "52939c4519bb778b63e11d015897c8379414af0a",
+  "generatedAt": "2026-12-28T19:21:18.533138+00:00",
+  "baseCommit": "f3f6f051e71e377f21d06c29bc85a5552d411e0e",
   "scope": "local EW-08 candidate working tree; no network data; training-structural only; not a certified SPDX/CycloneDX document",
   "applicationLicense": {
     "name": "Apache-2.0",
@@ -65,8 +65,8 @@
     ]
   },
   "fileInventory": {
-    "count": 270,
-    "aggregateSha256": "a62724f0a248245f8b5ad8c6c24e4935dce3fc744857d87707a88bf8327e1105",
+    "count": 271,
+    "aggregateSha256": "5704f7ecc3fbb87fb16ba08e90bf99646830e5c62844141edb2d6c7eb52ca32c",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -106,8 +106,13 @@
       },
       {
         "path": ".github/workflows/ci.yml",
-        "bytes": 1606,
-        "sha256": "fa047cb6f8b5bd051bfe690f8996e91fd0e5cfa3bee9fdc800405db6a659c373"
+        "bytes": 1705,
+        "sha256": "52e37afd9e8f01145907d47284f45e4e4d7d6a6ac642e1bf9e5014ccc0b9e0d9"
+      },
+      {
+        "path": ".github/workflows/inventory-v1.yml",
+        "bytes": 3864,
+        "sha256": "3b1ca87638b18cf302fce03de41da9e748c8960987c5e9121f1fb48f6f08053b"
       },
       {
         "path": ".gitignore",
