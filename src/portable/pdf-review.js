@@ -1437,6 +1437,10 @@ function columnLabel(index) {
       });
     }
     const selectedIndex=s=>Math.max(0,s.documents.findIndex(d=>key(d)===selectedDoc));
+    function revisionLabel(doc){
+      const value=issue(doc);
+      return value&&value!==doc.sha256.slice(0,12)?tr("Revision ","Редакция ")+value:tr("Unnumbered revision","Редакция без номера");
+    }
     function docTools(state){
       const index=selectedIndex(state), doc=state.documents[index], a=doc.inspection;
       const audit=opts.module==="Audit"&&!readOnly();
@@ -1445,18 +1449,18 @@ function columnLabel(index) {
       if(state.documents.length>1){
         choice.append(new Option(t("all"),""));
         for(const [i,d] of state.documents.entries()) {
-          choice.append(new Option((d.inspection?.at?t("checked"):t("working"))+" · "+d.name+" · "+d.sha256.slice(0,10),key(d)));
+          choice.append(new Option([i+1,d.inspection?.at?t("checked"):t("working"),docTitle(d),revisionLabel(d)].join(" · "),key(d)));
         }
         choice.value=selectedDoc;
         choice.onchange=()=>{selectedDoc=choice.value;start=0;query="";filter="all";dirtyComment=null;list();};
         box.append(choice);
       }
-      box.append(el("h3",docTitle(doc)+" · "+(issue(doc)||doc.sha256.slice(0,10))+" · "+(a?.at?t("checked"):t("working")),a?.at?"ok":""));
+      box.append(el("h3",docTitle(doc)+" · "+revisionLabel(doc)+" · "+(a?.at?t("checked"):t("working")),a?.at?"ok":""));
       const prior=opts.previousReview?.() || opts.previous || priorReview(state,doc);
       if(prior){
         const diff=revisionDiff(prior,doc);
         const changes=el("details");
-        changes.append(el("summary",tr("Compare with checked revision","Сравнение с проверенной редакцией")+" · "+(issue(prior)||prior.sha256.slice(0,10))+" · Standard "+prior.standard.revision));
+        changes.append(el("summary",tr("Compare with checked revision","Сравнение с проверенной редакцией")+" · "+revisionLabel(prior)+" · Standard "+prior.standard.revision));
         const labels=ru()?["Без изменений","Добавлены","Удалены","Изменены","Устранены","Не устранены","Новые замечания","Перепроверить по Standard"]:["Unchanged","Added","Removed","Changed","Resolved","Outstanding","New issues","Recheck against Standard"];
         Object.values(diff).forEach((tags,i)=>{
           const line=el("p",labels[i]+" · "+tags.length);
@@ -1842,8 +1846,8 @@ function columnLabel(index) {
         if (doc.unreadable.length)warnings.push(t("unreadable")+": "+doc.unreadable.join(", "));
         if (doc.unsupported.length)warnings.push(t("unsupported")+": "+doc.unsupported.join(", "));
         if(warnings.length)content.append(el("p",doc.name+" · "+warnings.join(" · "),"warn"));
-        const stats=[doc.name,doc.revision,"Standard "+doc.standard.revision,
-          doc.items.length || (warnings.length?"—":t("unmatched")),doc.sha256];
+        const stats=[docTitle(doc),revisionLabel(doc),"Standard "+doc.standard.revision,
+          doc.items.length || (warnings.length?"—":t("unmatched"))];
         documents.append(el("p",stats.filter(Boolean).join(" · ")));
         if(!selectedDoc||key(doc)===selectedDoc)doc.items.forEach((row,i)=>{all.push({doc,row,d,i});count++;if(row.kind==="near")near++;});
       });

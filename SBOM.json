@@ -2,8 +2,8 @@
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
   "version": "0.3.5",
-  "generatedAt": "2026-12-29T14:12:18.885119+00:00",
-  "baseCommit": "9ca32474e1725687514e0a25a14a0c5fbcb0c8f5",
+  "generatedAt": "2026-12-29T14:21:39.444575+00:00",
+  "baseCommit": "7419a1bc07da036465a083d61f9554c8d17f80de",
   "scope": "Source inventory for Hub and its examples. This inventory is not a certified SPDX or CycloneDX document.",
   "applicationLicense": {
     "name": "Apache-2.0",
@@ -81,7 +81,7 @@
   },
   "fileInventory": {
     "count": 206,
-    "aggregateSha256": "59c001319ddd72fc2a4e9ec0d609cebe94ef3bec646b35d7e3e89150e41cb313",
+    "aggregateSha256": "0f29cfb318cd67e8bb30253090af92f279f65b5b6aab321a859e79c9259f0df4",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -671,8 +671,8 @@
       },
       {
         "path": "portable/EDWall.html",
-        "bytes": 6071029,
-        "sha256": "58e3ea4400a02f614d3c1097247688f6b02103236d81cc4642057147d595de57"
+        "bytes": 6072105,
+        "sha256": "dac6e23d4f25e852f60f143a0e66270a95d71b68b19af85eff432986638dda2a"
       },
       {
         "path": "portable/Standard.html",
@@ -722,7 +722,7 @@
       {
         "path": "scripts/prepare_suite.py",
         "bytes": 3042,
-        "sha256": "2dba5691e5659a1dba5228c8a650872dd9125b640aad8e7078fbbb7b1c41adfc"
+        "sha256": "ad01cabc53e147543246658a872f626ff9b3ac8c658a4571e33379a0ebb7984d"
       },
       {
         "path": "scripts/secrets_scan.py",
@@ -731,8 +731,8 @@
       },
       {
         "path": "scripts/suite_inventory.cjs",
-        "bytes": 3879,
-        "sha256": "c23048c9cc99be3bb5b9bf0335e3e56819f7d3e90891bc7ac652c795e4392833"
+        "bytes": 4043,
+        "sha256": "c5cddb1915768a9cf3e9cfda9ca855546067b975df70043560ef279c5f2b91e0"
       },
       {
         "path": "scripts/test_document_register.cjs",
@@ -801,8 +801,8 @@
       },
       {
         "path": "src/portable/document-register.js",
-        "bytes": 67689,
-        "sha256": "de85e7d08f9f2749ee2f4193833d5755629b2180eaa2852c5120a5cd8631acfd"
+        "bytes": 68571,
+        "sha256": "86c9a80a2b2f60fb0ffc3fb4688e3f0cedaf043207d35ae4f96ef6fef379b948"
       },
       {
         "path": "src/portable/exchange.js",
@@ -866,8 +866,8 @@
       },
       {
         "path": "src/portable/pdf-review.js",
-        "bytes": 116268,
-        "sha256": "c8fd3a39ddd2a914ada628fae21353e167bc8d51f6eacd96bed447f98ae5853f"
+        "bytes": 116462,
+        "sha256": "db156296b75e44ef2a3e82ce4efc8e9350db19f8ca9d22673ede3d51c08a6f6a"
       },
       {
         "path": "src/portable/portable-releases.json",

@@ -22,9 +22,9 @@ CURRENT_ARCHIVES = {
 }
 CANDIDATE_ARCHIVES = {
     "Standard": "2937a877bc55257971a3abc72a67833e3728d2213a4f9d66eadf65711ac58ac1",
-    "Handover": "35924c03751b1375f452622cb7264428de42bec2c326892b4d6048e6e8eda83d",
-    "3D": "2ae289bd34efd913d870369636fc7f0dd2c1eecb2d2d3de836d2f44c68bbaa1b",
-    "Audit": "e6844e0182d59551aad1022b8b751bd5ea6d0a597aae4d58ecbf71687f1eb886"
+    "Handover": "802faf26db88fed3a7d2b41b5227c874c4f68404cb0bb1a9df18f0ce232a5c88",
+    "3D": "1b40b6eda1c67554770debb3a084fd8a54051872ccf51a33a273dfc3c7947fa9",
+    "Audit": "16d2490bb30ff24cbe59dc99e3ffb987d6e88619c29751da2d7831b19ba8cc5a"
 }
 
 
