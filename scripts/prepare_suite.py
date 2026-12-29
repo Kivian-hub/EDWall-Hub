@@ -29,8 +29,8 @@ PRIOR_ARCHIVES = {
 CANDIDATE_ARCHIVES = {
     "Standard": "148f45a6baca44976d6bf823f6e671c297df36323f5b7f8b0d15564e1fa0e206",
     "Handover": "802faf26db88fed3a7d2b41b5227c874c4f68404cb0bb1a9df18f0ce232a5c88",
-    "3D": "1b40b6eda1c67554770debb3a084fd8a54051872ccf51a33a273dfc3c7947fa9",
-    "Audit": "16d2490bb30ff24cbe59dc99e3ffb987d6e88619c29751da2d7831b19ba8cc5a"
+    "3D": "47ebe860639aada6e149ad69b2f4156ca3f99c642ce66510da1e9cc59d803251",
+    "Audit": "82714970ccf263222eae341bd615ff5ad65c6f4537cf6e8ce71344f641cfda83"
 }
 
 

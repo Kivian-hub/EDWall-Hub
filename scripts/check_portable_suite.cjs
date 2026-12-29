@@ -258,6 +258,15 @@ async function verify(browser, root, pins, language, width, theme, sample = fals
     assert.deepEqual(await download(audit, "#handover-receipt"), receipt);
     assert.equal(packet.schema, "edwall.audit.review.v1");
     if (!sample) assert.equal(packet.payload.scope, "Local review test");
+    // Old kits label their comparison scope with the rules publication.
+    // Project-aware kits carry the model project and the revision separately.
+    const modelProject = sample && await audit.locator("#std-project").count()
+      ? await audit.inputValue("#std-project") : "";
+    if (modelProject) {
+      assert.equal(modelProject, language === "ru" ? "Новый проект" : "New project");
+      assert.equal(packet.payload.scope, modelProject);
+      assert.match(await audit.innerText("#model-reference"), /\bR2\b/);
+    }
     const ids = sample ? ["P-001", "P-002"] : ["001", "002"];
     assert.deepEqual(packet.payload.rows.map(row => row.id).sort(), ids);
     assert.equal(packet.sha256, sha256(JSON.stringify(packet.payload)));
@@ -305,7 +314,7 @@ async function verify(browser, root, pins, language, width, theme, sample = fals
     assert.equal(await returned.innerText("#count"), "2 / 2");
     if (await returned.locator("#catalog-source-id").count()) {
       assert.equal(await returned.textContent("#catalog-source-id"), packet.payload.scope);
-      if (sample) assert.equal(await returned.innerText("#project-scope"), "Standard · R2");
+      if (sample && !modelProject) assert.equal(await returned.innerText("#project-scope"), "Standard · R2");
       else assert.equal(await returned.innerText("#project-scope"), packet.payload.scope);
     } else assert.equal(await returned.innerText("#project-scope"), packet.payload.scope);
     if (await returned.locator("#catalog-checksums").count()) {
