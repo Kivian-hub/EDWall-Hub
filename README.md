@@ -19,7 +19,7 @@ The four applications also work independently. Each keeps its own engineering re
 
 ![Pump station project with four applications available in Hub](docs/images/hub-light.png)
 
-[See the search result](docs/images/hub-search.png) · [Transfer register](docs/images/hub-exchange.png) · [Walkthrough (GIF)](docs/images/demo-walkthrough.gif) · [Dark view](docs/images/hub-dark.png) · [Narrow screen](docs/images/hub-mobile.png)
+[See the search result](docs/images/hub-search.png) · [Transfer register](docs/images/hub-exchange.png) · [Walkthrough (GIF)](docs/images/demo-walkthrough.gif) · [Narrow screen](docs/images/hub-mobile.png)
 
 ## Pick a task
 

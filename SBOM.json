@@ -2,8 +2,8 @@
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
   "version": "0.3.5",
-  "generatedAt": "2026-12-29T08:32:43.639378+00:00",
-  "baseCommit": "91a44ec3375510f923fd68aa31a0991f82ef6fbb",
+  "generatedAt": "2026-12-29T09:01:15.925991+00:00",
+  "baseCommit": "9e689e52caf889b9751243dbc0dc42a5b1dfb885",
   "scope": "Source inventory for Hub and its examples. This inventory is not a certified SPDX or CycloneDX document.",
   "applicationLicense": {
     "name": "Apache-2.0",
@@ -65,8 +65,8 @@
     ]
   },
   "fileInventory": {
-    "count": 199,
-    "aggregateSha256": "c91c1e2ed311bb6c22a7b7a87e47580ccda4cbcd188cba13bcd1c1d6fbb3cdc3",
+    "count": 198,
+    "aggregateSha256": "a48f045f6b07269c2a15f6fe6d45c1d14cee7f16faab2f432ca3dff1ac5b6377",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -107,7 +107,7 @@
       {
         "path": ".github/workflows/ci.yml",
         "bytes": 3185,
-        "sha256": "793c25eefbc9490cbbfd82132207e57daebb8bfb0dc0ad4fe307e9891114564f"
+        "sha256": "129ec71fb9b09992069c635663969cec13458f0f3b3f996316f7b22c898bff51"
       },
       {
         "path": ".github/workflows/documentation.yml",
@@ -151,8 +151,8 @@
       },
       {
         "path": "README.md",
-        "bytes": 9871,
-        "sha256": "469c5a87423c51004ce97c930f1a9a63884b99cd1807f1a6d54e15b0cb871963"
+        "bytes": 9830,
+        "sha256": "5b5f147b23d5f92f2cb832f0afd76fa438a4a862a525b6dc6016c129d6ef71d9"
       },
       {
         "path": "SECURITY.md",
@@ -201,18 +201,13 @@
       },
       {
         "path": "docs/images/demo-walkthrough-ru.gif",
-        "bytes": 323602,
-        "sha256": "369b3add7aafa0ab7e9e70a746d8729807baed81d596ac67efc23ff441af8c62"
+        "bytes": 323601,
+        "sha256": "42f8367df4641c99c4ad42eaa36b8fd01e9072eaa859c473a061380977bfb573"
       },
       {
         "path": "docs/images/demo-walkthrough.gif",
-        "bytes": 413818,
-        "sha256": "a40d20c31cf91f1ae00697f0c2c48be51e7b1d9b66bd25f956793f4318db3e41"
-      },
-      {
-        "path": "docs/images/hub-dark.png",
-        "bytes": 71341,
-        "sha256": "8fdb76a5ff5600446a2aa3bc448b2b8c862f5764d1d970ae8b6dc2dc69c640d5"
+        "bytes": 414117,
+        "sha256": "489d575742620916ca6ec183c82cab439dd477888d465f63ce2f76d60ad331ec"
       },
       {
         "path": "docs/images/hub-exchange.png",
@@ -221,13 +216,13 @@
       },
       {
         "path": "docs/images/hub-journal-en.png",
-        "bytes": 57789,
-        "sha256": "4e64b768944faefd3a9cda55bc96e174a6c8ac7b7d59cefa87904dc87d16f114"
+        "bytes": 58226,
+        "sha256": "e8282b6eb1a90f1cfc4ccd1471ddc0a43c6825b2f00ffc7c250bb9df1bd31313"
       },
       {
         "path": "docs/images/hub-journal-ru.png",
-        "bytes": 64223,
-        "sha256": "6dd7137d77285dfc557aca8a5362415e5d1204fb770aadc1d20a3992c6ddef5f"
+        "bytes": 64181,
+        "sha256": "28b110b639603e1c1047d09ae6fd4416a958b8583ff889f2658698bfe841c3bf"
       },
       {
         "path": "docs/images/hub-light.png",
@@ -236,8 +231,8 @@
       },
       {
         "path": "docs/images/hub-mobile.png",
-        "bytes": 31595,
-        "sha256": "007343c98cdc291c5f73ab9a5ff970cd6781c1b23f27117bcf9cc2672b2d6253"
+        "bytes": 31166,
+        "sha256": "85c1fd2e595c4e13217e45e5584c32649f90bc9a68376b210633926335cfb526"
       },
       {
         "path": "docs/images/hub-ru-search.png",
@@ -707,7 +702,7 @@
       {
         "path": "scripts/prepare_suite.py",
         "bytes": 2671,
-        "sha256": "452060a0d823be425fd86aa627cbcf357c93858ee8adec857b2059b2231c2c31"
+        "sha256": "3e964ceb93e9a01158c07b328d1279d56c34fb16f0991e38a3f84c61602f148b"
       },
       {
         "path": "scripts/secrets_scan.py",
@@ -717,7 +712,7 @@
       {
         "path": "scripts/suite_inventory.cjs",
         "bytes": 3141,
-        "sha256": "f69ce4ad5a4f23ffbaf24060ebacdc3f2ba0d9f1bc051ac3aec96f17478d74e9"
+        "sha256": "b1c376f2889c21018ef9cc6db2d614373773054fa74d82b6e26883fe500647b7"
       },
       {
         "path": "scripts/test_local_records.cjs",
