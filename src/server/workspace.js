@@ -22,6 +22,182 @@ const serverText = {
 };
 const panel = byId("server-panel");
 const identity = profile.server;
+// A server-owned projection, separate from local project examples.
+let hubData, hubDialog, hubBusy=false,activeProject="";
+function peerStatus(value){
+  const health=document.getElementById("project-health");
+  if(!health)return;
+  const tr=(en,ru)=>language==="ru"?ru:en;
+  health.replaceChildren();
+  for(const [module,info] of Object.entries(value.peers||{})){
+    const state=info.conflict?tr("Revision conflict","Конфликт версий"):
+      Date.now()-Date.parse(info.last)>30000?tr("No recent contact","Давно нет связи"):tr("Online","На связи");
+    const text=Object.entries(info.received).map(([from,v])=>from+" · "+v).join(", ");
+    health.append(element("p",module+" · "+state+" · "+new Date(info.last).toLocaleString()+" · "+tr("Received","Получено")+" "+(text||"—")));
+  }
+  const ledger=element("details");
+  ledger.append(element("summary",tr("Acknowledgements","Подтверждения получения")));
+  for(const [to,from,seq,at] of value.receipts||[])ledger.append(element("p",from+" → "+to+" · "+seq+" · "+new Date(at).toLocaleString()));
+  health.append(ledger);
+}
+const shared=document.createElement("section");
+shared.id="shared-project";
+shared.className="panel block";
+shared.hidden=true;
+panel.after(shared);
+
+function resetShared() {
+  activeProject="";
+  hubDialog?.destroy();
+  hubDialog=hubData=null;
+  shared.hidden=true;
+  shared.replaceChildren();
+}
+
+function renderShared() {
+  if (!identity.sharedProject || !hubData) return;
+  const tr=(en,ru)=>language==="ru"?ru:en;
+  const {project,scope,sources,history}=hubData;
+  const title=element("h2",tr("Shared project","Общий проект")+" · "+project+" · "+scope);
+  const line=element("div",undefined,"search");
+  const block=element("div",undefined,"search");
+  const parts=[title,line,block];
+  for(const source of ["Standard","3D","Audit","Handover"]){
+    const info=sources[source];
+    if(!info) {line.append(element("span",source+" · "+tr("Waiting for data","Ожидание данных")));continue;}
+    const item=info.data;
+    const value=source==="Audit"?EDWallLinks.rows(item).length:source==="3D"?item.records.length:
+      source==="Handover"?item.revision+" · "+item.tags.length:item.revision;
+    const label=element("span",source+" · "+value);
+    label.title=new Date(info.at).toLocaleString();
+    line.append(label);
+  }
+  if(Object.keys(sources).length) block.append(control(tr("Document links","Связи с документами"),()=>hubDialog.show()));
+  if(sources["3D"] || sources.Handover) {
+    const input=element("input");
+    input.type="search";
+    input.placeholder=tr("Find a tag","Найти тег");
+    input.setAttribute("aria-label",input.placeholder);
+    const output=element("div");
+    function findTag(){
+      output.replaceChildren();
+      const key=input.value.trim();
+      if(!key)return;
+      const matches=(sources["3D"]?.data.records||[]).filter(r=>r.tag.includes(key)).slice(0,50);
+      for(const row of matches)output.append(control([row.tag,row.name,row.class,row.storey].filter(Boolean).join(" · "),()=>hubDialog?.show(row.tag)));
+      const tags=(sources.Handover?.data.tags||[]).filter(t=>t.includes(key)).slice(0,50);
+      if(tags.length)output.append(element("p","Handover · "+tags.join(", ")));
+      if(!matches.length&&!tags.length)output.append(element("p",tr("No matching tags","Совпадений нет")));
+    }
+    input.oninput=findTag;
+    block.append(input);
+    parts.push(output);
+  }
+  const log=element("details");
+  log.append(element("summary",tr("Exchange history","История обмена")));
+  for(const [source,version,at] of history)log.append(element("p",source+" · "+tr("Version ","Версия ")+version+" · "+new Date(at).toLocaleString()));
+  const picker=element("select");
+  for(const entry of hubData.catalog)picker.append(new Option(entry.project+" · "+entry.scope,entry.id));
+  picker.value=hubData.id;
+  picker.setAttribute("aria-label",tr("Project","Проект"));
+  function switchTo(key){
+    activeProject=key;
+    hubDialog?.destroy();hubDialog=hubData=null;
+    shared.replaceChildren();loadShared();
+  }
+  picker.onchange=()=>switchTo(picker.value);
+  parts.unshift(picker);
+  const network=element("details"),health=element("div");
+  network.append(element("summary",tr("Delivery and connections","Доставка и подключения")),health);
+  health.id="project-health";
+  parts.push(network);
+  if(identity.role==="coordinator"){
+    const actions=element("div",undefined,"search"),notice=element("p");
+    network.append(actions,notice);
+    const input=(en,ru,value="")=>{
+      const field=element("input");field.placeholder=tr(en,ru);field.setAttribute("aria-label",field.placeholder);
+      field.value=value;return field;
+    };
+    async function manage(values){
+      notice.textContent="";
+      const id=hubData.id;
+      try{
+        const r=await api("shared-project",{...values,...(values.action==="create"?{}:{id})});
+        if(!r.ok)throw Error();
+        const reply=await r.json();
+        if(hubData?.id!==id)return;
+        if(values.action==="connection"){
+          const a=element("a");a.download="connection.json";
+          const url=URL.createObjectURL(new Blob([JSON.stringify(reply)],{type:"application/json"}));
+          a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+          notice.textContent=tr("Keep this private file with the selected service only.","Храните закрытый файл только у выбранной службы.");
+        }else if(values.action==="backup"){
+          notice.textContent=tr("Hub backup","Копия Hub")+" · "+reply.filename+" · SHA-256 "+reply.sha256;
+        }else switchTo(reply.id);
+      }catch{notice.textContent=tr("Check the project, user and connection settings.","Проверьте проект, пользователя и настройки подключения.");}
+    }
+    actions.append(control(tr("Back up Hub","Создать копию Hub"),()=>manage({action:"backup"})));
+    if(hubData.readers){
+      const user=input("Reader login","Логин читателя");
+      actions.append(user,control(tr("Grant access","Предоставить доступ"),()=>manage({action:"grant",user:user.value.trim()})));
+      for(const account of hubData.readers)actions.append(control(tr("Revoke access","Отозвать доступ")+" · "+account,()=>manage({action:"revoke",user:account})));
+      const client=element("select");
+      for(const m of ["Audit","Standard","3D","Handover"])client.append(new Option(m,m));
+      actions.append(client,control(tr("Download private connection","Скачать закрытый файл подключения"),()=>manage({action:"connection",module:client.value})));
+    }
+    const module=element("select"),url=input("Project service address","Адрес службы проекта");
+    for(const m of ["Audit","Handover","3D","Standard"])module.append(new Option(m,m));
+    module.onchange=()=>{url.value=hubData.endpoints?.[module.value]||"";};module.onchange();
+    const routes=element("div",undefined,"search");
+    routes.append(module,url,control(tr("Save project address","Сохранить адрес проекта"),()=>manage({
+      action:"endpoint",module:module.value,url:url.value.trim()})));
+    network.append(element("p",tr("List this project in the selected service. Users sign in to each project separately.",
+      "Показывать проект в выбранной службе. Доступ к каждому проекту проверяется отдельно.")),routes);
+    const office=element("details"),fields=element("div",undefined,"search");
+    office.append(element("summary",tr("Connect a project","Подключить проект")),fields);
+    const project=input("Project name","Название проекта"),scope=input("Scope","Область"),
+          model=input("3D workspace","Рабочая область 3D"),standard=input("Standard project key","Ключ проекта Standard"),
+          host=input("HTTPS host for remote services","Узел HTTPS для удалённых служб"),port=input("HTTPS port","Порт HTTPS","443");
+    fields.append(project,scope,model,standard,host,port,control(tr("Create project","Создать проект"),()=>manage({
+      action:"create",project:project.value.trim(),scope:scope.value.trim(),model:model.value.trim(),
+      standard:standard.value.trim(),host:host.value.trim(),port:Number(port.value)})));
+    office.append(element("p",tr("Leave the host blank for local services. Remote services require an HTTPS gateway.",
+      "Для локальных служб оставьте узел пустым. Для удалённых служб нужен шлюз HTTPS.")));
+    network.append(office);
+  }
+
+  parts.push(log);
+  shared.replaceChildren(...parts);
+  shared.hidden=false;
+}
+
+async function loadShared() {
+  if(hubBusy||!identity.sharedProject||!["reader","coordinator"].includes(identity.role))return;
+  const generation=accountGeneration;
+  hubBusy=true;
+  try{
+    const key=activeProject;
+    const r=await api("shared-project?project="+encodeURIComponent(key)+"&since="+(hubData?.revision??""));
+    if(!r.ok)throw Error();
+    const value=await r.json();
+    if(generation!==accountGeneration||key!==activeProject)return;
+    if(!value.sources){peerStatus(value);return;}
+    if(value.sources.Audit)EDWallLinks.validate(value.sources.Audit.data);
+    const changed=hubData?.sources.Audit?.version!==value.sources.Audit?.version;
+    hubData=value;
+    hubDialog??=EDWallLinks.mount({module:"Hub",sources:()=>hubData.sources,get:()=>hubData?.sources.Audit?.data||EDWallLinks.empty(hubData.project),
+      readOnly:true,connected:true,language:()=>language});
+    if(changed)hubDialog.refresh();
+    renderShared();peerStatus(value);
+  } catch {
+    if(generation===accountGeneration){
+      resetShared();
+      shared.hidden=false;
+      shared.textContent=language==="ru"?"Данные проекта временно недоступны":"Project data temporarily unavailable";
+    }
+  } finally{hubBusy=false;}
+}
+
 let registryRevision = identity.revision;
 let requestInFlight = false;
 let pendingOperation = null;
@@ -32,6 +208,7 @@ let accountGeneration = 0;
 const st = (key) => serverText[language][key];
 
 function clearAccountViews() {
+  resetShared();
   accountGeneration++;
   closeSupport();
   identity.user = "";
@@ -235,6 +412,7 @@ function renderServerPanel(focusStatus = false) {
   notice.setAttribute("role", "status");
   notice.tabIndex = -1;
   panel.replaceChildren(header, actions, notice);
+  if(identity.sharedProject)renderShared();
   showSupportReference();
   if (focusStatus) notice.focus();
 }
@@ -272,3 +450,8 @@ byId("language").addEventListener("change", () => {
   renderRegisteredDeliveries();
 });
 window.addEventListener("pageshow", (event) => { if (event.persisted) location.reload(); });
+
+if(identity.sharedProject){
+  loadShared();
+  setInterval(()=>{if(!document.hidden)loadShared();},4000);
+}

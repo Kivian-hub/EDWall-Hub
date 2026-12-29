@@ -89,3 +89,69 @@ EDWall помогает собрать сведения об оборудова�
 В [малом архиве Hub](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Hub-Portable.zip) вместо приложений открываются страницы с примерами. Для [сервера](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Hub-Server.zip) нужны Python 3.11 или новее и SQLite. Инструкция находится в `START-HERE.txt`. Перед обновлением сделайте резервную копию базы.
 
 [Стартовый экран](docs/images/hub-ru.png) · [Настройка сервера](docs/SERVER.md#раздельные-получатели-на-одном-компьютере) · [Контрольные суммы](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/SHA256SUMS.txt) · [Помощь](SUPPORT.md)
+
+## Sharing a project
+
+**With Hub.** On the same computer, configure one project per server and set the process variable `EDWALL_HUB_CONFIG` to that module's private connection file. Use the same project name throughout. Restart the server. Restoring the connection retries pending changes. Check the displayed connection status before using cached data.
+
+**Without Hub, including Portable.** In Audit, review the PDF and mark it as checked. Choose **Excel** or **CSV** under **Register format**. Save confirmed links for Handover separately. In the receiving module, open **Document links**, load the register, check the project and confirm. Transfer the original file without editing or resaving it. Use the PDF or Excel review report for comments. Documents and links created in 3D stay there. Export model tags separately for Audit. Keep all files in storage authorized for the project.
+
+## Обмен данными проекта
+
+**С Hub.** На одном компьютере настройте один проект на каждый сервер. Задайте каждому процессу свою переменную `EDWALL_HUB_CONFIG` с путём к закрытому файлу подключения этого модуля. Название проекта должно совпадать. Перезапустите сервер. При восстановлении связи сервер повторит передачу. Перед работой с сохранёнными записями проверьте состояние подключения.
+
+**Без Hub, в том числе в Portable.** В Audit завершите проверку PDF и нажмите «Проверен». В поле «Формат реестра» выберите **Excel** или **CSV**. Отдельно сохраните подтверждённые связи для Handover. В принимающем модуле откройте «Связи с документами», выберите файл, проверьте проект и подтвердите загрузку. Передавайте исходную выгрузку без правок и пересохранения. Для замечаний используйте отчёт в PDF или Excel. Документы и связи из 3D остаются в 3D. Теги модели для Audit можно сохранить отдельно. Храните файлы только в разрешённой папке проекта.
+
+### Server setup / Настройка серверов
+
+Run this once in the Hub server folder. Change the example names, port and folder. Use the 3D project ID from its address after /projects/ and the Standard project ID. Omit --model only for the default workspace. For an organization, supply the exact same --organization value to setup and Hub. The project name must also match the Handover delivery. Use the exact Audit scope. Keep these files outside the project downloads, web root and shared folders.
+
+Выполните один раз в каталоге сервера Hub. Замените примеры на свои имена, порт и каталог. Возьмите идентификатор 3D из адреса после /projects/ и укажите идентификатор проекта Standard. Для основного рабочего пространства пропустите --model. Для организации укажите одно значение --organization при настройке и при запуске Hub. Название проекта должно совпадать с проектом поставки Handover. Укажите точную область Audit. Храните настройки вне каталогов загрузки, сайта и общих папок.
+
+~~~powershell
+$env:PYTHONPATH = (Resolve-Path .\src).Path
+python -B -m server.project_hub D:\ProjectKeys\North --project "North" --scope Local --port 8768 --model north --standard north-rules
+~~~
+
+In separate server terminals, substitute Hub, Audit, 3D, Standard or Handover for the module folder. Start each server normally in that terminal. Grant the service account access only to its own directory. Keep that directory writable and back it up privately. Hub listens on the specified local port. It stores project history in its own database. Only the authorized servers exchange data on this computer. A module can run alone by restarting without this variable. Do not run two instances with the same configuration.
+
+В отдельных окнах каждого сервера укажите его папку Hub, Audit, 3D, Standard или Handover. В том же окне запустите сервер штатной командой. Дайте служебной учётной записи доступ на чтение и запись только к своему каталогу. Защищайте и резервные копии. Запустите Hub на указанном локальном порту. История проекта хранится в базе Hub. Обмен идёт между серверами на этом компьютере. Для автономной работы перезапустите модуль без этой переменной. Не запускайте две копии с одним подключением.
+
+~~~powershell
+$env:EDWALL_HUB_CONFIG = 'D:\ProjectKeys\North\Audit\connection.json'
+~~~
+
+Standard supplies the published rules to Audit and 3D. The model supplies verified tag values for review in Audit. Audit shares document references and decisions. Handover accepts confirmed links only for the tags in its delivery and returns the delivery tag list. A new Standard revision does not change past reviews. For scheduled checks, configure the Audit PDF folder. A pinned rules file takes priority.
+
+Standard передаёт опубликованные правила в Audit и 3D. Из модели в Audit поступают сверенные с ней теги для проверки. Audit передаёт ссылки на документы и решения. Handover получает подтверждённые связи по тегам своей поставки и передаёт список тегов поставки. Новая редакция правил не меняет старые проверки. Для проверок по расписанию укажите папку PDF в Audit. Явно заданный файл правил имеет приоритет.
+
+## Project selection and revisions
+
+Select a project to see its tag passports, source history and delivery acknowledgements. A coordinator can connect additional projects, grant readers access, assign each service its own address and make a private copy of the exchange history. A successful connection alone does not confirm delivery.
+
+## Выбор проекта и ревизии
+
+Выберите проект, чтобы посмотреть паспорта тегов и журнал получения данных. Координатор подключает другие проекты, предоставляет доступ читателям, назначает адреса служб и создаёт закрытые копии журнала обмена. Доставку подтверждает запись о получении версии.
+
+## Project access and recovery
+
+Open **Delivery and connections** as the coordinator. Create a separate connection for each project and give each service only its own connection file. Set **Project service address** to the start page of that project's service. Project names and addresses added here appear in the service selector. Limit this directory to names visible to all users of that installation. Each service authenticates access to its data separately. The original project is available to the existing readers. Grant readers access to additional projects individually.
+
+Keep each private connection file in the folder of its own service. Local exchange uses loopback. Remote services require an HTTPS gateway with a certificate trusted on the client. Forward only POST requests to `/api/project-sync` on the loopback listener, with the original authorization header. Leave the host blank for local operation. Do not expose the browser administration interface. The receipts list shows the version saved by the module. Use a separate service data directory for each project.
+
+**Back up Hub** copies the exchange log only. For a full cold backup, stop all five services. Prepare a private JSON object with the five keys `Hub`, `Standard`, `Audit`, `3D`, `Handover` and absolute paths of five separate project data directories, including original files. Use one project per set. Keep database side files, server credentials and any separate configuration files private. Store this backup under restricted access.
+
+~~~text
+python -B -m server.project_hub D:\Backups\North1 --project North --scope Local --backup D:\Private\Folders.json
+python -B -m server.project_hub D:\Restored\North1 --project North --scope Local --restore D:\Backups\North1
+~~~
+
+Restore only from trusted media into an unused path. Check the project, original documents, latest decisions and receipt versions before directing services to the new directories. The restore command verifies the checksums before installing the copy.
+
+## Доступ к проекту и восстановление
+
+Войдите как координатор и откройте **Доставка и подключения**. Создайте подключение для каждого проекта. Выдайте каждой службе только её собственный файл. В поле **Адрес службы проекта** укажите начальную страницу службы для этого проекта. Названия и адреса в списке видны пользователям этой установки. Добавляйте только общедоступные для них названия. Доступ к данным каждого проекта проверяется отдельно. Исходный проект доступен действующим читателям. На дополнительные проекты предоставьте права каждому читателю.
+
+У каждой службы должны быть свой закрытый файл подключения и отдельная папка данных проекта. Для работы на одном компьютере оставьте узел пустым. Для удалённых служб нужен шлюз HTTPS с доверенным сертификатом. Передавайте на локальный сервер только запросы POST к `/api/project-sync` с исходным заголовком авторизации. Оставьте интерфейс администрирования доступным локально. В подтверждениях получения видна версия, которую сохранил модуль.
+
+**Создать копию Hub** сохраняет журнал обмена. Для полной копии остановите все пять служб. В закрытом файле JSON укажите пять ключей `Hub`, `Standard`, `Audit`, `3D`, `Handover` и абсолютные пути к отдельным папкам данных одного проекта, включая исходные файлы. Воспользуйтесь примером команд выше. Сохраните также отдельные файлы настроек и ограничьте доступ к копии. Восстанавливайте только доверенную копию в новую папку. Программа сверит контрольные суммы. Перед подключением служб проверьте проект, оригиналы документов, решения и последние подтверждения получения.

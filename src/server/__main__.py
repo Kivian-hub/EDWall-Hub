@@ -94,6 +94,8 @@ class HubServer(ThreadingHTTPServer):
                 self.ew04 = Ew04Routes(ew04_status_ledger)
             except (OSError, ValueError) as error:
                 raise ValueError(str(error)) from error
+        from server.project_hub import configured
+        self.project_hub = configured(store.organization, self.server_port)
         self.store = store
         self.intake = IntakeStore(store.database)
         self.handover_dispatch = (open_registration(self.intake, RegisteredReceipts(store),
@@ -296,6 +298,20 @@ class Handler(BaseHTTPRequestHandler):
         if role == "engineer" and path.startswith("/api/") and path not in ("/api/workspace", "/api/handover/view"):
             self.error(HTTPStatus.FORBIDDEN, "forbidden")
             return
+        if path == "/api/shared-project":
+            if self.server.project_hub is None or role not in ("coordinator","reader"):
+                self.error(HTTPStatus.FORBIDDEN, "forbidden")
+                return
+            since = parse_qs(urlsplit(self.path).query).get("since", [""])[0]
+            key=parse_qs(urlsplit(self.path).query).get("project",[""])[0]
+            result = self.server.project_hub.view(since,user,role,key)
+            if result is None:
+                return self.error(HTTPStatus.FORBIDDEN,"forbidden")
+            if self.server.current_user(self.token()) != (user, role):
+                self.error(HTTPStatus.FORBIDDEN, "forbidden")
+                return
+            self.reply(HTTPStatus.OK, result)
+            return
         if path == "/api/transfer":
             self.transfer_command(user, role)
             return
@@ -359,6 +375,8 @@ class Handler(BaseHTTPRequestHandler):
                                                       "handoverActivationEnabled", "assignmentsEnabled", "organization",
                                                       "baselineEnabled", "navigationEnabled", "ew02Enabled",
                                                       "ew04Enabled")}
+                if self.server.project_hub is not None and role in ("coordinator","reader"):
+                    identity["sharedProject"] = True
                 self.html(render_hub(view["project"], view["modules"], identity), pdf_worker=True)
             return
         module = path.removeprefix("/").removesuffix(".html")
@@ -387,6 +405,8 @@ class Handler(BaseHTTPRequestHandler):
         self.attempt = None
         if not self.permitted_host():
             return
+        if self.path == "/api/project-sync" and self.server.project_hub is not None:
+            return self.server.project_hub.handle(self)
         if self.headers.get_all("Origin") != [self.server.origin]:
             self.error(HTTPStatus.FORBIDDEN, "invalid_origin")
             return
@@ -415,6 +435,13 @@ class Handler(BaseHTTPRequestHandler):
             user, role = self.actor
             if not role:
                 self.error(HTTPStatus.UNAUTHORIZED, "sign_in_required")
+            elif path == "/api/shared-project":
+                if role!="coordinator" or not self.server.project_hub:
+                    raise Forbidden
+                try:
+                    self.reply(HTTPStatus.OK,self.server.project_hub.manage(body,self.server.store))
+                except OSError:
+                    self.error(HTTPStatus.SERVICE_UNAVAILABLE,"workspace_unavailable")
             elif path == "/api/logout":
                 self.server.end_session(token)
                 self.reply(HTTPStatus.OK, {}, cookie="hub_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0")
