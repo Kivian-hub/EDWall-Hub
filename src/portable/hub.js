@@ -724,6 +724,7 @@ function render() {
   renderCatalog();
   renderFlow();
   renderSearch();
+  if (!profile.server) window.dispatchEvent(new Event("hub-project-rendered"));
 }
 
 let fileIssue;

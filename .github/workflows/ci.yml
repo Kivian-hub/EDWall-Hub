@@ -44,6 +44,8 @@ jobs:
         run: node --check scripts/check_portable_suite.cjs
       - name: Check Portable project bounds and search
         run: node scripts/test_portable_projects.cjs
+      - name: Check project journals and snapshots
+        run: node scripts/test_local_records.cjs
       - name: Check Portable receipt validation
         run: node scripts/test_portable_receipts.cjs
       - name: Scan tracked files and git history for committed secrets

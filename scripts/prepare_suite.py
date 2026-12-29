@@ -14,15 +14,24 @@ ARCHIVES = {
     "Audit": "3226035ddfc33d586f8c94762d9b91f7bce9642d6f12de4674422db4956b586a",
     "Handover": "4c6852dfe3fab4240cb8606ba5c3262833aa7d9e5fbdffde4b32466316ce1df4"
 }
+CURRENT_ARCHIVES = {
+    "Handover": "2f6cf08fc91a7d987bc8ae7872acbc1cf8e0a8c6856266e3972a7a3df0547608",
+    "Standard": "c1cd6b55eb76f124bd234ce98f4d36684afdc2dbaa6dd8c9ee0a834b9ff6840f",
+    "3D": "2ca61162834d5f37ee301cd6ac35bcc403f220ed8811cbe574586ac422a4fa69",
+    "Audit": "57d7394c0c4625e7758572448cb6ab4a2268fc62e36c14a0d6975019c50a2c1b"
+}
 
 
 def build(source, target):
     target.mkdir()
     entries = {}
+    digests = {name: hashlib.sha256((source / f"EDWall-{name}-Portable.zip").read_bytes()).hexdigest()
+               for name in PINS}
+    if digests not in (ARCHIVES, CURRENT_ARCHIVES):
+        raise ValueError("Supply a complete set of verified Portable archives from the same release")
     for name in PINS:
-        expected = ARCHIVES[name]
         archive = source / f"EDWall-{name}-Portable.zip"
-        if hashlib.sha256(archive.read_bytes()).hexdigest() != expected:
+        if hashlib.sha256(archive.read_bytes()).hexdigest() != digests[name]:
             raise ValueError(f"Unexpected archive for {name}")
         pin = PINS[name]
         entry = f"Apps/{name}/{pin['entry']}"
