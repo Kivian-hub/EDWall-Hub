@@ -2,8 +2,8 @@
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
   "version": "0.3.5",
-  "generatedAt": "2026-12-29T08:01:16.676703+00:00",
-  "baseCommit": "81c7b38047be416549370796a7b1ad06952e1e04",
+  "generatedAt": "2026-12-29T09:01:15.925991+00:00",
+  "baseCommit": "9e689e52caf889b9751243dbc0dc42a5b1dfb885",
   "scope": "Source inventory for Hub and its examples. This inventory is not a certified SPDX or CycloneDX document.",
   "applicationLicense": {
     "name": "Apache-2.0",
@@ -65,8 +65,8 @@
     ]
   },
   "fileInventory": {
-    "count": 199,
-    "aggregateSha256": "6572ab517d07350646475d34173af03f5b929bfa12e60f73da4d2c4ec2b43a07",
+    "count": 198,
+    "aggregateSha256": "a48f045f6b07269c2a15f6fe6d45c1d14cee7f16faab2f432ca3dff1ac5b6377",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -106,8 +106,8 @@
       },
       {
         "path": ".github/workflows/ci.yml",
-        "bytes": 2976,
-        "sha256": "6747c2e6b213950a11e46b23be820fdcbd1e6e3c86cff7599da606c4fc8bf120"
+        "bytes": 3185,
+        "sha256": "129ec71fb9b09992069c635663969cec13458f0f3b3f996316f7b22c898bff51"
       },
       {
         "path": ".github/workflows/documentation.yml",
@@ -151,8 +151,8 @@
       },
       {
         "path": "README.md",
-        "bytes": 9817,
-        "sha256": "b1708ea3a29c1846282e2c2dbbe0365d085ad05557a9083a4454ddf1971aa32e"
+        "bytes": 9830,
+        "sha256": "5b5f147b23d5f92f2cb832f0afd76fa438a4a862a525b6dc6016c129d6ef71d9"
       },
       {
         "path": "SECURITY.md",
@@ -201,18 +201,13 @@
       },
       {
         "path": "docs/images/demo-walkthrough-ru.gif",
-        "bytes": 323455,
-        "sha256": "db619d646b2c8eb5ef2d25518c0c3bf60c3f2a59c23e11f67f974871e12d6a21"
+        "bytes": 323601,
+        "sha256": "42f8367df4641c99c4ad42eaa36b8fd01e9072eaa859c473a061380977bfb573"
       },
       {
         "path": "docs/images/demo-walkthrough.gif",
-        "bytes": 414289,
-        "sha256": "0d2b185a3b3f1102baf1f15f987ea4c64fc4253f18bc5eccd1ba9a3d1e089a64"
-      },
-      {
-        "path": "docs/images/hub-dark.png",
-        "bytes": 71339,
-        "sha256": "758c55d22cea48728d94d3590d435d565a06afce71fa51896ccf080874f258e4"
+        "bytes": 414117,
+        "sha256": "489d575742620916ca6ec183c82cab439dd477888d465f63ce2f76d60ad331ec"
       },
       {
         "path": "docs/images/hub-exchange.png",
@@ -221,13 +216,13 @@
       },
       {
         "path": "docs/images/hub-journal-en.png",
-        "bytes": 57862,
-        "sha256": "6ddfc8e2ed2ec6af6205126ea32f65894a2f476581c2e15d7e32c2b697dd7271"
+        "bytes": 58226,
+        "sha256": "e8282b6eb1a90f1cfc4ccd1471ddc0a43c6825b2f00ffc7c250bb9df1bd31313"
       },
       {
         "path": "docs/images/hub-journal-ru.png",
-        "bytes": 64518,
-        "sha256": "b95b009ef7b454accf57ec860346c5920794d17174c7006a15c469e736710aed"
+        "bytes": 64181,
+        "sha256": "28b110b639603e1c1047d09ae6fd4416a958b8583ff889f2658698bfe841c3bf"
       },
       {
         "path": "docs/images/hub-light.png",
@@ -236,13 +231,13 @@
       },
       {
         "path": "docs/images/hub-mobile.png",
-        "bytes": 31595,
-        "sha256": "007343c98cdc291c5f73ab9a5ff970cd6781c1b23f27117bcf9cc2672b2d6253"
+        "bytes": 31166,
+        "sha256": "85c1fd2e595c4e13217e45e5584c32649f90bc9a68376b210633926335cfb526"
       },
       {
         "path": "docs/images/hub-ru-search.png",
         "bytes": 85281,
-        "sha256": "b2a9fde75655232865fac46285907f3b4694ea125064b5b1956abd0ea2ebdfa2"
+        "sha256": "f06ad5398149f3a3fe0525f1defc60c6f3b7a4c7b53c27219f6784e216923129"
       },
       {
         "path": "docs/images/hub-ru.png",
@@ -706,8 +701,8 @@
       },
       {
         "path": "scripts/prepare_suite.py",
-        "bytes": 2678,
-        "sha256": "9e75225fd6f81b3c05c3368e0a36dc42f9d0d0bdec53f56833e9afec9f2451b9"
+        "bytes": 2671,
+        "sha256": "3e964ceb93e9a01158c07b328d1279d56c34fb16f0991e38a3f84c61602f148b"
       },
       {
         "path": "scripts/secrets_scan.py",
@@ -717,7 +712,7 @@
       {
         "path": "scripts/suite_inventory.cjs",
         "bytes": 3141,
-        "sha256": "40660b6faa081cce275ba35754e1fe42d1fc487afd7f6f2dad9b6aee103dcddb"
+        "sha256": "b1c376f2889c21018ef9cc6db2d614373773054fa74d82b6e26883fe500647b7"
       },
       {
         "path": "scripts/test_local_records.cjs",

@@ -64,9 +64,16 @@ jobs:
         shell: pwsh
         run: |
           $inputDir = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'applications')
-          foreach ($product in 'Standard', '3D', 'Audit', 'Handover') {
+          $versions = @{
+            'Standard' = 'v2026.12.29.2'
+            'Handover' = 'v2026.12.29.1'
+            '3D' = 'v2026.12.29.2'
+            'Audit' = 'v2026.12.29.2'
+          }
+          foreach ($product in $versions.Keys) {
+            $version = $versions[$product]
             $archive = "EDWall-$product-Portable.zip"
-            Invoke-WebRequest -Uri "https://github.com/Kivian-hub/EDWall-$product/releases/download/v2026.12.29/$archive" -OutFile (Join-Path $inputDir $archive)
+            Invoke-WebRequest -Uri "https://github.com/Kivian-hub/EDWall-$product/releases/download/$version/$archive" -OutFile (Join-Path $inputDir $archive)
           }
           python -B scripts/prepare_suite.py $inputDir "$env:RUNNER_TEMP/suite"
       - name: Install browser driver
