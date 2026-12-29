@@ -55,6 +55,8 @@ def test_selection_is_repeatable_and_preserves_module_content(tmp_path, monkeypa
     assert not any(path.startswith("Apps/Standard/") for path in files)
     audit = "Apps/Audit/" + suite.PINS["Audit"]["entry"]
     assert audit.encode() in files["EDWall.html"]
+    assert sha256(files[audit]).hexdigest().encode() in files["EDWall.html"]
+    assert sha256(files["Audit.html"]).hexdigest().encode() not in files["EDWall.html"]
     assert files["Audit.html"] != files[audit]
     assert (tmp_path / audit).parent.joinpath("../../Handover/Handover.html").resolve() == (
         tmp_path / "Apps/Handover" / suite.PINS["Handover"]["entry"]

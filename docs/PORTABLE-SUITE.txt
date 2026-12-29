@@ -2,6 +2,10 @@ EDWall Hub 0.3.5 | Portable Suite
 
 Verify the archive checksum. Extract the entire ZIP to a fresh local folder.
 Keep EDWall.html and Apps together. Open EDWall.html in Edge or Chrome.
+In Hub choose Connect Apps folder and select Apps beside this page.
+If unavailable, use Check a folder copy and select it again after changes.
+Only the selected files can be verified. The browser hides their full path.
+If a file is missing or differs, extract this kit again into a new folder.
 
 Choose Atlas or EIMS in Interface. Auto follows the device theme.
 Use Ctrl+K or Command+K to jump to project search.
@@ -29,9 +33,13 @@ intermediate file selection is required.
    closing a tab. Use Open history with the matching register.
 5. Handover to Hub
    Choose Send register to Hub. A separate Hub tab verifies the catalog
-   and confirms receipt. Search by exact tag. Only identifiers, scope, time
-   and source packet digest cross this link. Comments stay in the review
-   tabs. Resend after reload. The original Hub project stays open.
+   and confirms receipt. Search by exact tag. When the register includes
+   source references, open View record and sources. Check the site,
+   equipment instance, document and revision. Open the source in Audit
+   or select the Apps folder again to open a linked revision in Standard.
+   If the original tab is closed, save the reference for the original
+   application. Comments stay in the review tabs. Resend after reload.
+   The original Hub project stays open.
 
 Opening a new tab starts a separate session. Return to tab requests focus for
 the last tab of that application opened by Hub. Switch tabs manually if an

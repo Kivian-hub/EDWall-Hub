@@ -24,7 +24,17 @@
     </div>
   </div>
 </header>
+<section class="frame panel" id="recovery" hidden aria-labelledby="recovery-title">
+  <h1 id="recovery-title" data-text="sessionEnded" tabindex="-1"></h1>
+  <p data-text="sessionHelp"></p>
+  <p id="recovery-error" role="alert"></p>
+  <div class="actions">
+    <button id="recover-file" type="button" class="primary" data-text="openFile"></button>
+    <button id="recover-demo" type="button" data-text="useTraining"></button>
+  </div>
+</section>
 <main class="frame" id="workspace">
+  <strong id="workspace-kind"></strong>
   <div class="context">
     <label for="projects" data-text="project"></label><select id="projects"></select>
     <span class="mono" id="context"></span>
@@ -38,7 +48,14 @@
     <input type="file" id="project-file" accept=".json,application/json" hidden>
   </div>
   <p id="catalog-receipt" role="status" hidden></p>
+  <details id="catalog-checksums" hidden>
+    <summary id="checksums-title"></summary>
+    <p><code id="catalog-source-id"></code></p>
+    <p><code id="audit-checksum"></code></p>
+    <p><code id="handover-checksum"></code></p>
+  </details>
   <p id="notice" role="status" hidden></p>
+  <section class="panel block" id="handover-tasks" aria-labelledby="tasks-heading" hidden></section>
   <div id="server-panel" hidden></div>
   <div class="actions" id="attention" hidden></div>
   <details id="portable-workflow" class="panel" hidden><summary data-text="viewStep"></summary>
@@ -58,6 +75,13 @@
   <div class="layout">
     <section class="panel" aria-labelledby="modules-title">
       <div class="panel-head"><h2 id="modules-title" data-text="modules"></h2><span class="mono" id="module-count"></span></div>
+      <div id="verify-apps" hidden>
+        <p class="small" data-text="checkFolderHint"></p>
+        <button type="button" id="watch-apps" data-text="watchFolder" hidden></button>
+        <button type="button" id="choose-apps" data-text="checkFolder"></button>
+        <input id="apps-files" type="file" webkitdirectory multiple hidden>
+        <p role="status" id="apps-status" tabindex="-1"></p>
+      </div>
       <div id="modules" class="module-grid"></div>
       <details id="launch-help" hidden>
         <summary data-text="launchHelp"></summary>
@@ -106,6 +130,7 @@
       <span id="count" class="mono" role="status"></span>
     </div>
     <div id="pager" hidden></div>
+    <div id="suggestions" class="actions" hidden></div>
     <div id="results" tabindex="-1" aria-describedby="count"></div>
   </section>
   <div class="layout exchange" id="exchange">

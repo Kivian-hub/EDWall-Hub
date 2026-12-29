@@ -142,6 +142,9 @@ dialog { width: min(440px, 92vw); padding: 0; color: var(--ink); background: var
 dialog::backdrop { background: color-mix(in srgb, var(--ink) 55%, transparent); }
 .context-file { display: block; margin-top: 6px; padding: 4px 8px; min-height: 36px; max-width: 100%; overflow-wrap: anywhere; }
 .result .context-file { margin-top: 0; }
+.row-link { display:grid; gap:.25rem; }
+.row-link button { min-height:44px; white-space:normal; overflow-wrap:anywhere; }
+@media print { .row-link { display:none; } }
 #demo-pages { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 #demo-pages a { display: inline-flex; min-height: 44px; align-items: center; }
 #launch-note { margin: 0 0 12px; color: var(--muted); }
@@ -206,9 +209,13 @@ dialog p, .actions { padding: 14px 16px; }
   .frame { padding-inline: 0; }
   .panel, tr { break-inside: avoid; }
   #portable-workflow, .return-tab, #launch-help, #review-transfer, .context-file, #compatibility, #pager { display: none !important; }
+  #exchange { display: block; }
+  #exchange > .panel + .panel { margin-top: 12px; }
+  #route .details div { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); }
   #register { overflow: visible; }
   #register table { font-size: 10pt; overflow-wrap: normal; }
   #register th, #register td { padding: 5px 3px; vertical-align: top; }
+  #register td { overflow-wrap: anywhere; }
   #register button, #register .status { padding: 0; border: 0; min-height: 0; background: transparent; }
   #register th { white-space: nowrap; }
   #register .mono { overflow-wrap: anywhere; }
@@ -299,8 +306,8 @@ dialog p, .actions { padding: 14px 16px; }
     .title {gap:.8rem}
   }
   @media (max-width:740px) and (min-height:36rem) {
-    body:has(nav[aria-label=Hub]) {padding-bottom:calc(6.5rem + env(safe-area-inset-bottom))}
-    nav[aria-label=Hub] {position:fixed;inset:auto 0 0;z-index:10;background:var(--surface);border-top:1px solid var(--rule);padding-bottom:env(safe-area-inset-bottom);max-height:25vh;overflow:auto}
+    body:has(nav[aria-label=Hub]):not(:has(#verify-apps:not([hidden]))) {padding-bottom:calc(6.5rem + env(safe-area-inset-bottom))}
+    body:not(:has(#verify-apps:not([hidden]))) nav[aria-label=Hub] {position:fixed;inset:auto 0 0;z-index:10;background:var(--surface);border-top:1px solid var(--rule);padding-bottom:env(safe-area-inset-bottom);max-height:25vh;overflow:auto}
     nav[aria-label=Hub] a {flex:1 1 4rem}
   }
 }
@@ -352,6 +359,33 @@ dialog p, .actions { padding: 14px 16px; }
 #portable-workflow[open] > summary::before, .module-grid details[open] > summary::before { content:"−" }
 @media screen and (min-width:741px) { .settings #language { order:-1 } }
 @media print { #flow-switch, #route-pager, #attention { display:none } }
+
+.index-source { overflow-wrap:anywhere; max-width:100%; }
+.index-source summary { cursor:pointer; padding-block:.65rem; min-height:44px; text-decoration:underline; }
+.index-source .details div { grid-template-columns:minmax(0,1fr); gap:2px; }
+.index-source p { margin:.5rem 0; }
+.editor-link { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.5rem; }
+.editor-link button { min-height:44px; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.editor-link [role=status]:not(:empty) { flex-basis:100%; }
+.result[data-position] { overflow-wrap:anywhere; }
+a[role=button] { cursor:pointer; }
+#file-note { width:min(34rem,94vw); max-height:85dvh; }
+#file-note pre { margin:0 1rem; padding:1rem; background:var(--wash); font:inherit; white-space:pre-wrap; overflow-wrap:anywhere; }
+#file-note button, #file-support { min-height:44px; white-space:normal; max-width:100%; }
+#file-support { margin:.5rem 0; }
+@media print { #file-note, #file-support { display:none; } }
+#verify-apps button { margin:.2rem 0; max-width:100%; overflow-wrap:anywhere; min-height:44px; }
+@media print { .editor-link { display:none; } }
+#verify-apps { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+#verify-apps button { min-height:44px; margin:.5rem 0; }
+#apps-status { margin:0; font-weight:600; }
+#modules .file-verified { color:var(--good); margin:.25rem 0; }
+#modules .record-evidence { overflow-wrap:anywhere; grid-column:1 / -1; }
+@media screen and (max-width:740px) {
+  #modules { grid-template-columns:minmax(0,1fr); }
+  #modules :is(button,a,summary), #verify-apps button { scroll-margin-block:5rem; }
+}
+@media print { #verify-apps { display:none; } }
 </style>
 </head>
 <body>
@@ -370,7 +404,17 @@ dialog p, .actions { padding: 14px 16px; }
     </div>
   </div>
 </header>
+<section class="frame panel" id="recovery" hidden aria-labelledby="recovery-title">
+  <h1 id="recovery-title" data-text="sessionEnded" tabindex="-1"></h1>
+  <p data-text="sessionHelp"></p>
+  <p id="recovery-error" role="alert"></p>
+  <div class="actions">
+    <button id="recover-file" type="button" class="primary" data-text="openFile"></button>
+    <button id="recover-demo" type="button" data-text="useTraining"></button>
+  </div>
+</section>
 <main class="frame" id="workspace">
+  <strong id="workspace-kind"></strong>
   <div class="context">
     <label for="projects" data-text="project"></label><select id="projects"></select>
     <span class="mono" id="context"></span>
@@ -384,7 +428,14 @@ dialog p, .actions { padding: 14px 16px; }
     <input type="file" id="project-file" accept=".json,application/json" hidden>
   </div>
   <p id="catalog-receipt" role="status" hidden></p>
+  <details id="catalog-checksums" hidden>
+    <summary id="checksums-title"></summary>
+    <p><code id="catalog-source-id"></code></p>
+    <p><code id="audit-checksum"></code></p>
+    <p><code id="handover-checksum"></code></p>
+  </details>
   <p id="notice" role="status" hidden></p>
+  <section class="panel block" id="handover-tasks" aria-labelledby="tasks-heading" hidden></section>
   <div id="server-panel" hidden></div>
   <div class="actions" id="attention" hidden></div>
   <details id="portable-workflow" class="panel" hidden><summary data-text="viewStep"></summary>
@@ -404,6 +455,13 @@ dialog p, .actions { padding: 14px 16px; }
   <div class="layout">
     <section class="panel" aria-labelledby="modules-title">
       <div class="panel-head"><h2 id="modules-title" data-text="modules"></h2><span class="mono" id="module-count"></span></div>
+      <div id="verify-apps" hidden>
+        <p class="small" data-text="checkFolderHint"></p>
+        <button type="button" id="watch-apps" data-text="watchFolder" hidden></button>
+        <button type="button" id="choose-apps" data-text="checkFolder"></button>
+        <input id="apps-files" type="file" webkitdirectory multiple hidden>
+        <p role="status" id="apps-status" tabindex="-1"></p>
+      </div>
       <div id="modules" class="module-grid"></div>
       <details id="launch-help" hidden>
         <summary data-text="launchHelp"></summary>
@@ -452,6 +510,7 @@ dialog p, .actions { padding: 14px 16px; }
       <span id="count" class="mono" role="status"></span>
     </div>
     <div id="pager" hidden></div>
+    <div id="suggestions" class="actions" hidden></div>
     <div id="results" tabindex="-1" aria-describedby="count"></div>
   </section>
   <div class="layout exchange" id="exchange">
@@ -523,6 +582,16 @@ function workspaceAppearance(params, change) {
   control.value = (["atlas","eims"].includes(ui) ? ui : read(uiKey)) === "eims" ? "eims" : "atlas";
   const valid = value => ["light","dark","auto"].includes(value);
   let mode = valid(params.get("theme")) ? params.get("theme") : read(themeKey);
+  // Earlier server workspaces stored an explicit choice in this tab. Never
+  // replace a current preference or import a server session into a local file.
+  if (!valid(mode) && (location.protocol === "http:" || location.protocol === "https:")) {
+    let previous;
+    try { previous = sessionStorage.getItem("hub-theme"); } catch {}
+    if (previous === "dark" || previous === "light") {
+      mode = previous;
+      save(themeKey,mode);
+    }
+  }
   if (!valid(mode)) mode = "auto";
   function relabel() {
     const ru = root.lang === "ru";
@@ -556,6 +625,35 @@ function workspaceAppearance(params, change) {
 
 const strings = {
   en: {
+    sessionEnded: "Previous register is no longer open",
+    sessionHelp: "This tab held a temporary copy. Resend the register from Handover or reopen a trusted Hub project file. No rows were saved in the browser.",
+    useTraining: "Open the training example",
+    trainingMode: "Training example",
+    fileMode: "Local project file",
+    registerSource: "Register source", temporaryIndex: "Temporary search index",
+    missingRevision: "Not supplied", engineeringRevision: "Engineering revision",
+    locateRow: "Show in the original Handover tab", locatedRow: "Row selected in the original Handover tab.",
+    noSourceTab: "Open the original report in Handover and load the saved row reference.",
+    locateAudit: "Open source in Audit", locateStandard: "Open revision in Standard",
+    sourceCard: "View record and sources", sourceSite: "Site", sourcePosition: "Functional position",
+    instance: "Equipment instance", cell: "Document location", standardRevision: "Standard revision",
+    sourceHash: "Document SHA-256", saveSource: "Save reference", byRow: "See individual records",
+    sourceIndex: "Open a record to check its source document, revision and location.",
+    selectSource: "Follow the instructions in Standard to verify the project and source document.",
+    locatedEditor: "Source selected in the original tab.",
+    accessLost: "Access to the register was withdrawn. The temporary index has been removed.",
+    registerClosed: "The register is no longer connected. Send it again from Handover or use a previously saved reference.",
+    sourceProject: "The source project or site has changed. Send the register again.",
+    sourceRevision: "The requested revision is unavailable. Open that revision and try again.",
+    sourceDocument: "The original document has changed. Open the original copy and try again.",
+    sourceMissing: "The source row or equipment instance could not be verified.",
+    editorClosed: "Open the original project in the application and load the saved reference.",
+    wrongRow: "The original row could not be verified. Check the report and send the register again.",
+    saveRow: "Save row reference",
+    rowSource: "View register source", sourceTime: "Data as of", tagLabel: "Tag",
+    referenceTime: "The launch reference uses the date of the data. No engineering revision was supplied.",
+    indexMode: "Temporary Handover index · Resend after reload",
+    possible: "Possible matches · Choose an exact ID",
     unavailableRoute: "Transfer unavailable", application: "Open application", launchHelp: "Opening apps and saving context",
     openTransfers: "Open transfers", more: "More", contextFile: "Save launch reference", demoPage: "Training page",
     suiteNote: "Applications open in separate tabs. Return to this tab to keep your project. Return to tab focuses the latest tab opened by Hub for that application. Save context creates a local reference JSON. Demo pages use separate training packages.",
@@ -565,10 +663,20 @@ const strings = {
     existingTab: "Already started? Continue in the tab opened by the sender. Opening a new tab starts a separate session.",
     sendStandard: "In Standard, open Export, choose a revision and EDWall-3D 1.1.0, then build the inventory. Select Send to 3D. Check the preview in 3D before choosing Apply.",
     sendModel: "Open a model with tags in 3D and choose Send register to Audit. Audit reconciles the received rows automatically and returns a receipt to 3D.",
+    watchFolder: "Connect Apps folder", checkFolder: "Check a folder copy",
+    folderKept: "The previous folder is still selected.",
+    checkFolderHint: "Before opening an application, select the Apps folder beside this page. Hub checks the selected files before each launch. If you select a copy, choose it again after any changes.",
+    selectFiles: "Cannot connect this folder. Choose a folder copy instead.", goCheck: "Go to folder check",
+    backToSource: "Return to source record", popupBlocked: "Allow a new tab to open this application.",
+    notChecked: "Files not checked", checkingApps: "Checking application files…", correctApp: "File matches this kit",
+    missingApp: "File missing", wrongApp: "Different build", unreadableApp: "Cannot read file",
+    chooseApps: "Select the Apps folder beside this page.", replaceApp: "Extract this kit again into a new folder.",
+    checkedApps: "Matching applications", missingFromKit: "Not included in this kit", verificationBusy: "Checking…",
+    demoCatalog: "Training catalog", demoHidden: "Example hidden",
     catalogwaiting: "Checking the catalog from Handover…",
     catalogreceived: "Catalog received from Handover. Search by exact tag",
     catalogrejected: "Cannot verify the catalog. Send it again from Handover.",
-    sendReview: "In Audit, check the reconciliation and choose Send to Handover. Verify the row count in the receipt. Delivery leaves E16 and customer approval unchanged.",
+    sendReview: "In Audit, check the reconciliation and choose Send to Handover. Verify the row count in the receipt. The engineer and the customer make their decisions separately.",
     sendHub: "In Handover, select Send register to Hub. A new Hub tab verifies the catalog and lets you search by exact tag. The original project stays open.",
     returnComments: "Keep Audit and Handover open. Select a row, write a comment and send it. Reply from either tab as often as needed. Save the history before changing inputs or registers.",
     reviewTransfer: "Audit and Handover · Review options",
@@ -592,12 +700,17 @@ const strings = {
     previousPage: "Previous", nextPage: "Next",
     index: "Project index", query: "Exact tag, document or attribute", demo: "Synthetic demonstration data",
     reviewFile: "Review project file", cancel: "Cancel", apply: "Open project",
+    fileSupport: "Review support note", saveNote: "Save support note", noteNumber: "Reference",
+    noteTime: "Time", noteAction: "Action", noteResult: "Result",
+    noteScope: "Only the text below will be saved. This reference is local to the file. Nothing is sent automatically.",
     id: "Project ID", site: "Site", revision: "Revision", timezone: "Time zone", source: "Project file",
     bundled: "Built-in example", available: "Demo available", unavailable: "Module unavailable",
     serverWorkspace: "Local workspace", outstanding: "Open transfer", none: "None",
-    launch: "Open demo", issued: "Issued", applied: "Applied", pending: "Awaiting confirmation",
+    launch: "Open demo", issued: "Issued", applied: "Applied", pending: "Awaiting receipt",
+    currentTransfer: "Current transfer", previousReceipt: "Previous receipt",
+    pendingDetails: (recipient, revision) => `Awaiting a receipt from ${recipient} for issued revision ${revision}. Approval is separate.`,
     unsent: "No confirmed revision", missing: "No receipt", operation: "Operation",
-    evidence: "Evidence locator", updated: "Last event", receipt: "Last receipt",
+    evidence: "Source record", updated: "Last event", receipt: "Last receipt",
     state: "State", direction: "Direction", package: "Package", rejected: "Rejected by recipient",
     download: "Save route summary", noResults: "No exact matches in this revision.",
     invalid: "Unable to open this file. Select a valid Hub demo project JSON.",
@@ -606,6 +719,35 @@ const strings = {
     tooLarge: "Choose a project up to 32 MiB with at most 100,000 records and 1,000 routes.", emptyRoutes: "No routes in this revision."
   },
   ru: {
+    sessionEnded: "Предыдущий реестр закрыт",
+    sessionHelp: "Вкладка хранила временную копию. Повторно отправьте реестр из Handover или откройте проверенный файл проекта Hub. Строки в браузере не сохранены.",
+    useTraining: "Открыть учебный пример",
+    trainingMode: "Учебный пример",
+    fileMode: "Локальный файл проекта",
+    registerSource: "Источник реестра", temporaryIndex: "Временный поисковый индекс",
+    missingRevision: "Не передана", engineeringRevision: "Инженерная редакция",
+    locateRow: "Показать в исходной вкладке Handover", locatedRow: "Строка выбрана в исходной вкладке Handover.",
+    noSourceTab: "Откройте исходный отчёт в Handover и загрузите сохранённую ссылку на строку.",
+    locateAudit: "Открыть источник в Audit", locateStandard: "Открыть редакцию в Standard",
+    sourceCard: "Показать карточку и источники", sourceSite: "Площадка", sourcePosition: "Функциональная позиция",
+    instance: "Экземпляр оборудования", cell: "Место в документе", standardRevision: "Редакция Standard",
+    sourceHash: "SHA-256 документа", saveSource: "Сохранить ссылку", byRow: "В карточках строк",
+    sourceIndex: "Откройте карточку строки, чтобы сверить документ, его редакцию и место в документе.",
+    selectSource: "Следуйте инструкциям в Standard, чтобы проверить проект и исходный документ.",
+    locatedEditor: "Источник выбран в исходной вкладке.",
+    accessLost: "Доступ к реестру отозван. Временный указатель удалён.",
+    registerClosed: "Связь с реестром прервана. Передайте его снова из Handover или используйте ранее сохранённую ссылку.",
+    sourceProject: "Проект или площадка изменились. Передайте реестр заново.",
+    sourceRevision: "Запрошенная редакция недоступна. Откройте её и повторите переход.",
+    sourceDocument: "Документ изменился. Откройте исходную копию и повторите переход.",
+    sourceMissing: "Не удалось подтвердить строку источника или экземпляр оборудования.",
+    editorClosed: "Откройте исходный проект в приложении и загрузите сохранённую ссылку.",
+    wrongRow: "Не удалось подтвердить исходную строку. Сверьте отчёт и повторите передачу реестра.",
+    saveRow: "Сохранить ссылку на строку",
+    rowSource: "Показать источник строки", sourceTime: "Данные на", tagLabel: "Обозначение",
+    referenceTime: "В справке о переходе указана дата данных. Инженерная редакция не передана.",
+    indexMode: "Временный индекс Handover · После обновления отправьте повторно",
+    possible: "Возможные совпадения · Выберите точный ID",
     unavailableRoute: "Передача недоступна", application: "Открыть приложение", launchHelp: "Запуск приложений и сохранение контекста",
     openTransfers: "Открытые передачи", more: "Ещё", contextFile: "Скачать справку о переходе", demoPage: "Учебная страница",
     suiteNote: "Приложения откроются в отдельных вкладках. Чтобы продолжить работу с проектом, вернитесь в эту вкладку. «Вернуться во вкладку» открывает последнюю вкладку этого приложения, запущенную из Хаба. Контекст сохраняется локально в справочный JSON. Стенды используют отдельные учебные пакеты.",
@@ -615,10 +757,20 @@ const strings = {
     existingTab: "Уже начали обмен? Продолжайте во вкладке, которую открыл отправитель. В новой вкладке начнётся отдельный сеанс.",
     sendStandard: "В разделе «Экспорт» Standard выберите ревизию и EDWall-3D 1.1.0. Подготовьте опись и нажмите «Передать в 3D». Проверьте данные в 3D перед применением.",
     sendModel: "В 3D откройте модель с тегами и нажмите «Передать реестр в Audit». Audit автоматически сверит полученные строки и вернёт квитанцию в 3D.",
+    watchFolder: "Подключить папку Apps", checkFolder: "Проверить копию папки",
+    folderKept: "Сохранён прежний выбор папки.",
+    checkFolderHint: "Перед запуском выберите папку Apps рядом с этой страницей. Hub сверяет выбранные файлы при каждом запуске. Если выбрана копия папки, после изменений выберите её заново.",
+    selectFiles: "Не удалось подключить папку. Выберите копию папки.", goCheck: "К проверке папки",
+    backToSource: "Вернуться к исходной строке", popupBlocked: "Разрешите открытие приложения в новой вкладке.",
+    notChecked: "Файлы не проверены", checkingApps: "Проверка файлов приложений…", correctApp: "Файл соответствует комплекту",
+    missingApp: "Файл отсутствует", wrongApp: "Другая сборка", unreadableApp: "Не удалось прочитать файл",
+    chooseApps: "Выберите папку Apps рядом с этой страницей.", replaceApp: "Повторно распакуйте этот комплект в новую папку.",
+    checkedApps: "Совпало приложений", missingFromKit: "Нет в комплекте", verificationBusy: "Идёт проверка…",
+    demoCatalog: "Учебный каталог", demoHidden: "Пример скрыт",
     catalogwaiting: "Проверяем каталог из Handover…",
     catalogreceived: "Каталог из Handover принят. Ищите по точному тегу",
     catalogrejected: "Не удалось проверить каталог. Отправьте его снова из Handover.",
-    sendReview: "Проверьте сверку в Audit и нажмите «Передать в Handover». Сверьте число строк в квитанции. Статус E16 и решение заказчика не меняются.",
+    sendReview: "Проверьте сверку в Audit и нажмите «Передать в Handover». Сверьте число строк в квитанции. Передача не означает согласования инженером или приёмки заказчиком.",
     sendHub: "В Handover выберите «Передать реестр в Hub». Новая вкладка Hub проверит каталог и откроет поиск по точному тегу. Исходный проект останется открытым.",
     returnComments: "Оставьте Audit и Handover открытыми. Выберите строку, напишите замечание и отправьте его. Из обеих вкладок можно отвечать многократно. Перед сменой данных сохраните историю.",
     reviewTransfer: "Audit и Handover · Варианты проверки",
@@ -641,12 +793,17 @@ const strings = {
     sheet: "Лист 01", route: "Сведения о маршруте", register: "Журнал передач",
     previousPage: "Назад", nextPage: "Далее", index: "Указатель проекта", query: "Точный тег, документ или атрибут", demo: "Синтетические демонстрационные данные",
     reviewFile: "Проверка файла проекта", cancel: "Отмена", apply: "Открыть проект",
+    fileSupport: "Просмотреть обращение", saveNote: "Сохранить обращение", noteNumber: "Номер обращения",
+    noteTime: "Время", noteAction: "Действие", noteResult: "Результат",
+    noteScope: "Сохранится только текст ниже. Номер действует в пределах этого файла. Автоматической отправки нет.",
     id: "ID проекта", site: "Установка", revision: "Ревизия", timezone: "Часовой пояс", source: "Файл проекта",
     bundled: "Встроенный пример", available: "Стенд доступен", unavailable: "Модуль недоступен",
     serverWorkspace: "Локальная рабочая область", outstanding: "Открытая передача", none: "Нет",
-    launch: "Открыть стенд", issued: "Выпущено", applied: "Применено", pending: "Ожидается подтверждение",
+    launch: "Открыть стенд", issued: "Выпущено", applied: "Применено", pending: "Ожидается квитанция",
+    currentTransfer: "Текущая передача", previousReceipt: "Предыдущая квитанция",
+    pendingDetails: (recipient, revision) => `Ждём квитанцию от ${recipient} по выпущенной редакции ${revision}. Согласование проходит отдельно.`,
     unsent: "Нет подтверждённой ревизии", missing: "Нет квитанции", operation: "Операция",
-    evidence: "Адрес доказательства", updated: "Последнее событие", receipt: "Последняя квитанция",
+    evidence: "Источник сведений", updated: "Последнее событие", receipt: "Последняя квитанция",
     state: "Состояние", direction: "Направление", package: "Пакет", rejected: "Отклонено получателем",
     download: "Сохранить сводку маршрута", noResults: "В этой ревизии точных совпадений нет.",
     invalid: "Не удалось открыть файл. Выберите корректный JSON демонстрационного проекта Hub.",
@@ -852,7 +1009,7 @@ function composePackage(route, item) {
     checkbox.type = "checkbox";
     checkbox.checked = candidate.operation === route.operation;
     const label = element("label", undefined, "recipient");
-    label.append(checkbox, document.createTextNode(candidate.to + " · " + candidate.id));
+    label.append(checkbox, document.createTextNode(candidate.to + " · " + routeName(candidate) + " · " + candidate.issued));
     choices.append(label);
     return checkbox;
   });
@@ -937,7 +1094,10 @@ const maxProjectBytes = 32 * 1024 * 1024;
 const maxRecords = 100000;
 const maxRoutes = 1000;
 const maxFieldLength = 240;
-const validText = (value) => typeof value === "string" && value.length <= maxFieldLength && value.trim();
+// Strings encoded in files and launch links must round-trip without replacement.
+const boundedText = (value, maximum) => typeof value === "string" &&
+  value.length <= maximum && value.trim() && !/[\0\uD800-\uDFFF]/u.test(value);
+const validText = value => boundedText(value, maxFieldLength);
 const localized = (value) => validText(value?.en) && validText(value?.ru);
 const unique = (values) => new Set(values).size === values.length;
 const utc = (value) => typeof value === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(value)
@@ -965,23 +1125,41 @@ function validate(data) {
     || !unique(routes.map(({operation}) => operation))) return false;
   return records.every((record) =>
     record && [record.tag, record.document, record.attribute, record.revision, record.evidence].every(validText)
-    && localized(record.name) && moduleIds.has(record.module));
+    && localized(record.name) && moduleIds.has(record.module)
+    && (record.aliases === undefined || (Array.isArray(record.aliases) && record.aliases.length <= 16
+      && record.aliases.every(validText) && unique(record.aliases))));
 }
 
 // Bound allocation before JSON.parse, including unexpected properties and arrays.
 // A catalog record with a bilingual name needs four levels and eight commas.
 function boundedStructure(text) {
-  let quoted = false, depth = 0, separators = 0;
+  const containers = [];
+  let separators = 0;
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
-    if (quoted && c === "\\") i++;
-    else if (c === '"') quoted = !quoted;
-    else if (!quoted) {
-      if (c === "{" || c === "[") {
-        if (++depth > 8) return false;
-      } else if (c === "}" || c === "]") depth--;
-      else if (c === "," && ++separators > 1500000) return false;
-    }
+    if (c === '"') {
+      const start = i;
+      let escaped = false;
+      while (++i < text.length && text[i] !== '"') {
+        if (text[i] === "\\") { escaped = true; i++; }
+      }
+      // JSON.parse retains only the final value of a repeated key. Check the
+      // decoded key in its own object, never across different record rows.
+      const keys = containers[containers.length - 1];
+      if (keys) {
+        let after = i + 1;
+        while (after < text.length && /[ \r\n\t]/.test(text[after])) after++;
+        if (text[after] === ":") {
+          const key = escaped ? JSON.parse(text.slice(start, i + 1)) : text.slice(start + 1, i);
+          if (keys.has(key)) return false;
+          keys.add(key);
+        }
+      }
+    } else if (c === "{" || c === "[") {
+      if (containers.length === 8) return false;
+      containers.push(c === "{" ? new Set() : null);
+    } else if (c === "}" || c === "]") containers.pop();
+    else if (c === "," && ++separators > 1500000) return false;
   }
   return true;
 }
@@ -995,10 +1173,32 @@ async function readProjectFile(file) {
   return validate(data) ? {data} : {error: "invalid"};
 }
 
+// Only verified catalog rows have source references. A project file cannot grant one.
+const sourceRows = new WeakMap();
+function sourceKeys(row) {
+  const ref = sourceRows.get(row);
+  return ref ? [ref.tag,ref.position,ref.instance,ref.document] : [];
+}
+
+// Suggestions never change key identity or establish a link between records.
+function suggestRecords(records, query, limit = 8) {
+  const fold = value => value.replace(/\s+/gu, "").toLowerCase();
+  const needle = fold(query);
+  if (!needle || query.length > maxFieldLength) return [];
+  const choices = new Set();
+  for (const row of records) {
+    if ([row.tag, row.document, row.attribute, row.name.en, row.name.ru, ...(row.aliases ?? []), ...sourceKeys(row)]
+        .some(value => fold(value).includes(needle))) choices.add(sourceRows.get(row)?.tag ?? row.tag);
+    if (choices.size >= limit) break;
+  }
+  return [...choices];
+}
+
 function searchRecords(records, query) {
   if (!query) return records;
   if (query.length > maxFieldLength) return [];
-  return records.filter(item => item.tag === query || item.document === query || item.attribute === query);
+  return records.filter(item => item.tag === query || item.document === query || item.attribute === query ||
+    (sourceRows.has(item) && sourceKeys(item).includes(query)));
 }
 
 const byId = (id) => document.getElementById(id);
@@ -1007,7 +1207,122 @@ const entries = new Map(profile.modules.filter((name) => moduleIds.has(name)).ma
 // Only the trusted build profile can supply launch targets. Project JSON cannot.
 const applications = new Map(Object.entries(profile.applications ?? {}));
 const hasDemo = (module) => module.demoEntry && entries.has(module.id);
-const hasEntry = (module) => applications.size ? applications.has(module.id) : hasDemo(module);
+const appChecks = new Map();
+let appSelection, checkingApps = false, otherFolder = false;
+const blockedApp = id => checkingApps || appChecks.get(id) !== "correctApp";
+const appNotice = id => checkingApps ? "verificationBusy" : appChecks.get(id) ?? "notChecked";
+const hasEntry = module => applications.size ? applications.has(module.id) && !blockedApp(module.id) : hasDemo(module);
+
+// File pages cannot read arbitrary paths. Request only the Apps directory.
+// Prefer a live directory handle. A folder input supplies read-only snapshots.
+async function appFileState(app, selection) {
+  try {
+    let file;
+    if (selection.directory) {
+      const parts = app.entry.split("/").slice(1);
+      const name = parts.pop();
+      let folder = selection.directory;
+      for (const part of parts) folder = await folder.getDirectoryHandle(part);
+      file = await (await folder.getFileHandle(name)).getFile();
+    } else file = selection.files.get(app.entry);
+    if (file === undefined) return "missingApp";
+    if (!file || file.size !== app.bytes) return "wrongApp";
+    const hash = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+    const value = Array.from(new Uint8Array(hash), n => n.toString(16).padStart(2, "0")).join("");
+    return value === app.sha256 ? "correctApp" : "wrongApp";
+  } catch (error) {
+    return error.name === "NotFoundError" ? "missingApp" : "unreadableApp";
+  }
+}
+
+function paintChecks(focus) {
+  if (recovering) return;
+  renderCatalog();
+  // A source card keeps its original row, filter, buttons and active return port.
+  if (!active.provenance) renderSearch();
+  else {
+    for (const button of document.querySelectorAll("#results [data-locate=Standard]")) {
+      const note = button.parentElement.querySelector("[role=status]");
+      if (note.dataset.files) note.textContent = blockedApp("Standard") ? tr(appNotice("Standard")) : "";
+    }
+  }
+  if (focus) byId("apps-status").focus();
+}
+
+async function checkAppFiles(selection) {
+  if (checkingApps) return;
+  const changed = selection !== appSelection;
+  if (changed) {
+    otherFolder = false;
+    checkingApps = true;
+    appSelection = selection;
+    paintChecks(false);
+  }
+  const results = new Map();
+  for (const [id,app] of applications) {
+    results.set(id,await appFileState(app,selection));
+    if (appSelection !== selection) return;
+  }
+  checkingApps = false;
+  const update = [...results].some(([id,state]) => appChecks.get(id) !== state);
+  for (const [id,state] of results) appChecks.set(id,state);
+  if (changed || update) paintChecks(changed);
+}
+
+async function confirmLaunch(id) {
+  if (blockedApp(id)) return false;
+  const selection = appSelection;
+  const state = await appFileState(applications.get(id),selection);
+  if (appSelection !== selection || checkingApps) return false;
+  if (state === "correctApp") return !blockedApp(id);
+  appChecks.set(id,state);
+  paintChecks(true);
+  return false;
+}
+
+if (applications.size && [...applications.values()].every(app => /^[0-9a-f]{64}$/.test(app.sha256) &&
+    Number.isSafeInteger(app.bytes) && app.bytes >= 0)) {
+  const input = byId("apps-files"), watch = byId("watch-apps");
+  byId("verify-apps").hidden = false;
+  watch.hidden = typeof window.showDirectoryPicker !== "function";
+  watch.addEventListener("click", async () => {
+    try {
+      const directory = await window.showDirectoryPicker({mode:"read"});
+      if (directory.name !== "Apps") {
+        otherFolder = true;
+        return paintChecks(true);
+      }
+      await checkAppFiles({directory});
+    } catch (error) {
+      if (error.name !== "AbortError") {
+        byId("apps-status").textContent = tr("selectFiles");
+        byId("choose-apps").focus();
+      }
+    }
+  });
+  byId("choose-apps").addEventListener("click", () => input.click());
+  input.addEventListener("change", () => {
+    const files = new Map();
+    for (const file of input.files) {
+      const path = file.webkitRelativePath;
+      files.set(path, files.has(path) ? null : file);
+    }
+    input.value = "";
+    if (!files.size) return;
+    if (![...files.keys()].every(path => path.startsWith("Apps/"))) {
+      otherFolder = true;
+      return paintChecks(true);
+    }
+    checkAppFiles({files});
+  });
+  window.addEventListener("focus", () => {
+    if (appSelection && !checkingApps) checkAppFiles(appSelection);
+  });
+}
+
+function focusAppChoice() {
+  byId(byId("watch-apps").hidden ? "choose-apps" : "watch-apps").focus();
+}
 
 function element(tag, value, className) {
   const item = document.createElement(tag);
@@ -1037,6 +1352,8 @@ const fixture = JSON.parse(byId("fixture").textContent);
 if (!validate(fixture)) throw new Error("Invalid bundled Hub project");
 const catalog = [{data: fixture, filename: null, query: "", operation: fixture.routes[0]?.operation}];
 let active = catalog[0];
+let recovering = !profile.server && history.state?.temporaryRegister === true &&
+  !location.hash.startsWith("#edwall-handover=");
 let pendingFile;
 let importRequest = 0;
 let language = "en";
@@ -1058,7 +1375,13 @@ function contextParams() {
 
 // Keep both groups current without replacing a focused link or the current route button.
 function syncLaunchContext() {
-  if (active.packet || location.hash.startsWith("#edwall-handover=")) return;
+  if (location.hash.startsWith("#edwall-handover=")) return;
+  if (!profile.server && (recovering || active !== catalog[0])) {
+    // Persist no scope, digest, row IDs, query or file path, even in the URL.
+    const marker = {temporaryRegister: true, scheme: byId("theme").value, language};
+    try { history.replaceState(marker, ""); } catch { /* Some file readers deny history access. */ }
+    return;
+  }
   const params = contextParams();
   for (const link of document.querySelectorAll("a[data-demo]")) {
     const target = new URL(link.href);
@@ -1093,7 +1416,7 @@ function syncLaunchContext() {
 }
 
 function launchDemo(module, record) {
-  if (!hasDemo(module)) return element("span", tr("unavailable"), "status");
+  if (!hasDemo(module)) return element("span", tr(profile.server ? "demoHidden" : "unavailable"), "status");
   const params = contextParams();
   if (record) {
     params.set("tag", record.tag);
@@ -1109,6 +1432,7 @@ function launchDemo(module, record) {
 }
 
 function saveContext(module, record) {
+  if (active.provenance && !canUseRegister(active)) return;
   const {id, revision, site} = active.data.project;
   const route = visibleRoutes(active).find(item => item.operation === active.operation);
   const reference = {
@@ -1147,20 +1471,21 @@ function refreshTabs() {
   }
 }
 
-function openFromHub(event, id, url) {
-  // Modified clicks keep native link behavior and noopener protection.
-  if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+async function openFromHub(event, id, app) {
+  event.preventDefault();
+  if (event.button || blockedApp(id) || !event.currentTarget.isConnected) return;
   const tab = window.open("about:blank", "_blank");
-  if (!tab) return;
+  if (!tab) return notice("popupBlocked");
   try {
-    // Disown the opener before any app code runs. Only retain a handle for focus.
     tab.opener = null;
+    if (!await confirmLaunch(id) || tab.closed) return tab.close();
+    const url = new URL(app.entry, location.href);
+    if (app.preferences) url.search = new URLSearchParams({lang:language,theme,ui:document.documentElement.dataset.interface});
     tab.location.replace(url);
   } catch {
     tab.close();
-    return;
+    return notice("popupBlocked");
   }
-  event.preventDefault();
   launchedTabs.set(id, tab);
   refreshTabs();
 }
@@ -1185,7 +1510,11 @@ function showStep(step, moveFocus = false) {
   const actions = byId("workflow-actions");
   const connected = step.from === "Handover";
   byId("workflow-hint").hidden = connected;
-  if (connected) {
+  const blocked = [step.from, step.to].find(id => applications.has(id) && blockedApp(id));
+  if (blocked) {
+    actions.replaceChildren(element("strong", blocked + " · " + tr(appNotice(blocked))));
+    if (!checkingApps) actions.append(control(tr("goCheck"),focusAppChoice));
+  } else if (connected) {
     // A new receiver page has no channel to the original Audit tab.
     actions.replaceChildren(element("strong", tr("useReceiver")));
   } else {
@@ -1220,21 +1549,31 @@ window.addEventListener("focus", refreshTabs);
 function launch(module, record) {
   if (!applications.size) return launchDemo(module, record);
   const app = applications.get(module.id);
-  if (!app) return element("span", tr("unavailable"), "status");
+  if (!app) return element("span", tr("missingFromKit"), "status");
+  if (blockedApp(module.id)) return element("span", tr(appNotice(module.id)), checkingApps || !appChecks.has(module.id) ? "status" : "status rejected");
   const label = tr("application") + " · " + module.id;
   const link = element("a", record ? label : tr("application"));
   link.setAttribute("aria-label", label);
-  link.href = app.entry + (app.preferences ? "?" + new URLSearchParams({lang: language, theme, ui: document.documentElement.dataset.interface}) : "");
+  // No static href, including for the context menu or modified clicks. Each
+  // launch must recheck the selected file before navigating the reserved tab.
+  link.setAttribute("role","button");
+  link.tabIndex = 0;
   link.dataset.application = module.id;
-  link.target = "_blank";
-  link.rel = "noopener noreferrer";
-  link.addEventListener("click", event => openFromHub(event, module.id, link.href));
+  link.addEventListener("click", event => openFromHub(event, module.id, app));
+  link.addEventListener("keydown", event => {
+    if (!event.repeat && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      link.click();
+    }
+  });
   return link;
 }
 
 function contextButton(module, record) {
-  const save = control(tr("contextFile"), () => saveContext(module, record), "context-file");
-  save.setAttribute("aria-label", tr("contextFile") + " · " + (record?.tag ?? module.id));
+  const caption = tr(record && active.provenance && registerSources.has(active) ? "saveRow" : "contextFile");
+  const save = control(caption, () => saveContext(module, record), "context-file");
+  const ref = sourceRows.get(record);
+  save.setAttribute("aria-label", caption + " · " + (ref ? [ref.tag,ref.site,ref.instance].join(" · ") : record?.tag ?? module.id));
   return save;
 }
 
@@ -1261,24 +1600,43 @@ function showCompatibility() {
 }
 byId("compatibility").addEventListener("change", showCompatibility);
 
+function indexTime(info) {
+  return info.asOf.replace("T", " ").replace("Z", " UTC");
+}
+
 function renderCatalog() {
   const {project, modules} = active.data;
-  byId("projects").replaceChildren(...catalog.map(({data}, index) => {
-    const option = element("option", data.project.id + " / " + data.project.revision);
+  const projectLabel = active.packet ? project.name[language] : project.id;
+  const info = active.provenance;
+  const edition = info ? tr("temporaryIndex") : project.revision;
+  byId("projects").replaceChildren(...catalog.map(({data, packet, provenance}, index) => {
+    const option = element("option", packet ? data.project.name[language] + " · " + indexTime(provenance)
+      : data.project.id + " / " + data.project.revision);
     option.value = index;
     return option;
   }));
   byId("projects").value = catalog.indexOf(active);
-  byId("context").textContent = project.id + " / " + project.site + " / " + project.revision
+  byId("context").textContent = projectLabel + " / " + project.site + " / " + edition
     + (profile.server ? " · Server" : " · Portable");
   byId("project-name").textContent = project.name[language];
-  byId("project-scope").textContent = active.scope ?? project.scope[language];
+  const scope = active.scope ?? project.scope[language];
+  byId("project-scope").textContent = active.packet
+    ? scope.replace(/^[a-f0-9]{32}\//i, "Standard · ").replace(/^3D\/[a-f0-9]{64}$/, "3D · Model.xlsx")
+    : scope;
   if (!profile.server) {
     const state = byId("catalog-receipt").dataset.state;
     catalogStatus(active.packet ? "received" : state === "received" ? "" : state ?? "");
   }
-  byId("diagram-revision").textContent = project.id + " / " + project.revision;
+  byId("diagram-revision").textContent = projectLabel + " / " + edition;
+  if (profile.server) byId("modules-title").textContent = tr("demoCatalog");
   byId("module-count").textContent = modules.filter(hasEntry).length + " / " + modules.length;
+  if (!byId("verify-apps").hidden) {
+    byId("choose-apps").disabled = checkingApps;
+    byId("watch-apps").disabled = checkingApps;
+    const count = [...appChecks.values()].filter(state => state === "correctApp").length;
+    byId("apps-status").textContent = otherFolder ? tr("chooseApps") + (appSelection ? " " + tr("folderKept") : "") : checkingApps ? tr("checkingApps")
+      : !appChecks.size ? tr("notChecked") : tr("checkedApps") + " " + count + " / " + applications.size;
+  }
   const outstanding = visibleRoutes(active).filter(route => route.state !== "applied");
   const pending = outstanding[0];
   const attention = byId("attention");
@@ -1290,7 +1648,7 @@ function renderCatalog() {
     const select = element("select");
     select.setAttribute("aria-label", tr("outstanding"));
     for (const route of outstanding) {
-      select.add(new Option(route.operation + " · " + routeStatus(route), route.operation));
+      select.add(new Option(directed(route) + " · " + route.issued + " · " + routeStatus(route), route.operation));
     }
     if (outstanding.some(route => route.operation === active.operation)) select.value = active.operation;
     attention.append(select, control(tr("route"), () => {
@@ -1301,18 +1659,29 @@ function renderCatalog() {
       byId("route-id").focus();
     }));
   }
-  byId("passport").replaceChildren(...details([
-    ["id", project.id], ["site", project.site], ["revision", project.revision],
-    ["timezone", project.timezone], ["source", profile.server ? tr("serverWorkspace") : active.filename ?? tr("bundled")],
-    ["outstanding", pending ? pending.operation + " · " + routeStatus(pending) : tr("none")]
+  byId("passport-title").textContent = tr(info ? "registerSource" : "passport");
+  byId("passport").replaceChildren(...details(info ? [
+    ["source", info.source + " → " + info.sender],
+    ["sourceTime", indexTime(info)],
+    ["engineeringRevision", info.linked ? tr("byRow") : info.engineeringRevision ?? tr("missingRevision")],
+    ["evidence", tr(info.linked ? "sourceIndex" : "referenceTime")]
+  ] : [
+    ["id", projectLabel], ["site", project.site], ["revision", project.revision],
+    ["timezone", project.timezone], ["source", profile.server ? tr("serverWorkspace") : active.packet ? "Handover" : active.filename ?? tr("bundled")],
+    ["outstanding", pending ? directed(pending) + " · " + routeStatus(pending) : tr("none")]
   ]).children);
   byId("modules").replaceChildren(...modules.map((module) => {
     const card = element("article");
     const app = applications.get(module.id);
     const description = app ? "Portable · v" + app.version
-      : !applications.size && hasDemo(module) ? tr("demoPage") : module.edition;
+      : profile.server || (!applications.size && hasDemo(module)) ? tr("demoPage") : module.edition;
     card.append(element("h3", module.id), element("p", description, "small"), launch(module));
-    if (app) card.insertBefore(resumeTab(module.id), card.lastChild);
+    if (app && !blockedApp(module.id)) {
+      card.insertBefore(resumeTab(module.id), card.lastChild);
+      if (appChecks.has(module.id)) card.append(element("p", tr("correctApp"), "small file-verified"));
+    } else if (app && !checkingApps && appChecks.has(module.id)) {
+      card.append(element("p", tr("replaceApp"), "small"), element("code", app.entry, "record-evidence"));
+    }
     if (!profile.server) {
       const more = element("details");
       more.append(element("summary", tr("more")), contextButton(module));
@@ -1357,9 +1726,16 @@ function routeControl(route, label, className) {
   return button;
 }
 
+function routeName(route) {
+  const names = {E02:["Published requirements", "Опубликованные требования"],
+    E12:["Checked data", "Проверенные данные"], E16:["Agreed data", "Согласованные данные"],
+    E04:["Handover requirements", "Требования к сдаче"], E17:["Approved model", "Проверенная модель"]};
+  return names[route.id]?.[language === "ru" ? 1 : 0] ?? directed(route);
+}
+
 function renderRoute(routes = visibleRoutes(active)) {
   const route = routes.find(({operation}) => operation === active.operation);
-  byId("route-id").textContent = route?.operation ?? "";
+  byId("route-id").textContent = route ? directed(route) : "";
   if (!route) {
     byId("route").replaceChildren(element("p", tr("emptyRoutes"), "route-actions"));
     return;
@@ -1369,17 +1745,26 @@ function renderRoute(routes = visibleRoutes(active)) {
   const step = steps.find(item => item.from === route.from && item.to === route.to);
   if (step) actions.append(control(tr("viewStep"), () => showStep(step, true), "route-guide"));
   const lastReceipt = route.lastReceipt ?? route.receipt;
+  const waiting = route.state === "pending";
+  const receiptLabel = waiting && lastReceipt ? "previousReceipt" : "receipt";
+  let source = route.evidence;
+  if (active.data === fixture && language === "ru") {
+    source = source.replace(" / publication register / ", " / реестр публикаций / ")
+      .replace(" / export / ", " / выгрузка / ");
+  }
   byId("route").replaceChildren(details([
-    ["direction", directed(route)], ["package", route.id + " / " + route.package],
+    ["direction", directed(route)], ["package", routeName(route)],
     ["issued", route.issued], ["applied", applied(route)], ["state", routeStatus(route)],
-    ["receipt", lastReceipt ? lastReceipt.id + " · " + lastReceipt.at : tr("missing")],
-    ["updated", route.at], ["evidence", route.evidence]
+    ...(waiting ? [["currentTransfer", tr("pendingDetails")(route.to, route.issued)]] : []),
+    [receiptLabel, lastReceipt ? tr("revision") + " " + (lastReceipt.issued ?? lastReceipt.revision) + " · " + indexTime({asOf: lastReceipt.at}) : tr("missing")],
+    ["updated", indexTime({asOf: route.at})], ["evidence", source]
   ]), publicationDetails(route), actions);
   if (!profile.server) actions.append(portableExchange(route));
 }
 
 const routesPerPage = 50;
 function renderFlow(printAll = false, keepDetail = false) {
+  if (recovering) return;
   const all = visibleRoutes(active);
   const index = Math.max(0, all.findIndex(route => route.operation === active.operation));
   const start = Math.floor(index / routesPerPage) * routesPerPage;
@@ -1398,7 +1783,7 @@ function renderFlow(printAll = false, keepDetail = false) {
   if (register) renderRegister(routes);
   else byId("diagram").replaceChildren(...routes.map((route) => {
     const lane = element("div", undefined, "lane");
-    const edge = routeControl(route, route.id + " · " + route.package, "edge");
+    const edge = routeControl(route, routeName(route), "edge");
     edge.append(element("code", route.issued + " → " + applied(route)), element("small", routeStatus(route)));
     lane.append(element("div", route.from, "node"), edge, element("div", route.to, "node"));
     return lane;
@@ -1418,11 +1803,11 @@ function renderRegister(routes) {
   for (const route of routes) {
     const row = body.insertRow();
     row.classList.toggle("selected", route.operation === active.operation);
-    for (const value of [directed(route), route.package, route.issued, applied(route)]) {
+    for (const value of [directed(route), routeName(route), route.issued, applied(route)]) {
       row.insertCell().textContent = value;
     }
     row.insertCell().append(status(route));
-    row.insertCell().append(routeControl(route, route.operation, "mono"));
+    row.insertCell().append(routeControl(route, tr("route"), "mono"));
   }
   byId("register").replaceChildren(table);
 }
@@ -1448,6 +1833,8 @@ window.addEventListener("afterprint", () => {
 });
 
 function renderSearch() {
+  if (recovering) return;
+  byId("verify-apps").querySelector("[data-back-source]")?.remove();
   const query = active.query;
   const records = searchRecords(active.data.records, query);
   byId("count").textContent = records.length + " / " + active.data.records.length;
@@ -1473,14 +1860,49 @@ function renderSearch() {
     const row = element("div", undefined, "result");
     const module = active.data.modules.find(({id}) => id === item.module);
     const reference = element("span", undefined, "record-reference small");
-    reference.append(tr("document") + " ", element("code", item.document, "record-document"),
-      " · " + tr("revision") + " ", element("code", item.revision, "record-revision"),
-      element("span", item.evidence, "record-evidence"));
-    row.append(element("code", item.tag), element("strong", item.name[language]),
-      element("code", item.attribute), reference, launch(module, item));
+    const info = active.provenance;
+    const ref = sourceRows.get(item);
+    if (info) {
+      row.dataset.position = active.data.records.indexOf(item) + 1;
+      const source = element("details", undefined, "index-source");
+      source.append(element("summary", tr(ref ? "sourceCard" : "rowSource")), details([
+        ["sourceTime", indexTime(info)],
+        ["engineeringRevision", ref?.revision ?? tr("missingRevision")],
+        ...(ref ? [["id",ref.project],["sourceSite",ref.site],["sourcePosition",ref.position],["instance",ref.instance],
+          ["document",ref.document],["cell",ref.cell],["standardRevision",ref.standard?.revision ?? tr("missingRevision")],
+          ["sourceHash",ref.source]] : []),
+        ["evidence", item.evidence]
+      ]), element("p", "Audit · SHA-256 " + info.packet), element("p", "Handover · SHA-256 " + info.catalogDigest));
+      if (ref && registerSources.has(active)) {
+        source.append(editorControl(active,item,"Audit"));
+        if (ref.standard) source.append(editorControl(active,item,"Standard"));
+      }
+      reference.append(source);
+    } else {
+      reference.append(tr("document") + " ", element("code", item.document, "record-document"),
+        " · " + tr("revision") + " ", element("code", item.revision, "record-revision"),
+        element("span", item.evidence, "record-evidence"));
+    }
+    row.append(element("code", ref?.tag ?? item.tag),
+      element("strong", ref ? [ref.site,ref.position,ref.instance].join(" · ") : item.name[language]),
+      element("code", ref ? ref.document + " · " + ref.revision : info ? tr("tagLabel") : item.attribute),
+      reference, info && registerSources.has(active) ? originalRow(active,item) : launch(module, item));
     if (!profile.server) row.append(contextButton(module, item));
     return row;
   }));
+  const hints = byId("suggestions");
+  hints.replaceChildren();
+  const choices = !records.length && query ? suggestRecords(active.data.records, query) : [];
+  hints.hidden = !choices.length;
+  if (choices.length) {
+    hints.append(element("span", tr("possible") + " · " + active.data.project.site));
+    for (const id of choices) hints.append(control(id, () => {
+      active.offset = 0;
+      active.query = byId("query").value = id;
+      renderSearch();
+      byId("results").focus();
+    }, "secondary"));
+  }
   const tooLong = query.length > maxFieldLength;
   byId("query").setAttribute("aria-invalid", String(tooLong));
   byId("query").setAttribute("aria-describedby", tooLong ? "count results" : "count");
@@ -1492,6 +1914,14 @@ function render() {
   document.documentElement.lang = language;
   preferences.relabel();
   for (const item of document.querySelectorAll("[data-text]")) item.textContent = tr(item.dataset.text);
+  byId("recovery").hidden = !recovering;
+  byId("workspace").hidden = recovering;
+  byId("workspace-kind").textContent = profile.server ? "" :
+    tr(active.packet ? "indexMode" : active.filename ? "fileMode" : "trainingMode");
+  if (recovering) {
+    byId("recovery-title").focus();
+    return;
+  }
   byId("query").value = active.query;
   showCompatibility();
   renderCatalog();
@@ -1499,14 +1929,57 @@ function render() {
   renderSearch();
 }
 
-function notice(key) {
+let fileIssue;
+function previewFileIssue() {
+  if (!fileIssue) return;
+  const {reference, time, reason} = fileIssue;
+  const text = ["EDWall Hub Portable 0.3.5", tr("noteNumber") + " · " + reference,
+    tr("noteTime") + " · " + time.toLocaleString(language === "ru" ? "ru-RU" : "en-GB",{timeZone:"UTC"}) + " UTC",
+    tr("noteAction") + " · " + tr("openFile"), tr("noteResult") + " · " + tr(reason)].join("\n");
+  const dialog = element("dialog");
+  dialog.id = "file-note";
+  dialog.setAttribute("aria-label",tr("fileSupport"));
+  const buttons = element("div",undefined,"actions");
+  buttons.append(control(tr("cancel"),() => dialog.close()),control(tr("saveNote"),() => {
+    if (!dialog.open || fileIssue?.reference !== reference) return;
+    const link = element("a");
+    link.href = URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));
+    link.download = "EDWall-Hub-" + reference + ".txt";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href),1000);
+    dialog.close();
+  },"primary"));
+  dialog.append(element("h2",tr("fileSupport"),"panel-head"),element("p",tr("noteScope")),element("pre",text),buttons);
+  dialog.addEventListener("close",() => dialog.remove(),{once:true});
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+function notice(key, translate = false) {
+  byId("recovery-error").textContent = recovering && key ? tr(key) : "";
   byId("notice").dataset.key = key ?? "";
   byId("notice").textContent = key ? tr(key) : "";
   byId("notice").hidden = !key;
+  if (profile.server) return;
+  byId("file-note")?.close();
+  byId("file-support")?.remove();
+  if (!["invalid","tooLarge","conflict"].includes(key)) {
+    fileIssue = undefined;
+    return;
+  }
+  if (!translate || fileIssue?.reason !== key) {
+    const numbers = crypto.getRandomValues(new Uint32Array(2));
+    const reference = Array.from(numbers,n => String(n % 100000000).padStart(8,"0")).join("");
+    fileIssue = {reason:key,time:new Date(),reference};
+  }
+  const button = control(tr("fileSupport"),previewFileIssue);
+  button.id = "file-support";
+  button.setAttribute("aria-haspopup","dialog");
+  byId(recovering ? "recovery-error" : "notice").after(button);
 }
 
 document.addEventListener("keydown", event => {
-  if ((!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey ||
+  if (recovering || (!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey ||
       event.code !== "KeyK" || document.querySelector("dialog[open]")) return;
   event.preventDefault();
   byId("query").focus();
@@ -1515,9 +1988,10 @@ document.addEventListener("keydown", event => {
 byId("language").addEventListener("change", (event) => {
   language = event.target.value;
   render();
-  notice(byId("notice").dataset.key);
+  notice(byId("notice").dataset.key, true);
 });
 byId("projects").addEventListener("change", (event) => {
+  if (active.provenance) cancelLookup(active);
   active = catalog[Number(event.target.value)];
   notice();
   render();
@@ -1526,6 +2000,15 @@ byId("query").addEventListener("input", (event) => {
   active.offset = 0;
   active.query = event.target.value;
   renderSearch();
+});
+byId("recover-file").addEventListener("click", () => byId("project-file").click());
+byId("recover-demo").addEventListener("click", () => {
+  ++importRequest;
+  recovering = false;
+  history.replaceState(null, "");
+  notice();
+  render();
+  byId("query").focus();
 });
 byId("open-file").addEventListener("click", () => byId("project-file").click());
 byId("project-file").addEventListener("change", async (event) => {
@@ -1551,14 +2034,17 @@ byId("project-file").addEventListener("change", async (event) => {
 });
 function closePreview(apply) {
   if (pendingFile && apply) {
+    if (active.provenance) cancelLookup(active);
     if (!catalog.includes(pendingFile)) catalog.push(pendingFile);
     active = pendingFile;
+    recovering = false;
     if (restoreContext()) notice();
     render();
   }
   pendingFile = null;
   byId("preview").close();
-  byId("open-file").focus();
+  if (!apply && active.provenance && resumeIndex(active)) return;
+  byId(recovering ? "recover-file" : "open-file").focus();
 }
 byId("preview").querySelector("[value=apply]").addEventListener("click", () => closePreview(true));
 byId("preview").querySelector("[value=cancel]").addEventListener("click", () => closePreview(false));
@@ -1570,17 +2056,11 @@ byId("preview").addEventListener("cancel", (event) => {
 const incoming = new URLSearchParams(history.state?.hub ?? location.search);
 let contextApplied = false;
 const requested = incoming.get("project");
-if (incoming.get("lang") === "ru") language = "ru";
+if ((history.state?.language ?? incoming.get("lang")) === "ru") language = "ru";
 const appearanceParams = new URLSearchParams(incoming);
 if (history.state?.scheme) appearanceParams.set("theme",history.state.scheme);
 const preferences = workspaceAppearance(appearanceParams, resolved => {
   theme = resolved;
-  for (const link of document.querySelectorAll("a[data-application]")) {
-    const app = applications.get(link.dataset.application);
-    if (app?.preferences) link.href = app.entry + "?" + new URLSearchParams({
-      lang:language, theme, ui:document.documentElement.dataset.interface
-    });
-  }
   syncLaunchContext();
 });
 theme = document.documentElement.dataset.theme;
@@ -1611,9 +2091,32 @@ function catalogStatus(state) {
   status.dataset.state = state;
   status.hidden = !state;
   status.textContent = state ? tr("catalog" + state) : "";
+  const details = byId("catalog-checksums");
+  details.hidden = state !== "received";
+  byId("catalog-source-id").textContent = state === "received" ? active.scope : "";
+  byId("audit-checksum").textContent = "";
+  byId("handover-checksum").textContent = "";
   if (state === "received") {
-    status.textContent += " · " + active.data.records.length + " · Audit SHA-256 " + active.packet;
+    status.textContent += " · " + active.data.records.length;
+    byId("checksums-title").textContent = language === "ru" ? "Контрольные суммы файлов" : "File checksums";
+    byId("audit-checksum").textContent = "Audit · SHA-256 " + active.packet;
+    byId("handover-checksum").textContent = active.filename;
+  } else {
+    details.open = false;
   }
+}
+
+function validAnchor(value) {
+  if (value === null) return true;
+  const fields = (entry, names) => entry && Object.keys(entry).length === names.length &&
+    names.every(key => validText(entry[key]) && !/[\x00-\x1f\x7f-\x9f]/.test(entry[key]));
+  if (Object.keys(value).length !== 10 || !Object.hasOwn(value,"standard")) return false;
+  const {standard, ...record} = value;
+  if (!fields(record, ["project","site","position","instance","revision","document","tag","cell","source"]) ||
+      !/^[a-f0-9]{64}$/.test(record.source)) return false;
+  return standard === null || (fields(standard,
+    ["revision","publicationSha256","stageId","classId","propertyId","requirementId"]) &&
+    /^[a-f0-9]{64}$/.test(standard.publicationSha256));
 }
 
 async function decodeCatalog(message, nonce) {
@@ -1629,8 +2132,10 @@ async function decodeCatalog(message, nonce) {
   if (!boundedStructure(raw)) throw Error("Malformed catalog");
   const body = JSON.parse(raw);
   const {schema, scope, asOf, tags, sha256: packet} = body;
-  if (schema !== "edwall.handover.catalog.v1" || Object.keys(body).length !== 5
-      || typeof scope !== "string" || !scope.trim() || scope.length > 512
+  const linked = schema === "edwall.handover.catalog.v2";
+  if ((!linked && schema !== "edwall.handover.catalog.v1") || Object.keys(body).length !== (linked ? 6 : 5)
+      || (linked && (!Array.isArray(body.anchors) || body.anchors.length !== count || !body.anchors.every(validAnchor)))
+      || !boundedText(scope, 512)
       || !(utc(asOf) || (typeof asOf === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(asOf)
         && Number.isFinite(Date.parse(asOf)) && new Date(asOf).toISOString() === asOf))
       || typeof packet !== "string" || !/^[a-f0-9]{64}$/.test(packet)
@@ -1638,7 +2143,8 @@ async function decodeCatalog(message, nonce) {
     throw Error("Invalid Handover catalog");
   }
 
-  const label = scope.length <= maxFieldLength ? scope : scope.slice(0, maxFieldLength - 1) + "…";
+  const label = scope.length <= maxFieldLength ? scope : scope.slice(0, maxFieldLength - 1)
+    .replace(/[\uD800-\uDBFF]$/, "") + "…";
   const data = {
     schema: fixture.schema,
     project: {
@@ -1653,12 +2159,322 @@ async function decodeCatalog(message, nonce) {
     }))
   };
   if (!validate(data)) throw Error("Invalid Hub project");
-  return {data, packet, scope, filename: "Handover · SHA-256 " + sha256, query: ""};
+  if (linked) body.anchors.forEach((anchor,i) => {
+    if (anchor) {
+      if (anchor.standard) Object.freeze(anchor.standard);
+      sourceRows.set(data.records[i], Object.freeze(anchor));
+    }
+  });
+  // A v1 index contains a reporting instant, not an engineering revision.
+  // Retain the old lookup keys for launch references. Never infer engineering facts from a scope label.
+  const provenance = Object.freeze({
+    source: "Audit", sender: "Handover", asOf, packet, catalogDigest: sha256, engineeringRevision: null,
+    linked: linked && body.anchors.some(Boolean)
+  });
+  return {data, packet, scope, provenance, filename: "Handover · SHA-256 " + sha256, query: ""};
+}
+
+function rememberCatalog(entries, project) {
+  const prior = entries.find(entry => entry.provenance?.packet === project.packet);
+  if (prior) {
+    if (prior.provenance.catalogDigest !== project.provenance.catalogDigest) throw Error("Conflicting register");
+    return prior;
+  }
+  entries.push(project);
+  return project;
+}
+
+// A capability belongs to this tab and this exact register. Only the row key
+// and position return to its source. Each click gets a fresh, single-use reply port.
+const registerSources = new Map();
+function sourceError(reason) {
+  return new Map([
+    ["denied","accessLost"], ["project","sourceProject"], ["revision","sourceRevision"],
+    ["document","sourceDocument"], ["missing","sourceMissing"], ["unavailable","editorClosed"]
+  ]).get(reason) ?? "wrongRow";
+}
+
+function forgetRegister(project, reason) {
+  cancelLookup(project);
+  clearInterval(registerSources.get(project)?.watch);
+  registerSources.get(project)?.port.close();
+  registerSources.delete(project);
+  const index = catalog.indexOf(project);
+  if (index < 1) return;
+  catalog.splice(index,1);
+  if (pendingFile === project) {
+    pendingFile = null;
+    byId("preview-summary").textContent = "";
+    byId("preview").close();
+  }
+  if (active === project) {
+    active = catalog[0];
+    if (project.provenance.linked) {
+      // Never silently substitute a similarly named training record. Remove
+      // the previous projection from the DOM, including collapsed controls.
+      recovering = true;
+      ++importRequest;
+      pendingFile = null;
+      byId("preview").close();
+      catalogStatus("");
+      byId("query").value = "";
+      byId("verify-apps").querySelector("[data-back-source]")?.remove();
+      for (const id of ["projects","context","project-name","project-scope","preview-summary","passport",
+                        "results","count","pager","suggestions","diagram-revision","diagram","register","route",
+                        "route-id","attention","modules","workflow-actions"]) byId(id).replaceChildren();
+      syncLaunchContext();
+    }
+    notice(reason === "unavailable" ? "registerClosed" : sourceError(reason));
+    render();
+    if (!recovering) byId("query").focus();
+  } else renderCatalog();
+}
+
+function cancelLookup(project) {
+  const source = registerSources.get(project);
+  if (!source) return;
+  source.request?.cancel?.();
+  source.request = source.returnTo = source.deferred = null;
+}
+
+function canUseRegister(project) {
+  if (!project.provenance?.linked) return true;
+  const source = registerSources.get(project);
+  if (source && !source.tab.closed) return true;
+  forgetRegister(project,"unavailable");
+  return false;
+}
+
+function returnToIndex(project, source, prior) {
+  if (active !== project || registerSources.get(project) !== source || source.returnTo !== prior) return;
+  prior.complete?.();
+  source.request = null;
+  source.returnTo = null;
+  // Consume the reply now. A modal must keep its focus until the user chooses
+  // whether to switch projects. Keep only the selection, never the old ports.
+  const {position,tag,module,query,offset,open} = prior;
+  source.deferred = {position,tag,module,query,offset,open};
+  if (!byId("preview").open) resumeIndex(project);
+}
+
+function resumeIndex(project) {
+  const source = registerSources.get(project);
+  const prior = source?.deferred;
+  if (!prior) return false;
+  source.deferred = null;
+  if (active !== project || recovering || !canUseRegister(project) || source.tab.closed ||
+      project.data.records[prior.position-1]?.tag !== prior.tag) return false;
+  byId("query").value = project.query = prior.query;
+  project.offset = prior.offset;
+  renderSearch();
+  const row = byId("results").querySelector('[data-position="' + prior.position + '"]');
+  if (!row) return false;
+  const passport = row.querySelector(".index-source");
+  if (passport) passport.open = prior.open;
+  row.querySelector('[data-locate="' + prior.module + '"]')?.focus();
+  return true;
+}
+
+function trackRegisterSource(project, port, tab) {
+  cancelLookup(project);
+  clearInterval(registerSources.get(project)?.watch);
+  registerSources.get(project)?.port.close();
+  const source = {port,tab};
+  registerSources.set(project,source);
+  if (project.provenance.linked) source.watch = setInterval(() => canUseRegister(project),1000);
+  port.onmessage = ({data}) => {
+    if (registerSources.get(project) !== source || data?.catalog !== project.provenance.catalogDigest) return;
+    if (data.type === "edwall.handover.revoke.v1") return forgetRegister(project,data.reason);
+    const prior = source.returnTo;
+    if (data.type !== "edwall.handover.back.v1" || !prior || prior.module === "Standard" || Object.keys(data).length !== 4 ||
+        data.position !== prior.position || data.tag !== prior.tag) return;
+    returnToIndex(project,source,prior);
+  };
+}
+
+function sourceReference(project, item, module) {
+  return {schema:"edwall.source.v1",module,packet:project.packet,position:project.data.records.indexOf(item)+1,
+    tag:item.tag,anchor:sourceRows.get(item)};
+}
+
+function editorControl(project,item,module) {
+  const group = originalRow(project,item,module);
+  const save = control(tr("saveSource")+" · "+module, () => {
+    if (active === project && save.isConnected && canUseRegister(project) && registerSources.has(project)) {
+      saveJson(sourceReference(project,item,module), "EDWall-"+module+"-reference.json");
+    }
+  },"secondary");
+  save.dataset.reference = module;
+  group.insertBefore(save,group.lastChild);
+  return group;
+}
+
+// Reserve the tab during the click, but wait for the source's permission before
+// launching Standard. The address and history contain no project or record data.
+function standardLookup(project,item,source,request,tab,finish) {
+  const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+    b => b.toString(16).padStart(2,"0")).join("");
+  const target = new URL(applications.get("Standard").entry,location.href);
+  target.search = new URLSearchParams({lang:language,theme,ui:document.documentElement.dataset.interface});
+  target.hash = "edwall-source=" + nonce;
+  let port, timer, launched = false, selected = false;
+  const current = () => active === project && registerSources.get(project) === source && source.request === request;
+  function close(revoked = false) {
+    clearTimeout(timer);
+    window.removeEventListener("message",ready);
+    if (!launched && !tab.closed) tab.close();
+    if (revoked) port?.postMessage({revoked:true});
+    port?.close();
+  }
+  function fail(key) {
+    close();
+    finish(key);
+  }
+  function ready(event) {
+    if (!event.isTrusted || event.origin !== "null" || event.source !== tab || event.ports.length !== 1 ||
+        event.data?.type !== "edwall.source.ready.v1" || event.data.nonce !== nonce ||
+        event.data.receiver !== "Standard" || Object.keys(event.data).length !== 3) return;
+    clearTimeout(timer);
+    window.removeEventListener("message",ready);
+    port = event.ports[0];
+    if (!current() || tab.closed || source.tab.closed || blockedApp("Standard")) return fail("editorClosed");
+    port.onmessageerror = () => fail("wrongRow");
+    port.onmessage = ({data}) => {
+      if (!current()) return close(true);
+      if (selected) {
+        if (data?.back === true && Object.keys(data).length === 1) {
+          close();
+          returnToIndex(project,source,request);
+        }
+        return;
+      }
+      if (data?.selected !== true || Object.keys(data).length !== 1) return fail(sourceError(data?.reason));
+      selected = true;
+      finish("locatedEditor",true);
+    };
+    port.postMessage(sourceReference(project,item,"Standard"));
+    finish("selectSource");
+  }
+  return {
+    close,
+    async launch() {
+      if (!await confirmLaunch("Standard")) return fail(blockedApp("Standard") ? appNotice("Standard") : "editorClosed");
+      if (!current() || tab.closed || source.tab.closed || blockedApp("Standard")) return fail("editorClosed");
+      window.addEventListener("message",ready);
+      timer = setTimeout(() => fail("editorClosed"), 30000);
+      try {
+        tab.location.replace(target.href);
+        launched = true;
+      } catch { fail("editorClosed"); }
+    }
+  };
+}
+
+function originalRow(project, item, module = "Handover") {
+  const editor = module !== "Handover";
+  const group = element("div", undefined, editor ? "editor-link" : "row-link");
+  const note = element("span", "", "small");
+  note.setAttribute("role", "status");
+  const caption = tr(editor ? "locate" + module : "locateRow");
+  const unavailable = editor ? "editorClosed" : "noSourceTab";
+  const action = control(caption, () => {
+    if (!canUseRegister(project)) return;
+    const source = registerSources.get(project);
+    if (active !== project || !action.isConnected || !source || source.tab.closed) {
+      note.textContent = tr(unavailable);
+      return;
+    }
+    let tab;
+    if (module === "Standard") {
+      if (!applications.has(module) || blockedApp(module)) {
+        note.textContent = tr(!applications.has(module) ? "missingFromKit" : appNotice(module));
+        if (applications.has(module) && !checkingApps) {
+          note.dataset.files = "pending";
+          const resume = control(tr("backToSource"), () => action.focus());
+          const choices = byId("verify-apps");
+          choices.querySelector("[data-back-source]")?.remove();
+          resume.dataset.backSource = "";
+          resume.addEventListener("click", () => resume.remove());
+          choices.append(resume);
+          focusAppChoice();
+        }
+        return;
+      }
+      delete note.dataset.files;
+      tab = window.open("about:blank","_blank");
+      if (!tab) {
+        note.textContent = tr(unavailable);
+        return;
+      }
+    }
+    cancelLookup(project);
+    const position = project.data.records.indexOf(item) + 1;
+    const request = {position, tag:item.tag, module, query:project.query, offset:project.offset,
+      open:action.closest(".result").querySelector(".index-source")?.open};
+    source.request = request;
+    const {port1,port2} = new MessageChannel();
+    action.disabled = true;
+    function finish(key, selected = false) {
+      clearTimeout(timer);
+      port1.onmessage = null;
+      port1.onmessageerror = null;
+      if (module !== "Audit" || !selected) port1.close();
+      action.disabled = false;
+      if (registerSources.get(project) !== source) return;
+      if (key === "accessLost") return forgetRegister(project,"denied");
+      if (source.request !== request) return;
+      if (selected && active === project) source.returnTo = request;
+      if (active === project && action.isConnected) note.textContent = tr(key);
+    }
+    const standard = tab && standardLookup(project,item,source,request,tab,finish);
+    function reject(key) {
+      standard?.close();
+      finish(key);
+    }
+    const timer = setTimeout(() => {
+      if (editor) port1.postMessage({cancel:true});
+      reject(unavailable);
+    }, editor ? 10000 : 3000);
+    request.complete = () => port1.close();
+    request.cancel = () => {
+      standard?.close(true);
+      clearTimeout(timer);
+      if (editor) port1.postMessage({cancel:true});
+      port1.close();
+      action.disabled = false;
+    };
+    port1.onmessage = ({data}) => {
+      clearTimeout(timer);
+      if (module !== "Audit") port1.close();
+      if (data?.selected !== true || Object.keys(data).length !== 1) return reject(sourceError(data?.reason));
+      if (standard) standard.launch();
+      else finish(editor ? "locatedEditor" : "locatedRow", true);
+    };
+    port1.onmessageerror = () => reject("wrongRow");
+    try {
+      const target = editor ? {type:"edwall.handover.source.v1",module} : {type:"edwall.handover.locate.v1"};
+      source.port.postMessage({...target, catalog:project.provenance.catalogDigest, tag:item.tag, position}, [port2]);
+      if (!editor) source.tab.focus();
+    } catch { reject(unavailable); }
+  });
+  action.dataset.locate = module;
+  const ref = sourceRows.get(item);
+  action.setAttribute("aria-label", caption+" · "+(ref ? [ref.tag,ref.site,ref.instance].join(" · ") : item.tag));
+  group.append(action,note);
+  return group;
 }
 
 function receiveCatalog() {
   const nonce = /^#edwall-handover=([0-9a-f]{32})$/.exec(location.hash)?.[1];
   if (!nonce || location.protocol !== "file:" || window.top !== window) return;
+  window.addEventListener("pagehide", () => {
+    for (const [project,source] of registerSources) {
+      cancelLookup(project);
+      clearInterval(source.watch);
+      source.port.close();
+    }
+    registerSources.clear();
+  }, {once:true});
   const sender = window.opener;
   window.opener = null;
   const target = new URL(location.href);
@@ -1677,15 +2493,18 @@ function receiveCatalog() {
   }
   const timeout = setTimeout(() => finish("rejected"), 180000);
   port1.onmessageerror = () => finish("rejected");
-  port1.onmessage = async ({data}) => {
+  port1.onmessage = async ({data, ports}) => {
     clearTimeout(timeout);
     port1.onmessage = port1.onmessageerror = null;
     const sha = typeof data?.sha256 === "string" && /^[a-f0-9]{64}$/.test(data.sha256) ? data.sha256 : "";
     try {
       const project = await decodeCatalog(data, nonce);
+      if (project.provenance.linked && ports?.length !== 1) return finish("rejected",sha);
       if (request !== importRequest || active !== catalog[0]) return finish("rejected", sha);
-      catalog.push(project);
-      active = project;
+      active = rememberCatalog(catalog, project);
+      if (ports?.length === 1) {
+        trackRegisterSource(active,ports[0],sender);
+      }
       render();
       finish("received", sha, data.count);
     } catch {

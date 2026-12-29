@@ -1,9 +1,10 @@
 const ew02Text = {
   en: {
-    title: "EW-02 · Standard → Hub → 3D route",
-    scope: "Training structural; receipt verified against the active receiver revision",
-    loading: "Loading the EW-02 route…",
-    unavailable: "The EW-02 route is unavailable.",
+    title: "Standard → Hub → 3D route",
+    scope: "Training example. Check the receipt against the active revision at the receiver.",
+    route: "Route", example:"Training profile",
+    loading: "Loading the route…",
+    unavailable: "The route is unavailable.",
     rowsLabel: "rows",
     passedLabel: "passed",
     cells: "checks",
@@ -15,13 +16,14 @@ const ew02Text = {
     rejected: "The verification request was rejected"
   },
   ru: {
-    title: "EW-02 · маршрут Standard → Hub → 3D",
-    scope: "Учебная структурная проверка; квитанция сверена с активной ревизией получателя",
-    loading: "Загрузка маршрута EW-02…",
-    unavailable: "Маршрут EW-02 недоступен.",
+    title: "Маршрут Standard → Hub → 3D",
+    scope: "Учебный пример. Сверьте квитанцию с действующей ревизией у получателя.",
+    route: "Маршрут", example:"Учебный профиль",
+    loading: "Загрузка маршрута…",
+    unavailable: "Маршрут недоступен.",
     rowsLabel: "строк",
     passedLabel: "пройдено",
-    cells: "проверок",
+    cells: "Проверок",
     active: "Активная ревизия",
     receipt: "Квитанция Hub",
     verify: "Проверить активную квитанцию",
@@ -52,7 +54,7 @@ async function ew02Load() {
   renderEw02();
   try {
     const response = await api("ew02");
-    if (!response.ok) throw new Error("EW-02 route is unavailable");
+    if (!response.ok) throw new Error("route is unavailable");
     ew02Data = await response.json();
     ew02Message = "";
   } catch {
@@ -85,41 +87,47 @@ async function ew02Verify(row) {
 
 function renderEw02() {
   const panel = byId("ew02-route");
-  if (!identity.ew02Enabled) { panel.hidden = true; return; }
+  if (!identity.ew02Enabled) { panel.hidden = true; panel.replaceChildren(); return; }
   panel.hidden = false;
   const header = element("div", undefined, "panel-head");
   const title = element("h2", ew02T("title"));
   title.id = "ew02-route-title";
-  header.append(title, element("span", "EW-02", "small"));
+  header.append(title);
   panel.replaceChildren(header, element("p", ew02T("scope"), "route-actions small"));
   if (ew02Busy) { panel.append(element("p", ew02T("loading"), "route-actions")); return; }
-  if (!ew02Data) { panel.append(element("p", ew02T("unavailable") + (ew02Message ? " · " + ew02Message : ""), "route-actions")); return; }
+  if (!ew02Data) { panel.append(element("p", ew02T("unavailable"), "route-actions")); return; }
   const summary = ew02Data.summary;
   const rowCount = summary && Number.isInteger(summary.rows) ? summary.rows : ew02Data.rows.length;
   const passCount = summary && Number.isInteger(summary.hubPass) ? summary.hubPass : "—";
   const cellsText = summary && Number.isInteger(summary.hubCellsPass)
-    ? " · " + summary.hubCellsPass + " " + ew02T("cells") : "";
+    ? " · " + (language === "ru" ? ew02T("cells") + " · " + summary.hubCellsPass
+      : summary.hubCellsPass + " " + ew02T("cells")) : "";
   panel.append(element("p", rowCount + " " + ew02T("rowsLabel") + " · "
     + passCount + "/" + rowCount + " " + ew02T("passedLabel") + cellsText, "route-actions small"));
   const notice = element("p", "", "route-actions small");
   notice.setAttribute("role", "status");
   if (ew02Message) {
     const [kind, rowId] = ew02Message.split("|");
-    notice.textContent = ew02T(kind) + (rowId ? " · " + rowId : "");
+    const index = ew02Data.rows.findIndex(row=>row.rowId===rowId);
+    notice.textContent = ew02T(kind) + (index >= 0 ? " · " + ew02T("route") + " " + (index+1) : "");
   }
   panel.append(notice);
   const list = element("div", undefined, "table");
-  for (const row of ew02Data.rows) {
+  for (const [index,row] of ew02Data.rows.entries()) {
     const line = element("div", undefined, "route-actions");
-    line.append(element("strong", row.rowId),
-      document.createTextNode(" · " + row.source + " → " + row.recipient + " · " + row.format
-        + " · " + row.profile + " · " + ew02T("active") + " " + row.activeRevision
-        + " · " + ew02T("receipt") + " " + row.hubReceiptId));
+    const label = ew02T("route")+" "+(index+1);
+    const profile = row.profile === "synthetic" ? ew02T("example") : row.profile;
+    line.append(element("strong", label),
+      document.createTextNode(" · " + row.source + " → " + row.recipient + " · " + row.format.toUpperCase()
+        + " · " + profile + " · " + ew02T("active") + " " + row.activeRevision));
     if (identity.role === "coordinator") {
-      const button = control(ew02T("verify") + " · " + row.rowId, () => ew02Verify(row));
+      const button = control(ew02T("verify") + " · " + label, () => ew02Verify(row));
       button.disabled = ew02Busy;
       line.append(button);
     }
+    const receipt = element("details");
+    receipt.append(element("summary",ew02T("receipt")),element("code","SHA-256 "+row.hubReceiptSha256));
+    line.append(receipt);
     list.append(line);
   }
   panel.append(list);

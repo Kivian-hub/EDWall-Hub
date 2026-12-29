@@ -82,6 +82,7 @@ get("language").addEventListener("change", () => {
 });
 get("signin").addEventListener("submit", async (event) => {
   event.preventDefault();
+  get("message").textContent = "";
   get("submit").disabled = true;
   try {
     const response = await fetch("/api/login", {
@@ -95,6 +96,12 @@ get("signin").addEventListener("submit", async (event) => {
   } finally {
     get("password").value = "";
     get("submit").disabled = false;
+    // A quick failure can re-enable the button before the browser blurs it.
+    // Respect focus moved elsewhere while the request was pending.
+    const active = document.activeElement;
+    if (get("message").textContent && (active === document.body || active === get("submit"))) {
+      get("password").focus();
+    }
   }
 });
 refresh();

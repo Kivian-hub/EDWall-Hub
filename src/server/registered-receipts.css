@@ -1,0 +1,87 @@
+/* Server journal only. Keep the same evidence and controls at every width. */
+#registered-handover-exchange .table { container: receipts / inline-size; }
+#registered-handover-exchange :is(th, td) { vertical-align: top; }
+#registered-handover-exchange :is(th, td, summary) { word-break: normal; }
+#registered-handover-exchange .receipt-label { display: none; }
+#registered-handover-exchange .details { padding: 0; }
+#registered-handover-exchange .details div { grid-template-columns: minmax(0,1fr); gap: 2px; }
+#registered-handover-exchange summary {
+  min-height: 44px; padding-block: 10px; cursor: pointer; color: var(--link);
+}
+#registered-handover-exchange button { min-height: 44px; max-width: 100%; }
+#registered-handover-exchange .details code { font-size: .86rem; overflow-wrap: anywhere; }
+#registered-handover-exchange .status { margin-block-end: 4px; }
+@container receipts (min-width: 70rem) {
+  #registered-handover-exchange table { table-layout: fixed; }
+  #registered-handover-exchange th:nth-child(5),
+  #registered-handover-exchange th:nth-child(6) { width: 23%; }
+}
+@container receipts (width < 70rem) {
+  #registered-handover-exchange :is(table, tbody) { display: block; }
+  #registered-handover-exchange thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  #registered-handover-exchange tbody tr {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 2px solid var(--rule); padding: 4px 0 12px;
+  }
+  #registered-handover-exchange td { min-width: 0; padding: 8px 16px; border: 0; }
+  #registered-handover-exchange .receipt-label {
+    display: block; font-size: .875rem; color: var(--muted); margin-block-end: 2px;
+  }
+  #registered-handover-exchange td:first-child { font-weight: 600; }
+  #registered-handover-exchange td:first-child .receipt-label { font-weight: 400; }
+  #registered-handover-exchange td:nth-child(n+5) { border-top: 1px solid var(--line); }
+}
+@container receipts (width < 36rem) {
+  #registered-handover-exchange tbody tr { grid-template-columns: minmax(0, 1fr); }
+  #registered-handover-exchange td { padding-block: 6px; }
+}
+
+/* Four links need two rows. Keep them in the flow, clear of receipt controls. */
+@media screen and (max-width: 740px) {
+  .toolbar nav[aria-label=Hub]:has(#registered-receipts-link:not([hidden])) {
+    position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: none; padding-bottom: 0; overflow: visible;
+  }
+  body:has(#registered-receipts-link:not([hidden])) { padding-bottom: env(safe-area-inset-bottom); }
+}
+
+#handover-tasks .panel-head h2 { margin-right:auto; }
+#handover-tasks .panel-head a { display:inline-flex; align-items:center; min-height:44px; }
+#handover-tasks .task-priority { align-items:center; flex-wrap:wrap; overflow-wrap:anywhere; }
+#handover-tasks .task-priority button { max-width:100%; white-space:normal; }
+#handover-tasks .search { overflow-wrap:anywhere; }
+#handover-tasks ol { padding:0; margin:0; list-style:none; }
+#handover-tasks li {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) auto;
+  gap:.75rem; padding:.8rem 1rem; border-top:1px solid var(--line);
+  align-items:center; overflow-wrap:anywhere;
+}
+#handover-tasks li div { display:grid; gap:.3rem; justify-items:start; }
+#handover-tasks :is(select,button), .return-queue { min-height:44px; }
+#handover-tasks [role=status]:not(:empty) { padding:.5rem 1rem; }
+#registered-deliveries [tabindex="-1"]:focus, #registered-handover-exchange [tabindex="-1"]:focus {
+  outline:2px solid var(--link); outline-offset:-2px;
+}
+@media (max-width: 840px) {
+  #handover-tasks li { grid-template-columns:minmax(0,1fr); }
+  #handover-tasks .search label { display:grid; width:100%; }
+}
+@media print { #handover-tasks, .return-queue { display:none; } }
+
+#support-history { width:min(38rem,94vw); max-height:85dvh; }
+#support-content { padding:1rem; }
+#support-content p { padding:.5rem 0; }
+#support-history :is(input,button) { min-height:44px; max-width:100%; white-space:normal; }
+#support-content :is(input,ol,li button) { display:grid; width:100%; gap:.45rem; text-align:start; }
+#support-content ol { list-style:none; padding:0; }
+#support-content pre { white-space:pre-wrap; overflow-wrap:anywhere; background:var(--wash); padding:1rem; font:inherit; }
+#support-content > button { margin:0 .5rem .5rem 0; }
+@media print { #support-history { display:none; } }
+
+#registered-deliveries .edition-links { display:flex; flex-wrap:wrap; gap:.5rem; }
+#registered-deliveries :is(button,summary) { min-height:44px; max-width:100%; white-space:normal; }
+#registered-deliveries summary { padding-block:10px; cursor:pointer; color:var(--link); }
+#registered-deliveries :is(article,h3,button,li,summary) { overflow-wrap:anywhere; }
+@media print { #registered-deliveries .edition-links, #registered-deliveries.assignment { display:none; } }

@@ -116,6 +116,9 @@ dialog { width: min(440px, 92vw); padding: 0; color: var(--ink); background: var
 dialog::backdrop { background: color-mix(in srgb, var(--ink) 55%, transparent); }
 .context-file { display: block; margin-top: 6px; padding: 4px 8px; min-height: 36px; max-width: 100%; overflow-wrap: anywhere; }
 .result .context-file { margin-top: 0; }
+.row-link { display:grid; gap:.25rem; }
+.row-link button { min-height:44px; white-space:normal; overflow-wrap:anywhere; }
+@media print { .row-link { display:none; } }
 #demo-pages { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 #demo-pages a { display: inline-flex; min-height: 44px; align-items: center; }
 #launch-note { margin: 0 0 12px; color: var(--muted); }
@@ -180,9 +183,13 @@ dialog p, .actions { padding: 14px 16px; }
   .frame { padding-inline: 0; }
   .panel, tr { break-inside: avoid; }
   #portable-workflow, .return-tab, #launch-help, #review-transfer, .context-file, #compatibility, #pager { display: none !important; }
+  #exchange { display: block; }
+  #exchange > .panel + .panel { margin-top: 12px; }
+  #route .details div { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); }
   #register { overflow: visible; }
   #register table { font-size: 10pt; overflow-wrap: normal; }
   #register th, #register td { padding: 5px 3px; vertical-align: top; }
+  #register td { overflow-wrap: anywhere; }
   #register button, #register .status { padding: 0; border: 0; min-height: 0; background: transparent; }
   #register th { white-space: nowrap; }
   #register .mono { overflow-wrap: anywhere; }
@@ -273,8 +280,8 @@ dialog p, .actions { padding: 14px 16px; }
     .title {gap:.8rem}
   }
   @media (max-width:740px) and (min-height:36rem) {
-    body:has(nav[aria-label=Hub]) {padding-bottom:calc(6.5rem + env(safe-area-inset-bottom))}
-    nav[aria-label=Hub] {position:fixed;inset:auto 0 0;z-index:10;background:var(--surface);border-top:1px solid var(--rule);padding-bottom:env(safe-area-inset-bottom);max-height:25vh;overflow:auto}
+    body:has(nav[aria-label=Hub]):not(:has(#verify-apps:not([hidden]))) {padding-bottom:calc(6.5rem + env(safe-area-inset-bottom))}
+    body:not(:has(#verify-apps:not([hidden]))) nav[aria-label=Hub] {position:fixed;inset:auto 0 0;z-index:10;background:var(--surface);border-top:1px solid var(--rule);padding-bottom:env(safe-area-inset-bottom);max-height:25vh;overflow:auto}
     nav[aria-label=Hub] a {flex:1 1 4rem}
   }
 }
@@ -326,3 +333,30 @@ dialog p, .actions { padding: 14px 16px; }
 #portable-workflow[open] > summary::before, .module-grid details[open] > summary::before { content:"−" }
 @media screen and (min-width:741px) { .settings #language { order:-1 } }
 @media print { #flow-switch, #route-pager, #attention { display:none } }
+
+.index-source { overflow-wrap:anywhere; max-width:100%; }
+.index-source summary { cursor:pointer; padding-block:.65rem; min-height:44px; text-decoration:underline; }
+.index-source .details div { grid-template-columns:minmax(0,1fr); gap:2px; }
+.index-source p { margin:.5rem 0; }
+.editor-link { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.5rem; }
+.editor-link button { min-height:44px; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.editor-link [role=status]:not(:empty) { flex-basis:100%; }
+.result[data-position] { overflow-wrap:anywhere; }
+a[role=button] { cursor:pointer; }
+#file-note { width:min(34rem,94vw); max-height:85dvh; }
+#file-note pre { margin:0 1rem; padding:1rem; background:var(--wash); font:inherit; white-space:pre-wrap; overflow-wrap:anywhere; }
+#file-note button, #file-support { min-height:44px; white-space:normal; max-width:100%; }
+#file-support { margin:.5rem 0; }
+@media print { #file-note, #file-support { display:none; } }
+#verify-apps button { margin:.2rem 0; max-width:100%; overflow-wrap:anywhere; min-height:44px; }
+@media print { .editor-link { display:none; } }
+#verify-apps { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+#verify-apps button { min-height:44px; margin:.5rem 0; }
+#apps-status { margin:0; font-weight:600; }
+#modules .file-verified { color:var(--good); margin:.25rem 0; }
+#modules .record-evidence { overflow-wrap:anywhere; grid-column:1 / -1; }
+@media screen and (max-width:740px) {
+  #modules { grid-template-columns:minmax(0,1fr); }
+  #modules :is(button,a,summary), #verify-apps button { scroll-margin-block:5rem; }
+}
+@media print { #verify-apps { display:none; } }

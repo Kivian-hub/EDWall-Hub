@@ -1,12 +1,11 @@
-// Optional offline acceptance on an extracted, verified Portable Suite.
+// Offline acceptance on an extracted, verified Portable Suite.
 // The standard tests require neither these ZIPs nor a browser installation.
 const assert = require("node:assert/strict");
 const {createHash} = require("node:crypto");
-const fs = require("node:fs");
+const {verifySuite} = require("./suite_inventory.cjs");
 const path = require("node:path");
 const {pathToFileURL, fileURLToPath} = require("node:url");
 
-const pins = require("../src/portable/portable-releases.json");
 const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
 const csv = (name, rows) => ({name, mimeType: "text/csv", buffer: Buffer.from(rows.join("\r\n") + "\r\n")});
 
@@ -24,7 +23,7 @@ async function download(page, selector) {
 function temporaryFolder() {
   const files = new Map();
   const directory = {
-    name: "Hub check",
+    name: document.documentElement.lang === "ru" ? "Учебный проект" : "Training project",
     async *values() { yield* files.values(); },
     async removeEntry(name) { files.delete(name); },
     async getFileHandle(name, {create} = {}) {
@@ -51,7 +50,7 @@ function temporaryFolder() {
   window.showDirectoryPicker = async () => directory;
 }
 
-async function sampleRun(hub, open) {
+async function sampleRun(hub, open, capture) {
   const standard = await open(hub, "#workflow-start", "Standard");
   await standard.evaluate(temporaryFolder);
   await standard.locator("#portable-home .primary").click();
@@ -62,18 +61,20 @@ async function sampleRun(hub, open) {
   await editor.locator('#bar [data-page="export"]').click();
   await editor.locator("#edition").selectOption("R2");
   await editor.locator("#destination").selectOption("EDWall-3D");
-  await editor.locator("#schemaVersion").selectOption("1.1.0");
+  assert.equal(await editor.locator("#schemaVersion").inputValue(), "1.1.0");
   await editor.locator("#inventory").click();
   await editor.locator("#send3D:enabled").waitFor();
+  await capture(standard, "Standard");
   const model = await open(editor, "#send3D", "3D");
   const preview = model.locator(".soma-dialog");
   await preview.locator(".soma-preview").getByText(/1\.1\.0/).first().waitFor({timeout: 45000});
   await editor.locator('#send3DStatus[data-state="received"]').waitFor();
   const counts = await preview.locator("tbody tr").evaluateAll(rows =>
-    Object.fromEntries(rows.map(row => [row.cells[0].textContent, Number(row.cells[2].textContent)])));
+    Object.fromEntries(rows.map(row => [row.dataset.table || row.cells[0].textContent, Number(row.cells[2].textContent)])));
   assert.equal(counts.Classes, 21);
   assert.equal(counts.Requirements, 66);
-  await preview.getByRole("button", {name: "Apply", exact: true}).click();
+  await capture(model, "3D");
+  await preview.getByRole("button", {name: /^(Apply|Применить)$/}).click();
   await preview.waitFor({state: "hidden"});
   await model.setInputFiles("#ifc-upload-input", {
     name: "Review.ifc", mimeType: "application/octet-stream",
@@ -107,9 +108,10 @@ DATA;
 ENDSEC;
 END-ISO-10303-21;`)
   });
-  await model.getByText(/Model loaded/i).first().waitFor({timeout: 45000});
-  await model.getByRole("button", {name: "Import elements", exact: true}).click();
-  await model.getByText(/Objects linked: 2\./).first().waitFor();
+  await model.getByText(/Model loaded|Модель загружена/i).first().waitFor({timeout: 45000});
+  await model.getByRole("button", {name: /^(Import elements|Импортировать элементы)$/}).click();
+  await model.getByText(/Objects linked: 2\.|Связано объектов: 2\./).first().waitFor();
+  await capture(model, "3D-loaded");
   const audit = await open(model, "#audit-send", "Audit");
   await model.locator('#audit-status[data-state="received"]').waitFor({timeout: 45000});
   await audit.locator("#handover-send:enabled").waitFor();
@@ -140,7 +142,22 @@ async function exchangeComments(audit, handover, ids, digest, count) {
   assert.equal(new Set(saved.comments.map(row => row.key)).size, count);
 }
 
-async function verify(browser, root, language, width, theme, sample = false) {
+async function verify(browser, root, pins, language, width, theme, sample = false, evidence = null, proof = null) {
+  async function capture(page, name) {
+    if (proof) await proof.screen(page, name);
+    if (!evidence) return;
+    for (const frame of page.frames()) {
+      const text = await frame.evaluate(() => [document.title, document.body.innerText,
+        ...Array.from(document.querySelectorAll('input:not([type]),input[type="text"],input[type="button"],input[type="submit"],textarea')).filter(el =>
+          el.checkVisibility({visibilityProperty:true}) && !el.closest("details:not([open])")).map(el => el.value),
+        ...Array.from(document.querySelectorAll("[aria-label],[title],[placeholder],[alt]"))
+          .filter(el => el.getClientRects().length).flatMap(el =>
+            ["aria-label", "title", "placeholder", "alt"].map(attr => el.getAttribute(attr)).filter(Boolean))]
+        .join("\n"));
+      if (text.trim()) evidence.push({surface: [name, language, width, theme].join("/"),
+        flow: sample ? "model" : "table", frame: frame === page.mainFrame() ? "main" : "child", text});
+    }
+  }
   const context = await browser.newContext({
     viewport: {width, height: 900}, serviceWorkers: "block", offline: true, acceptDownloads: true
   });
@@ -155,6 +172,9 @@ async function verify(browser, root, language, width, theme, sample = false) {
     async function open(page, selector, name) {
       const ready = context.waitForEvent("page");
       await page.locator(selector).click();
+      if (selector === "#audit-send" && await page.locator("#confirm-submit").isVisible()) {
+        await page.locator("#confirm-submit").click();
+      }
       const opened = await ready;
       const target = name === "Hub" ? path.join(root, "EDWall.html") : path.join(root, "Apps", name, pins[name].entry);
       await opened.waitForURL(url => url.protocol === "file:" && fileURLToPath(url) === target);
@@ -165,20 +185,37 @@ async function verify(browser, root, language, width, theme, sample = false) {
 
     const hub = await context.newPage();
     await hub.goto(pathToFileURL(path.join(root, "EDWall.html")).href);
+    if (await hub.locator("#verify-apps").isVisible()) {
+      await hub.setInputFiles("#apps-files", path.join(root, "Apps"));
+      await hub.waitForFunction(n=>document.getElementById("apps-status").textContent.endsWith(n+" / "+n),Object.keys(pins).length);
+    }
     await hub.selectOption("#language", language);
     const ui = language === "ru" ? "eims" : "atlas";
     await hub.selectOption("#interface", ui);
     await hub.keyboard.press("Control+k");
     assert.equal(await hub.evaluate(() => document.activeElement.id), "query");
-    if (theme === "dark") await hub.press("#theme", "Enter");
+    await hub.selectOption("#theme", theme);
     await hub.press("#review-transfer summary", "Enter");
     assert(await hub.locator("#review-transfer ol").isVisible());
+    if (evidence) {
+      await hub.press('#diagram [data-operation="OP-042-005"]', "Enter");
+      const last = await hub.innerText("#route");
+      assert.match(last, /STD-04/);
+      assert.doesNotMatch(last, /ACK-042-/);
+      await capture(hub, "Hub-receipt");
+    }
     await hub.press('#diagram [data-operation="OP-042-009"]', "Enter");
     const original = await hub.innerText("#route");
+    if (evidence && language === "ru") assert.match(original, /реестр публикаций/);
+    await capture(hub, "Hub");
     assert.equal(await hub.locator("[data-step]").count(), 5);
     let audit;
     if (sample) {
-      audit = await sampleRun(hub, open);
+      if (!await hub.locator("#workflow-start").isVisible()) {
+        await hub.locator("#portable-workflow summary").first().click();
+      }
+      await hub.locator('[data-step="sendStandard"]').click();
+      audit = await sampleRun(hub, open, capture);
     } else {
       await hub.press("#route .route-guide", "Enter");
       assert.equal(await hub.getAttribute('[data-step][aria-pressed="true"]', "data-step"), "sendReview");
@@ -197,6 +234,15 @@ async function verify(browser, root, language, width, theme, sample = false) {
       await audit.press("#run", "Enter");
       await audit.locator("#handover-send:enabled").waitFor();
     }
+    if (sample && await audit.locator("#model-checksum").count()) {
+      assert(!await audit.locator("#scope").isVisible());
+      const disclosure = audit.locator("#model-options details summary");
+      await disclosure.click();
+      assert(await audit.locator("#scope").isVisible());
+      assert((await audit.innerText("#model-checksum")).includes(await audit.inputValue("#scope")));
+      await disclosure.click();
+    }
+    await capture(audit, "Audit");
     const handover = await open(audit, "#handover-send", "Handover");
     await audit.locator('#handover-status[data-tone="ok"]').waitFor();
     for (const page of [audit, handover]) {
@@ -221,6 +267,34 @@ async function verify(browser, root, language, width, theme, sample = false) {
     assert.match(receipt.nonce, /^[a-f0-9]{32}$/);
 
     await exchangeComments(audit, handover, ids, packet.sha256, 12);
+    if (!sample && proof?.requireRow) {
+      const names = await handover.locator("#audit-detail table tbody tr td:nth-child(2)").allTextContents();
+      assert.deepEqual(names, ["TEST"]);
+      assert.equal(packet.payload.rows[0].recipients[0].recipient, '["TEST"]');
+    }
+    await capture(handover, "Handover");
+    if (await handover.locator("#audit-bundle").count()) {
+      assert(await handover.isVisible("#bundle-dirty"));
+      const archive = await download(handover, "#audit-bundle");
+      assert.deepEqual(archive.packet, packet);
+      if (proof) proof.record(archive);
+      assert.deepEqual(archive.receipt, receipt);
+      assert.equal(archive.history.comments.length, 12);
+      await handover.reload();
+      await handover.locator("#audit-review").waitFor();
+      assert(!await handover.isVisible("#training"));
+      const restore = async value => handover.setInputFiles("#audit-file", {
+        name:"bundle.json", mimeType:"application/json", buffer:Buffer.from(JSON.stringify(value))
+      });
+      await restore(archive);
+      await handover.locator("#audit-rows button").first().waitFor();
+      assert.deepEqual(await download(handover, "#audit-history-save"), archive.history);
+      await restore({...archive, history:{...archive.history, sha256:"0".repeat(64)}});
+      await handover.locator("#audit-message.audit-error").waitFor();
+      await capture(handover, "Handover-error");
+      assert.deepEqual(await download(handover, "#audit-bundle"), archive);
+      console.log("Discussion restored after reload. Unrelated history rejected without changing the register.");
+    }
     const returned = await open(handover, "#audit-hub-send", "Hub");
     await returned.locator('#catalog-receipt[data-state="received"]').waitFor();
     await handover.locator("#audit-hub-status").filter({hasText: /Hub (confirmed|подтвердил)/}).waitFor();
@@ -229,13 +303,97 @@ async function verify(browser, root, language, width, theme, sample = false) {
     assert.equal(await returned.locator("html").getAttribute("lang"), language);
     assert.equal(await returned.locator("html").getAttribute("data-theme"), theme);
     assert.equal(await returned.innerText("#count"), "2 / 2");
-    assert.equal(await returned.innerText("#project-scope"), packet.payload.scope);
-    assert((await returned.innerText("#catalog-receipt")).includes(packet.sha256));
+    if (await returned.locator("#catalog-source-id").count()) {
+      assert.equal(await returned.textContent("#catalog-source-id"), packet.payload.scope);
+      if (sample) assert.equal(await returned.innerText("#project-scope"), "Standard · R2");
+      else assert.equal(await returned.innerText("#project-scope"), packet.payload.scope);
+    } else assert.equal(await returned.innerText("#project-scope"), packet.payload.scope);
+    if (await returned.locator("#catalog-checksums").count()) {
+      assert(!(await returned.innerText("#catalog-receipt")).includes(packet.sha256));
+      await returned.locator("#catalog-checksums summary").click();
+      assert((await returned.innerText("#audit-checksum")).includes(packet.sha256));
+      await returned.locator("#catalog-checksums summary").click();
+    } else {
+      assert((await returned.innerText("#catalog-receipt")).includes(packet.sha256));
+    }
     await returned.fill("#query", ids[1]);
     assert.equal(await returned.innerText("#count"), "1 / 2");
+    if (await returned.locator("#results .index-source").count()) {
+      const source = returned.locator("#results .index-source");
+      await source.locator("summary").click();
+      const content = await source.innerText();
+      assert(content.includes(packet.sha256));
+      assert(content.includes(language==="ru"?"Не передана":"Not supplied"));
+      assert(content.includes(packet.payload.asOf.replace("T"," ").replace("Z"," UTC")));
+      assert.equal(await returned.innerText("#passport-title"),language==="ru"?"Источник реестра":"Register source");
+      assert(!(await returned.innerText("#results")).includes("COHERENT-"));
+      assert(await returned.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    }
+    const locate = returned.locator("#results .row-link button");
+    if (await locate.count()) {
+      const chosen = handover.locator('#audit-rows button[aria-pressed="true"]');
+      const first = handover.locator("#audit-rows").getByRole("button", {name: ids[0], exact: true});
+      await first.click();
+      await handover.fill("#audit-comment", "Local draft · Черновик");
+      await locate.press("Enter");
+      await handover.locator("#hub-return").waitFor();
+      assert.equal(await chosen.textContent(), ids[1]);
+      assert.equal(await handover.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+      await capture(handover, "Selected-row");
+      assert.equal(await handover.inputValue("#audit-comment"), "");
+      assert.equal(await handover.evaluate(() => document.activeElement.id), "audit-detail");
+      // The old row still matches the query until Hub handles the return
+      // message. Sending Enter to it can race the replacement and lose focus.
+      const previousRow = await locate.elementHandle();
+      await handover.locator("#hub-return").press("Enter");
+      await returned.waitForFunction(old => !old.isConnected, previousRow);
+      assert(await locate.evaluate(button => button === document.activeElement));
+      await previousRow.dispose();
+      assert.equal(await returned.inputValue("#query"), ids[1]);
+      assert.equal(await returned.innerText("#count"), "1 / 2");
+      assert(!JSON.stringify(await returned.evaluate(() => [location.href,history.state])).includes(ids[1]));
+      const reference = await download(returned, "#results .context-file");
+      assert.equal(reference.record.tag, ids[1]);
+      assert.equal(reference.record.document, "Audit " + packet.sha256);
+      assert(!JSON.stringify(reference).includes("Local draft"));
+      await first.click();
+      assert.equal(await handover.inputValue("#audit-comment"), "Local draft · Черновик");
+      const openRow = async value => {
+        await handover.setInputFiles("#hub-reference-file", {
+          name:"reference.json", mimeType:"application/json", buffer:Buffer.from(JSON.stringify(value))
+        });
+      };
+      for (const [change, en, ru] of [
+        [{document:"Audit "+"0".repeat(64)}, "another report", "другому отчёту"],
+        [{revision:""}, "date differs", "Дата отчёта"],
+        [{evidence:"Handover #1"}, "position", "номер строки"]
+      ]) {
+        await openRow({...reference, record:{...reference.record,...change}});
+        await handover.locator("#audit-hub-status").filter({hasText:language==="ru"?ru:en}).waitFor();
+        await capture(handover, "Reference-" + Object.keys(change)[0]);
+        assert.equal(await chosen.textContent(), ids[0]);
+        assert.equal(await handover.inputValue("#audit-comment"), "Local draft · Черновик");
+      }
+      await openRow(reference);
+      await chosen.filter({hasText:ids[1]}).waitFor();
+      assert.equal(await handover.inputValue("#audit-comment"), "");
+      console.log("Original row and file fallback verified, 3 mismatches rejected. Draft and filter preserved.");
+    } else if (proof?.requireRow) throw Error("Missing link to the original register");
+    await capture(returned, "Hub-search");
     assert((await returned.innerText("#results")).includes(ids[1]));
     assert.deepEqual(Object.fromEntries(new URL(returned.url()).searchParams), {lang: language, theme, ui});
     assert.equal(new URL(returned.url()).hash, "");
+    if (await returned.locator("#recovery").count()) {
+      assert.equal(await returned.evaluate(() => history.state.temporaryRegister), true);
+      await returned.reload();
+      await returned.locator("#recovery").waitFor();
+      assert(!await returned.locator("#workspace").isVisible());
+      assert.equal(await returned.innerText("#results"), "");
+      await capture(returned, "Hub-recovery");
+      await returned.click("#recover-demo");
+      assert(await returned.locator("#workspace").isVisible());
+      assert(!await returned.locator("#recovery").isVisible());
+    }
     assert.equal(await hub.innerText("#route"), original);
     assert.deepEqual(errors, []);
     console.log(language, theme, width, sample ? "Standard → 3D → Audit → Handover" : "Audit → Handover",
@@ -248,12 +406,7 @@ async function verify(browser, root, language, width, theme, sample = false) {
 async function main() {
   assert(process.argv[2], "Pass the extracted Suite directory containing EDWall.html");
   const root = path.resolve(process.argv[2]);
-  const read = name => fs.readFileSync(path.join(root, name));
-  assert.deepEqual(JSON.parse(read("applications.json")), pins);
-  const inventory = new Set(read("FILES.sha256").toString("utf8").split(/\r?\n/));
-  for (const name of ["EDWall.html", "applications.json", ...Object.keys(pins).map(id => "Apps/" + id + "/" + pins[id].entry)]) {
-    assert(inventory.has(sha256(read(name)) + "  " + name), "Inventory mismatch for " + name);
-  }
+  const pins = verifySuite(root);
   const {chromium} = require(process.env.EDWALL_PLAYWRIGHT_CORE || "playwright-core");
   const browser = await chromium.launch({
     channel: process.env.EDWALL_BROWSER_CHANNEL || "msedge", headless: true,
@@ -261,12 +414,13 @@ async function main() {
       "--disable-quic", "--host-resolver-rules=MAP * ~NOTFOUND", "--proxy-server=http://127.0.0.1:1"]
   });
   try {
-    await verify(browser, root, "en", 1440, "light");
-    await verify(browser, root, "ru", 390, "dark");
-    if (process.argv.includes("--sample")) await verify(browser, root, "en", 1440, "light", true);
+    await verify(browser, root, pins, "en", 1440, "light");
+    await verify(browser, root, pins, "ru", 390, "dark");
+    if (process.argv.includes("--sample")) await verify(browser, root, pins, "en", 1440, "light", true);
   } finally {
     await browser.close();
   }
 }
 
-main().catch(error => { console.error(error); process.exitCode = 1; });
+module.exports = {verify};
+if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1; });

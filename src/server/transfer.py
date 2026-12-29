@@ -25,12 +25,14 @@ def verified_sources(kit, *, training=False):
     path = kit / "SHA256SUMS"
     if path.resolve() != path:
         raise ValueError("Redirected kit inventory")
+    if not path.is_file():
+        raise ValueError("The transfer kit inventory is missing. Check that the complete kit is installed.")
     inventory = path.read_bytes()
     expected = TRAINING_SHA256 if training else INVENTORY_SHA256
     if sha256(inventory).hexdigest() != expected:
         if training:
             raise ValueError("Hub training 0.2.0 inventory mismatch")
-        raise ValueError("CT-3 inventory is not the published 0.1.0 inventory")
+        raise ValueError("Transfer kit inventory is not the published 0.1.0 inventory")
     manifest = set()
     for line in inventory.decode("utf-8").splitlines():
         digest, relative = line.split("  ", 1)

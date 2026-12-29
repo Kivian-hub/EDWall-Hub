@@ -42,31 +42,31 @@ class Ew02Routes:
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
         except (OSError, ValueError) as error:
-            raise ValueError("EW-02 ledger is unavailable") from error
+            raise ValueError("Standard to 3D ledger is unavailable") from error
         if data.get("schemaVersion") != "ew02-hub-path-ledger-1":
-            raise ValueError("Unsupported EW-02 ledger")
+            raise ValueError("Unsupported Standard to 3D ledger")
         rows = data.get("rows")
         if not isinstance(rows, list) or len(rows) != 16:
-            raise ValueError("EW-02 ledger must contain 16 rows")
+            raise ValueError("Standard to 3D ledger must contain 16 rows")
         self._rows = {}
         for row in rows:
             if not isinstance(row, dict) or not REQUIRED_ROW_FIELDS <= set(row):
-                raise ValueError("EW-02 ledger row is incomplete")
+                raise ValueError("Standard to 3D ledger row is incomplete")
             if row["rowId"] in self._rows:
-                raise ValueError("Duplicate EW-02 row id")
+                raise ValueError("Duplicate Standard to 3D row id")
             self._rows[row["rowId"]] = row
         summary = data.get("summary")
         if (not isinstance(summary, dict)
                 or type(summary.get("rows")) is not int
                 or type(summary.get("hubPass")) is not int):
-            raise ValueError("EW-02 ledger summary is invalid")
+            raise ValueError("Standard to 3D ledger summary is invalid")
         self._data = data
         self._live_url_template = live_url_template
         self._bearer_token = bearer_token or None
         if live_url_template is not None:
             parsed = urlsplit(live_url_template.replace("{rowId}", "ew02-01"))
             if parsed.scheme not in ("http", "https") or parsed.hostname not in ("127.0.0.1", "localhost", "::1"):
-                raise ValueError("EW-02 live endpoint must be a loopback HTTP URL")
+                raise ValueError("Standard to 3D live endpoint must be a loopback HTTP URL")
 
     def catalog(self):
         return self._data
