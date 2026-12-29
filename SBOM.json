@@ -2,8 +2,8 @@
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
   "version": "0.3.5",
-  "generatedAt": "2026-12-29T12:35:16.279313+00:00",
-  "baseCommit": "44bd381f312b4af820984d930c5a254346cb9c30",
+  "generatedAt": "2026-12-29T14:12:18.885119+00:00",
+  "baseCommit": "9ca32474e1725687514e0a25a14a0c5fbcb0c8f5",
   "scope": "Source inventory for Hub and its examples. This inventory is not a certified SPDX or CycloneDX document.",
   "applicationLicense": {
     "name": "Apache-2.0",
@@ -80,8 +80,8 @@
     ]
   },
   "fileInventory": {
-    "count": 204,
-    "aggregateSha256": "ca6a32ab657522c3788d507ca88eec1e9473d459a851c69fa65d4bbf46cf813a",
+    "count": 206,
+    "aggregateSha256": "59c001319ddd72fc2a4e9ec0d609cebe94ef3bec646b35d7e3e89150e41cb313",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -166,8 +166,8 @@
       },
       {
         "path": "README.md",
-        "bytes": 11279,
-        "sha256": "d2ad00253e7612c647ad90122693b2f74d52cb2238a1d25ff3c4848262f3a469"
+        "bytes": 23651,
+        "sha256": "db08ba947f43faa957fee89184563bca357c54fac476d769cf1820b4fe268f9a"
       },
       {
         "path": "SECURITY.md",
@@ -671,8 +671,8 @@
       },
       {
         "path": "portable/EDWall.html",
-        "bytes": 6021803,
-        "sha256": "c9b9003dcc7194bf53420413108f1975370b7517dcb6fe8273c47de144bbb815"
+        "bytes": 6071029,
+        "sha256": "58e3ea4400a02f614d3c1097247688f6b02103236d81cc4642057147d595de57"
       },
       {
         "path": "portable/Standard.html",
@@ -721,8 +721,8 @@
       },
       {
         "path": "scripts/prepare_suite.py",
-        "bytes": 2671,
-        "sha256": "2118eb65b61831b5bbd20a6ef4692dd55222dc0f365d03cd54094b482a569040"
+        "bytes": 3042,
+        "sha256": "2dba5691e5659a1dba5228c8a650872dd9125b640aad8e7078fbbb7b1c41adfc"
       },
       {
         "path": "scripts/secrets_scan.py",
@@ -731,8 +731,8 @@
       },
       {
         "path": "scripts/suite_inventory.cjs",
-        "bytes": 3469,
-        "sha256": "20c4b99b5fa06973f38ce97c42c78b17c9efec5b70ff96b0a95de3307c9e3f93"
+        "bytes": 3879,
+        "sha256": "c23048c9cc99be3bb5b9bf0335e3e56819f7d3e90891bc7ac652c795e4392833"
       },
       {
         "path": "scripts/test_document_register.cjs",
@@ -801,8 +801,8 @@
       },
       {
         "path": "src/portable/document-register.js",
-        "bytes": 31259,
-        "sha256": "af3d1fca28267dc6d5b8beca1c76de5401fec959c0134b9f72f1db9abf0f4870"
+        "bytes": 67689,
+        "sha256": "de85e7d08f9f2749ee2f4193833d5755629b2180eaa2852c5120a5cd8631acfd"
       },
       {
         "path": "src/portable/exchange.js",
@@ -866,8 +866,8 @@
       },
       {
         "path": "src/portable/pdf-review.js",
-        "bytes": 103472,
-        "sha256": "3f9f3a429e9c8d2ed0c6288d41b6dd025f9f7075712892bc130b4329cd27182b"
+        "bytes": 116268,
+        "sha256": "c8fd3a39ddd2a914ada628fae21353e167bc8d51f6eacd96bed447f98ae5853f"
       },
       {
         "path": "src/portable/portable-releases.json",
@@ -896,8 +896,8 @@
       },
       {
         "path": "src/server/__main__.py",
-        "bytes": 39408,
-        "sha256": "638715d87141ef08756228a123d4c76cf51c2ee9993430dd84df973dca228af9"
+        "bytes": 40976,
+        "sha256": "dfdff2a116b670e20c803072b8eaa3d2c24c5ac51c5db3943c81e37e36fcf32a"
       },
       {
         "path": "src/server/baselines.js",
@@ -958,6 +958,11 @@
         "path": "src/server/navigation.py",
         "bytes": 3738,
         "sha256": "080759862a0d772d8fd8d7d0b0e234ede0ca29ae2aedab79312f3d2d718da7dc"
+      },
+      {
+        "path": "src/server/project_hub.py",
+        "bytes": 30220,
+        "sha256": "1266bfc00619a3ccbd69081a28c54cc9acef87cc830f43c224684aeb6aaabb8f"
       },
       {
         "path": "src/server/registered-deliveries.js",
@@ -1026,8 +1031,8 @@
       },
       {
         "path": "src/server/workspace.js",
-        "bytes": 11058,
-        "sha256": "bf2ce14affb80f4317ef719dd4fde7925fcc3ece086ca442d482537b1288fdf2"
+        "bytes": 21480,
+        "sha256": "6bfc2109e660530d95ac890b7f788acec7eb7f7ea777f8de42565950846d9581"
       },
       {
         "path": "src/tectum/__init__.py",
@@ -1098,6 +1103,11 @@
         "path": "src/tests/HB01/test_transfer.py",
         "bytes": 7587,
         "sha256": "21edd4cdcad670e47818f0d00d6974df74e6ec221e87b5f93e8b066f385fd1ae"
+      },
+      {
+        "path": "src/tests/test_project_hub.py",
+        "bytes": 4672,
+        "sha256": "9d99b9a52f729bea7403eda07e9430b1f166b9daeede018b98955a135961043b"
       },
       {
         "path": "src/tests/test_sbom_inventory.py",

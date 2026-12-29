@@ -31,10 +31,17 @@
       ok(Array.isArray(doc.items) && (count+=doc.items.length)<=150000,"limit");
       const places=new Set();
       for (const row of doc.items) {
-        ok(exact(row,["tag","kind","page","offset","fragment","classes","reviews",...(row.box?["box","method"]:[])]));
+        ok(exact(row,["tag","kind","page","offset","fragment","classes","reviews",...(row.box?["box","method"]:[]),...(row.recognition?["recognition"]:[]),...(row.alternative?["alternative"]:[])]));
         ok(field(row.tag,128) && ["exact","near"].includes(row.kind) && Number.isInteger(row.page) &&
           row.page>=1 && row.page<=doc.pages && Number.isInteger(row.offset) && row.offset>=0 && row.offset<=2000000 &&
           field(row.fragment,400) && row.fragment.includes(row.tag));
+        if(row.alternative)ok(!row.box&&field(row.alternative,128)&&row.alternative!==row.tag);
+        if(row.recognition){
+          const rec=row.recognition;
+          ok(row.method==="ocr"&&exact(rec,["score","turn","joined","hybrid"])&&[0,90,270].includes(rec.turn)&&
+            typeof rec.joined==="boolean"&&typeof rec.hybrid==="boolean"&&
+            (rec.score===null||Number.isInteger(rec.score)&&rec.score>=0&&rec.score<=100));
+        }
         if(row.box)ok(validRect(row.box)&&["manual","ocr"].includes(row.method));
         const where = row.page+":"+row.offset;
         ok(!places.has(where));places.add(where);
@@ -166,7 +173,8 @@
     rect[0]+rect[2]<=1.00001 && rect[1]+rect[3]<=1.00001;
   function validateInspection(d) {
     const a=d.inspection;
-    ok(exact(a,["reviewer","comment","at","seen","ocr","masks","rules"]));
+    ok(exact(a,["reviewer","comment","at","seen","ocr","masks","rules",...("number" in a?["number","issue"]:[])]));
+    if("number" in a)ok(field(a.number)&&field(a.issue,512,true)&&!/[\t\r\n]/.test(a.issue+a.number));
     ok(field(a.reviewer,512,true) && field(a.comment,4096,true) &&
       (a.at==="" || (field(a.at,64)&&Number.isFinite(Date.parse(a.at)))) &&
       pageSet(a.seen,d) && pageSet(a.ocr,d));
@@ -226,38 +234,100 @@
     ok(!d.inspection.at && author.trim(),"authorNeeded");
     const at=new Date().toISOString();
     return replaceDoc(report,index,{...d,items:d.items.map(r=>
-      r.kind==="exact"&&!finalDecision(r)&&r.classes.some(c=>c.id!=="candidate"&&conforms(r.tag,c)) ?
+      r.kind==="exact"&&!r.alternative&&!(r.recognition&&(r.recognition.joined||r.recognition.score!==null&&r.recognition.score<70))&&!finalDecision(r)&&r.classes.some(c=>c.id!=="candidate"&&conforms(r.tag,c)) ?
       {...r,reviews:[...r.reviews,{action:"confirm",author,note,at,suggestion:""}]}:r)});
   }
   function masksOf(report,standard) {
     return [...new Set((report?.documents||[]).filter(d=>d.standard.package===standard.package)
       .flatMap(d=>d.inspection?.masks||[]))].slice(0,200);
   }
+  function unionRect(a,b){
+    const x=Math.min(a[0],b[0]),y=Math.min(a[1],b[1]);
+    return [x,y,Math.min(1,Math.max(a[0]+a[2],b[0]+b[2]))-x,Math.min(1,Math.max(a[1]+a[3],b[1]+b[3]))-y];
+  }
+  function rectOverlap(a,b){
+    const axis=i=>Math.max(0,Math.min(a[i]+a[i+2],b[i]+b[i+2])-Math.max(a[i],b[i]));
+    return axis(0)*axis(1)/Math.max(1e-12,Math.min(a[2]*a[3],b[2]*b[3]));
+  }
+  function wordBox(bitmap,word,turn){
+    const x=Math.max(0,word.x/bitmap.width),y=Math.max(0,word.y/bitmap.height);
+    const w=Math.min(1-x,word.width/bitmap.width),h=Math.min(1-y,word.height/bitmap.height);
+    if(turn===90)return [y,Math.max(0,1-x-w),h,w];
+    if(turn===270)return [Math.max(0,1-y-h),x,h,w];
+    return [x,y,w,h];
+  }
   async function recognize(bytes,locations,progress=()=>{},language="eng+rus") {
     const result=[];
     for(const block of locations) {
-      if(block.text?.trim() || !bytes || !global.EDWallOCR) {result.push(block);continue;}
+      if(!bytes || !global.EDWallOCR) {result.push(block);continue;}
       const page=block.page || result.length+1;
       progress(page,locations.length);
-      const {image}=await global.EDWallReadPDF(bytes,page);
+      const {image,marks=[]}=await global.EDWallReadPDF(bytes,page);
+      const boxes=[],native=clean(block.text||"");
+      let text=native;
+      const add=(value,box,confidence,turn,parts=null)=>{
+        if(!validRect(box)||!value||value.length>128)return;
+        if(text)text+=" ";
+        const score=Number.isFinite(confidence)?Math.max(0,Math.min(100,Math.round(confidence))):null;
+        boxes.push({at:text.length,length:value.length,box,score,turn,joined:!!parts,parts});
+        text+=value;
+      };
       try{
-        const words=await global.EDWallOCR(image,{language});
-        let text="";
-        const boxes=[];
-        for(const word of words) {
-          const value=clean(word.text).trim();
-          if(!value)continue;
-          if(text)text+=" ";
-          const left=Math.max(0,word.x/image.width),top=Math.max(0,word.y/image.height);
-          const box=[left,top,Math.min(1-left,word.width/image.width),Math.min(1-top,word.height/image.height)];
-          if(validRect(box))boxes.push({at:text.length,length:value.length,box});
-          text+=value;
+        for(const turn of [0,90,270]){
+          let bitmap=image;
+          if(turn){
+            bitmap=document.createElement("canvas");bitmap.width=image.height;bitmap.height=image.width;
+            const ctx=bitmap.getContext("2d");
+            ctx.translate(turn===90?bitmap.width:0,turn===90?0:bitmap.height);
+            ctx.rotate(turn*Math.PI/180);ctx.drawImage(image,0,0);
+          }
+          const words=await global.EDWallOCR(bitmap,{language});
+          const nearby=[];
+          for(const word of words){
+            const value=clean(word.text).trim(),box=wordBox(bitmap,word,turn);
+            if(!value||!validRect(box))continue;
+            add(value,box,word.confidence,turn);
+            const token=value.replace(/^[([{\s]+|[)\]}\s]+$/g,"");
+            // Join neighbours on adjacent lines or within a split instrument bubble.
+            for(const other of nearby){
+              const a=other.word,b=word,h=Math.max(a.height,b.height);
+              const stacked=b.y>a.y+h*.4&&b.y-a.y<h*2.8&&Math.abs((b.x+b.width/2)-(a.x+a.width/2))<Math.max(h,a.width*.55,b.width*.55);
+              const inline=Math.abs(b.y-a.y)<h*.6&&b.x>=a.x+a.width-h*.2&&b.x-a.x-a.width<h*.9;
+              if(!stacked&&!inline)continue;
+              if(!/[0-9]/.test(other.token+token)||!/[A-Za-zА-Яа-я]/.test(other.token+token))continue;
+              const score=Math.min(word.confidence,other.word.confidence);
+              const merged=unionRect(other.box,box);
+              const parts=[other.token,token];
+              add(other.token+token,merged,score,turn,parts);
+              if(stacked&&!other.token.endsWith("-")&&!token.startsWith("-"))add(other.token+"-"+token,merged,score,turn,parts);
+            }
+            nearby.push({word,box,token});
+            if(nearby.length>12)nearby.shift();
+          }
+          if(turn)bitmap.width=bitmap.height=0;
         }
-        result.push({page,text,boxes});
+        result.push({page,text,boxes,native:native.length,marks,width:image.width,height:image.height});
       } finally {image.close();}
     }
     return result;
   }
+  function nativeRect(block,index,count){
+    if(!block.marks?.length)return null;
+    let merged=null;
+    for(const m of block.marks){
+      if(m.at>=index+count)break;
+      if(index>=m.at+m.length)continue;
+      const cos=Math.cos(m.angle),sin=Math.sin(m.angle);
+      for(const i of [Math.max(0,index-m.at),Math.min(m.length,index+count-m.at)])
+        for(const j of [-m.height*m.ascent,m.height*(1-m.ascent)]){
+          const x=m.width*i/m.length;
+          const point=[(m.x+x*cos-j*sin)/block.width,(m.y+x*sin+j*cos)/block.height,0,0];
+          merged=merged?unionRect(merged,point):point;
+        }
+    }
+    return merged;
+  }
+
   // OCR only. Preserve the original token and coordinates in the review.
   const glyphs = Object.freeze({
     А:"A",Б:"B",В:"B",Г:"G",Д:"D",Е:"E",Ё:"E",Ж:"ZH",З:"Z",И:"I",Й:"Y",К:"K",
@@ -282,8 +352,8 @@
     const tr=(en,rus)=>ru?rus:en, a=doc.inspection;
     const sheets=[
       [tr("Summary","Сводка"),[30,92],[
-        [tr("Tag review","Нормоконтроль тегов"),doc.name],
-        [tr("Project","Проект"),project],[tr("Revision","Редакция"),doc.revision],
+        [tr("Tag review","Нормоконтроль тегов"),docTitle(doc)],
+        [tr("Project","Проект"),project],[tr("Revision","Редакция"),issue(doc)],
         ["SHA-256",doc.sha256],["Standard",doc.standard.revision],
         [tr("Status","Статус"),word(ru,a?.at?"checked":"working")],
         [word(ru,"author"),a?.reviewer],[tr("Checked on","Дата проверки"),a?.at],
@@ -409,7 +479,7 @@
     }
     sheet();
     const a=doc.inspection;
-    await line(doc.name+"   "+doc.revision,true);
+    await line(docTitle(doc)+"   "+issue(doc),true);
     await line(tr("Project","Проект")+" · "+project+"   /   Standard "+doc.standard.revision);
     await line("SHA-256 · "+doc.sha256);
     await line([a?.at?tr("Checked","Проверен"):tr("In progress","В работе"),a?.reviewer,a?.at || new Date().toISOString()].filter(Boolean).join(" · "));
@@ -495,6 +565,29 @@
     for(const [idx,block] of locations.entries()) {
       const page=block.page ?? idx+1;
       if(block.boxes)doc.inspection.ocr.push(page);
+      const candidates=[],regions=new Map();
+      let nextBox=0;
+      const region=(box,item,find)=>{
+        const x=Math.floor((box[0]+box[2]/2)*32),y=Math.floor((box[1]+box[3]/2)*32);
+        if(find){
+          for(let i=x-1;i<=x+1;i++)for(let j=y-1;j<=y+1;j++){
+            for(const other of regions.get(i*64+j)||[]){
+              if(rectOverlap(box,other.box)<=.57)continue;
+              if(item.tag===other.item.tag||item.recognition?.joined||other.item.recognition?.joined)return true;
+              if(!other.item.box){
+                // Keep the literal PDF text. A competing OCR spelling at
+                // this position is evidence for the reviewer, not a new tag.
+                other.item.alternative=item.tag;
+                return true;
+              }
+            }
+          }
+        }
+        const key=x*64+y;
+        if(!regions.has(key))regions.set(key,[]);
+        regions.get(key).push({box,item});
+        return false;
+      };
       const content=clean(block.text);
       ok((length+=content.length)<=2000000,"limit");
       if(!content.trim()){doc.unreadable.push(page);continue;}
@@ -502,11 +595,14 @@
       for(const m of content.matchAll(tokens)) {
         const raw=m[0];
         if(raw.length>128)continue;
-        const location=block.boxes?.find(b=>m.index>=b.at && m.index+raw.length<=b.at+b.length);
-        const tag=block.boxes ? latinTag(raw) : raw;
+        while(block.boxes?.[nextBox]&&block.boxes[nextBox].at+block.boxes[nextBox].length<=m.index)nextBox++;
+        const b=block.boxes?.[nextBox];
+        const location=b&&m.index>=b.at && m.index+raw.length<=b.at+b.length?b:null;
+        const fromImage=block.boxes&&(block.native===undefined||m.index>=block.native);
+        const tag=fromImage ? latinTag(raw) : raw;
         if(!tag || tag.length>128)continue;
         let match=classify(tag);
-        if(block.boxes && raw!==tag) {
+        if(fromImage && raw!==tag) {
           // Raw matches can identify a class, never approve a Latin
           // spelling that does not itself satisfy the published rule.
           const original=classify(raw);
@@ -519,7 +615,22 @@
         const context=clean(content.slice(Math.max(0,m.index-60),m.index+raw.length+60)).trim();
         const fragment=raw===tag ? context : context+" → "+tag;
         const where=location?{method:"ocr",box:location.box}:{};
-        doc.items.push({tag,...match,page,offset:m.index,fragment,reviews:[],...where});
+        if(location&&"turn" in location){
+          where.recognition={score:location.score,turn:location.turn,joined:location.joined,hybrid:!!block.native};
+          if(location.joined&&(raw.length!==location.length||match.kind!=="exact"||location.parts.some(v=>classify(latinTag(v))?.kind==="exact")))continue;
+        }
+        const item={tag,...match,page,offset:m.index,fragment,reviews:[],...where};
+        if(location)candidates.push(item);
+        else{
+          const rect=nativeRect(block,m.index,raw.length);
+          if(rect)region(rect,item,false);
+          doc.items.push(item);
+        }
+      }
+      for(const item of candidates.sort((a,b)=>Number(a.kind==="near")-Number(b.kind==="near")||
+            (b.recognition?.score||0)-(a.recognition?.score||0))){
+        if(region(item.box,item,true))continue;
+        doc.items.push(item);
       }
     }
     result.documents.push(doc);
@@ -760,6 +871,44 @@ function columnLabel(index) {
 }
 
 
+  const docNumber=d=>d.inspection?.number||d.name;
+  const issue=d=>d.inspection?.issue??d.revision;
+  const docTitle=d=>[docNumber(d)!==d.name?docNumber(d):"",d.name].filter(Boolean).join(" · ");
+  function revisionDiff(oldDoc,doc){
+    const group=d=>{
+      const map=new Map();
+      for(const item of d.items){
+        if(!map.has(item.tag))map.set(item.tag,[]);
+        map.get(item.tag).push(item);
+      }
+      return map;
+    };
+    const before=group(oldDoc),after=group(doc);
+    const diff={same:[],added:[],removed:[],changed:[],closed:[],remaining:[],fresh:[],recheck:[]};
+    const problem=items=>items?.some(e=>e.kind!=="exact"||["reject","correct"].includes(finalDecision(e)?.action));
+    const sign=items=>JSON.stringify(items.map(r=>[r.page,r.kind,r.classes.map(c=>c.code).sort()]).sort());
+    for(const tag of new Set([...before.keys(),...after.keys()])){
+      const a=before.get(tag),b=after.get(tag);
+      diff[!a?"added":!b?"removed":sign(a)===sign(b)?"same":"changed"].push(tag);
+      if(problem(a))diff[problem(b)?"remaining":"closed"].push(tag);
+      else if(problem(b))diff.fresh.push(tag);
+      if(b&&a&&oldDoc.standard.package!==doc.standard.package)diff.recheck.push(tag);
+    }
+    return diff;
+  }
+  function priorReview(state,doc){
+    return state.documents.filter(other=>docNumber(other)===docNumber(doc)&&key(other)!==key(doc)&&other.inspection?.at&&
+      (!doc.inspection?.at||Date.parse(other.inspection.at)<Date.parse(doc.inspection.at)))
+      .sort((a,b)=>Date.parse(b.inspection.at)-Date.parse(a.inspection.at))[0];
+  }
+  function revisionLinks(state,doc,prior){
+    const L=global.EDWallLinks;
+    const current=toLinks({...state,documents:[doc]},"Audit");
+    if(!prior)return current;
+    const previous=toLinks({...state,documents:[prior]},"Audit");
+    return L.merge(previous,current);
+  }
+
   function toLinks(report,module) {
     validate(report);
     const L=global.EDWallLinks;
@@ -767,9 +916,10 @@ function columnLabel(index) {
     for (const d of report.documents) for(const item of d.items) {
 
       // Preserve the original text. A proposed correction never changes the source.
-      const note=item.classes.map(c=>c.code+" "+c.expression).join(" / ").slice(0,4096);
-      const id=JSON.stringify([d.origin,d.sha256,d.name,d.revision,d.standard.package,item.page,item.offset]);
-      const fields={tag:item.tag,document:d.name,revision:d.revision,origin:"mention",module:d.origin || module,
+      const suggested=item.method==="manual"?d.inspection.masks.filter(mask=>conforms(item.tag,learnedRef(mask))):[];
+      const note=[...suggested.map(mask=>"Audit · "+mask),item.classes.map(c=>c.code+" "+c.expression).join(" / ")].join("\n").slice(0,4096);
+      const id=JSON.stringify([d.origin,d.sha256,d.name,issue(d),d.standard.package,item.page,item.offset]);
+      const fields={at:d.inspection?.at||"",tag:item.tag,document:d.name,revision:issue(d),origin:"mention",module:d.origin || module,
         sha256:d.sha256,page:item.page,fragment:d.inspection?item.tag:item.fragment,locator:String(item.offset),note};
       links.push({...fields,id:(d.inspection?"review-pdf:":"pdf:")+id});
     }
@@ -785,6 +935,10 @@ function columnLabel(index) {
         prior=next;
       }
     }
+    const editions=report.documents.filter(d=>d.inspection?.at&&d.origin==="Audit").map(d=>({
+      document:d.name,revision:issue(d),sha256:d.sha256,publication:d.standard.package,
+      at:d.inspection.at,author:d.inspection.reviewer,number:docNumber(d)}));
+    if(editions.length)state.editions=editions;
     return L.validate(state);
   }
   // Offline Open XML and CSV readers from EDWall Audit. Only the three
@@ -853,7 +1007,7 @@ function columnLabel(index) {
     const rows=[ru ? ["Документ","Редакция","SHA-256","Проект","Редакция Standard","Страница","Тег","Проверка","Классы","Маски","Фрагмент","Решение","Предложение","Проверяющий","Комментарий","Дата"] :
       ["Document","Revision","SHA-256","Project","Standard revision","Page","Tag","Check","Classes","Masks","Excerpt","Decision","Suggestion","Reviewer","Comment","Date"]];
     for (const doc of state.documents) {
-      const base=[doc.name,doc.revision,doc.sha256,state.project,doc.standard.revision];
+      const base=[docTitle(doc),issue(doc),doc.sha256,state.project,doc.standard.revision];
       for(const n of doc.unreadable)rows.push([...base,n,"",ru?"Нет текстового слоя":"No text layer"]);
       for(const code of doc.unsupported)rows.push([...base,"","",ru?"Маска не проверена":"Mask not evaluated",code]);
       for (const item of doc.items) {
@@ -935,6 +1089,7 @@ function columnLabel(index) {
   };
   function word(ru,key){return (wording[key]||wording.invalid)[ru?1:0];}
   function mount(opts) {
+    let registerFormat="json";
     const displayProject=s=>/^[a-f0-9]{32,64}$/i.test(s) ? (ru()?"По идентификатору публикации":"Publication identifier") : s;
     const ru=()=>opts.language?.()==="ru",t=k=>word(ru(),k);
     const readOnly=()=>typeof opts.readOnly==="function" ? opts.readOnly() : !!opts.readOnly;
@@ -1296,7 +1451,34 @@ function columnLabel(index) {
         choice.onchange=()=>{selectedDoc=choice.value;start=0;query="";filter="all";dirtyComment=null;list();};
         box.append(choice);
       }
-      box.append(el("h3",doc.name+" · "+(a?.at?t("checked"):t("working")),a?.at?"ok":""));
+      box.append(el("h3",docTitle(doc)+" · "+(issue(doc)||doc.sha256.slice(0,10))+" · "+(a?.at?t("checked"):t("working")),a?.at?"ok":""));
+      const prior=opts.previousReview?.() || opts.previous || priorReview(state,doc);
+      if(prior){
+        const diff=revisionDiff(prior,doc);
+        const changes=el("details");
+        changes.append(el("summary",tr("Compare with checked revision","Сравнение с проверенной редакцией")+" · "+(issue(prior)||prior.sha256.slice(0,10))+" · Standard "+prior.standard.revision));
+        const labels=ru()?["Без изменений","Добавлены","Удалены","Изменены","Устранены","Не устранены","Новые замечания","Перепроверить по Standard"]:["Unchanged","Added","Removed","Changed","Resolved","Outstanding","New issues","Recheck against Standard"];
+        Object.values(diff).forEach((tags,i)=>{
+          const line=el("p",labels[i]+" · "+tags.length);
+          for(const tag of tags.slice(0,60)){
+            const find=el("button",tag);find.type="button";
+            find.onclick=()=>{query=tag;start=0;filter="all";list();};
+            line.append(" ",find);
+          }
+          changes.append(line);
+        });
+        const saveChanges=el("button",tr("Download differences (CSV)","Скачать изменения (CSV)"));
+        saveChanges.type="button";
+        saveChanges.onclick=()=>{
+          const line=values=>values.map(v=>'"'+(/^[=+@-]/.test(v)?"'":"")+String(v).replaceAll('"','""')+'"').join(",");
+          const rows=[line([tr("Change","Изменение"),tr("Tag","Тег")])];
+          Object.values(diff).forEach((tags,i)=>tags.forEach(tag=>rows.push(line([labels[i],tag]))));
+          download(tr("Changes.csv","Изменения.csv"),new Blob(["\uFEFF"+rows.join("\r\n")],{type:"text/csv;charset=utf-8"}));
+        };
+        changes.append(saveChanges);
+        box.append(changes);
+        if(!a?.at)box.append(el("p",tr("Links belong to each revision. Earlier decisions are retained.","У каждой редакции свои связи. Решения по прежним редакциям сохранятся.")));
+      }
       if(a) {
         const pending=doc.items.filter(r=>!resolved(r)).length;
         box.append(el("p",t("seen")+" "+a.seen.length+" / "+doc.pages+"     ·     "+t("status")+" "+pending+
@@ -1307,7 +1489,10 @@ function columnLabel(index) {
       const actions=bar(ui("Review pages","Просмотреть страницы",()=>preview(doc,null,
         Array.from({length:doc.pages},(_,i)=>i+1).find(n=>!a?.seen.includes(n))||1),"active"));
       box.append(actions);
-      const fields=()=>({reviewer:opts.user || reviewer.trim(),comment:dirtyComment?.doc===key(doc)?dirtyComment.value:a?.comment||""});
+      const number=el("input"),revision=el("input");
+      number.value=docNumber(doc);revision.value=issue(doc);
+      const identification=()=>({number:number.value.trim()||doc.name,issue:revision.value.trim()});
+      const fields=()=>({...identification(),reviewer:opts.user || reviewer.trim(),comment:dirtyComment?.doc===key(doc)?dirtyComment.value:a?.comment||""});
       const withFields=()=>a&&!a.at?{...doc,inspection:{...a,...fields()}}:doc;
       if(a && audit && !a.at){
         const author=el("input"),comment=el("textarea");
@@ -1324,6 +1509,14 @@ function columnLabel(index) {
           const who=fields().reviewer;
           return accept(update(state,index,fields()),index,who,tr("Matches Standard","Соответствует Standard"));
         })));
+        const identity=bar();
+        for(const [input,title] of [[number,tr("Document number","Номер документа")],[revision,tr("Document revision","Ревизия документа")]]){
+          const label=el("label",title+" ");
+          input.maxLength=512;input.setAttribute("aria-label",title);
+          label.append(input);identity.append(label);
+        }
+        identity.append(ui("Save revision","Сохранить ревизию",persist));
+        box.append(identity);
         box.append(bar(author,comment,ui("Save note","Сохранить комментарий",persist)));
       }else if(a){
         box.append(el("p",[a.reviewer,a.at,a.comment].filter(Boolean).join(" · ")));
@@ -1346,9 +1539,9 @@ function columnLabel(index) {
             ok(state===current(),"changed");
             const next=update(state,index,{...info,at:new Date().toISOString()});
             const one={...next,documents:[next.documents[index]]};
-            const all=toLinks(one,"Audit"),approved=checkedRegistry(one);
+            const all=revisionLinks(next,next.documents[index],prior&&docNumber(prior)===info.number?prior:null),approved=checkedRegistry(one);
             if(opts.finish)await opts.finish(one,all,approved);
-            else if(opts.onLinks && all.events.length)await opts.onLinks(all);
+            else if(opts.onLinks && (all.events.length||all.editions?.length))await opts.onLinks(all);
             fresh(token);
             await store(next,token);
             dirtyComment=null;
@@ -1360,12 +1553,22 @@ function columnLabel(index) {
         const one={...state,documents:[doc]},approved=checkedRegistry(one);
         const amount=global.EDWallLinks.rows(approved).length;
         box.append(el("p",tr("Approved links for Handover","Проверенные связи для Handover")+" · "+amount,"ok"));
-        if(amount)delivery.append(ui("Save for Handover","Сохранить для Handover",async()=>{
-          download("Handover - "+tr("approved links","проверенные связи")+".json",JSON.stringify(await global.EDWallLinks.seal(approved)));
-        }));
-        delivery.append(ui("Save links for Audit, Hub and 3D","Сохранить связи для Audit, Hub и 3D",async()=>{
-          download(tr("Document links","Связи с документами")+".json",JSON.stringify(await global.EDWallLinks.seal(toLinks(one,"Audit"))));
-        }));
+        if(opts.connected){
+          box.append(el("p",tr("Audit synchronizes reviewed links through Hub.","Audit синхронизирует проверенные связи через Hub.")));
+        }else{
+          const format=global.EDWallLinks.formatPicker(ru());
+          format.value=registerFormat;
+          format.onchange=()=>{registerFormat=format.value;};
+          delivery.append(format);
+          async function saveRegister(name,registry){
+            const ext=format.value;
+            download(name+"."+ext,await global.EDWallLinks.exchangeFile(registry,ext,ru()));
+          }
+          if(amount||approved.editions?.length)delivery.append(ui("Save for Handover","Сохранить для Handover",()=>
+            saveRegister("Handover - "+tr("approved links","проверенные связи"),approved)));
+          delivery.append(ui("Save links for Audit, Hub and 3D","Сохранить связи для Audit, Hub и 3D",()=>
+            saveRegister(tr("Document links","Связи с документами"),revisionLinks(state,doc,prior))));
+        }
       }
       box.append(delivery);content.append(box);
     }
@@ -1686,7 +1889,14 @@ function columnLabel(index) {
           const location=[t("page")+" "+row.page,doc.name,doc.revision].filter(Boolean).join(" · ");
           const where=el("p",location,"where");where.title=location;
           name.append(el("strong",row.tag));
+          if(row.alternative)name.append(el("span",tr("Check against OCR","Сверить с OCR")+" · "+row.alternative,"method"));
           if(row.method)name.append(el("span",row.method==="ocr"?"OCR":t("manual"),"method"));
+          if(row.recognition){
+            const r=row.recognition;
+            name.append(el("span",[r.score!==null?r.score+"%":"",r.turn?r.turn+"°":"",
+              r.joined?tr("Joined","Составной"):"",r.hybrid?tr("Image only","Только на изображении"):"",
+              r.score!==null&&r.score<70?tr("Check reading","Проверьте чтение"):""].filter(Boolean).join(" · "),"method"));
+          }
           name.append(where);
           const summary=el("summary",row.kind==="near"?tr("Check spelling","Проверить написание"):t("exact"),row.kind==="near"?"warn":"ok");
           summary.title=t(row.kind);
@@ -1725,12 +1935,18 @@ function columnLabel(index) {
     function refresh(){label();if(dialog.open)show();}
     function destroy(){clear();launcher.remove();shell.remove();}
     label();
-    return {show,refresh,destroy,load(next,file){
+    return {show,refresh,destroy,openLink(row){
+      const doc=current()?.documents.find(d=>d.sha256===row.sha256&&d.name===row.document&&issue(d)===row.revision);
+      if(!doc)return false;
+      const item=doc.items.find(r=>r.tag===row.tag&&r.page===row.page&&String(r.offset)===row.locator);
+      if(!item)return false;
+      selectedDoc=key(doc);show();preview(doc,item);return true;
+    },load(next,file){
       clear();validate(next);
       if(app())ok(next.project===app(),"project");
       if(file)originals.set(next.documents[0].sha256,file);
       report=next;label();
     },applyStandard,clear,current,checkFolder,scan:src=>enqueue(token=>ingest(src,token))};
   }
-  global.EDWallPDF=Object.freeze({scan,prepare,validate,combine,review,pack,unpack,toLinks,checkedRegistry,inspectPDF,manual,update,accept,attachment,workbook,publication,csv,mount});
+  global.EDWallPDF=Object.freeze({wordBox,recognize,revisionDiff,revisionLinks,scan,prepare,validate,combine,review,pack,unpack,toLinks,checkedRegistry,inspectPDF,manual,update,accept,attachment,workbook,publication,csv,mount});
 })(globalThis);

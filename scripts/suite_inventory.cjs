@@ -9,6 +9,11 @@ const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 // Trust anchors are maintained outside the extracted tree. Never discover
 // entry points or digests from editable project data.
 const releases = {
+  "28130ea94c7d74e56ed72d9148697a4160e4c34d25a3f37d4cb776f344d2362b": "Workflow",
+  "6613a5a1ab9b02a8cbbd3cbc662816eb849b327a34b70a014e96eacda78990a0": "Portable",
+  "4d426f37bb83fddd7fea66c6425a78cf32190972cc7e1c58325588913246dde6": "Workflow",
+  "8d34ddf5a3afa0f2c03dc6252769b66354c446d5278c7be7b4fbb7627b79370d": "Portable",
+  "555061b294462831cd139d4bc8f458efeb842388784ffba74ab74beebbe492e9": "Workflow",
   "e293df1ba8667619bd09be41a15fd8b1469cc63b518cb4dce64e8052d11c3588": "Portable",
   "66965207bfa649fa7820fd585c0dfbb8f1aee89a14792cefeb87687cbf5825bc": "Workflow",
   "794c9769f3c947ec6b027e3684bcfa1092f45dd4829b28ee3a5b1bfd923a941a": "Portable",
