@@ -30,6 +30,10 @@ The four applications also work independently. Each keeps its own engineering re
 | Check equipment tag names and properties against the project standard | [Audit](https://github.com/Kivian-hub/EDWall-Audit) |
 | Check an equipment passport before delivery | [Handover](https://github.com/Kivian-hub/EDWall-Handover) |
 
+## Find tags on drawings
+
+Open **PDF tag check** and load the published Excel or CSV ZIP from Standard. Add PDFs or choose a folder. Open a finding to see its location on the page. Save the draft for Audit to review spelling, add a comment or propose a correction. Use **Document links** to find the revisions associated with a tag or the tags found in a document. [Folder checks and sharing](docs/TRANSFERS.md).
+
 ## Track a delivery
 
 Save the journal and share it with the original file. Hub records the filename, size and checksum. The recipient can compare the copy with the original, return it for corrections or send back a receipt. Import the receipt to update that specific task. A snapshot preserves the status of each transfer at a milestone, even after replies arrive.
@@ -69,6 +73,10 @@ EDWall помогает собрать сведения об оборудова�
 | Проверить имена тегов и характеристики оборудования по стандарту проекта и вернуть замечания | [Audit](https://github.com/Kivian-hub/EDWall-Audit#русский) |
 | Сопоставить записи с объектами модели и открыть документацию | [3D](https://github.com/Kivian-hub/EDWall-3D/blob/main/README.ru.md) |
 | Подготовить паспорта, проверить комплектность и собрать выдачу заказчику | [Handover](https://github.com/Kivian-hub/EDWall-Handover#русский) |
+
+### Как найти теги на чертеже
+
+Откройте **Теги в PDF** и загрузите публикацию Standard в Excel или в ZIP с таблицами CSV. Добавьте PDF или выберите папку. Откройте находку, чтобы увидеть её на странице. Сохраните черновик для Audit. Там можно проверить имя тега, написать замечание или предложить исправление. В разделе **Связи с документами** по тегу можно найти редакции документов, а по документу — теги. [Проверка папок и обмен](docs/TRANSFERS.md).
 
 ### Как проследить за передачей
 

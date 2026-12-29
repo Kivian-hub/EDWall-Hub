@@ -2,8 +2,8 @@
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
   "version": "0.3.5",
-  "generatedAt": "2026-12-29T09:01:15.925991+00:00",
-  "baseCommit": "9e689e52caf889b9751243dbc0dc42a5b1dfb885",
+  "generatedAt": "2026-12-29T10:46:20.251016+00:00",
+  "baseCommit": "26e9fc08ea168237fded2c02533ffc8494f079d8",
   "scope": "Source inventory for Hub and its examples. This inventory is not a certified SPDX or CycloneDX document.",
   "applicationLicense": {
     "name": "Apache-2.0",
@@ -30,7 +30,14 @@
       "version": "Hub 0.3.5",
       "license": "Apache-2.0 (project)",
       "source": "this repository",
-      "role": "browser-only runtime, no third-party runtime library"
+      "role": "browser-only runtime"
+    },
+    {
+      "name": "PDF.js",
+      "version": "6.5.438",
+      "license": "Apache-2.0",
+      "source": "Mozilla Foundation, pdfjs-dist",
+      "role": "offline PDF text and page rendering"
     },
     {
       "name": "EDWall Contracts (Hub training subset)",
@@ -49,6 +56,7 @@
     }
   ],
   "runtimeDependencies": [
+    "PDF.js 6.5.438",
     "EDWall Contracts (bundled training subset)"
   ],
   "transitiveDependencies": {
@@ -65,8 +73,8 @@
     ]
   },
   "fileInventory": {
-    "count": 198,
-    "aggregateSha256": "a48f045f6b07269c2a15f6fe6d45c1d14cee7f16faab2f432ca3dff1ac5b6377",
+    "count": 203,
+    "aggregateSha256": "5f661b14322b14b1c6f98125a6e96a2be767f58834d3b1abd36ed4b0b629296c",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -106,8 +114,8 @@
       },
       {
         "path": ".github/workflows/ci.yml",
-        "bytes": 3185,
-        "sha256": "129ec71fb9b09992069c635663969cec13458f0f3b3f996316f7b22c898bff51"
+        "bytes": 3406,
+        "sha256": "7e98ff4031a751fed541a5f9e67d084a79810e9d07fd741cfd4e7a2650c9ad2d"
       },
       {
         "path": ".github/workflows/documentation.yml",
@@ -146,13 +154,13 @@
       },
       {
         "path": "NOTICE",
-        "bytes": 449,
-        "sha256": "d315214c021e7c93ebd6a06c5560acabc4ce77cfcdda4ad759f08ff8180f02dc"
+        "bytes": 606,
+        "sha256": "ee1d7368c07e68818c6f7c6224af82f9a312c27a6a3dbad6402fa14cf8cc1b8e"
       },
       {
         "path": "README.md",
-        "bytes": 9830,
-        "sha256": "5b5f147b23d5f92f2cb832f0afd76fa438a4a862a525b6dc6016c129d6ef71d9"
+        "bytes": 11011,
+        "sha256": "d626dbe4442e2a6180ee73b17c74d52d1d608531b81de9116c8f35ca2cc9845c"
       },
       {
         "path": "SECURITY.md",
@@ -186,8 +194,8 @@
       },
       {
         "path": "docs/TRANSFERS.md",
-        "bytes": 2760,
-        "sha256": "3d9d1df194158b0c7eb4a5c7966f913699795687e17f5c126d1105529ce64ca1"
+        "bytes": 6150,
+        "sha256": "9e0614d33c17e5faea87b47872575c9f646637703746e039359779da701edfc3"
       },
       {
         "path": "docs/images/banner-dark.svg",
@@ -656,8 +664,8 @@
       },
       {
         "path": "portable/EDWall.html",
-        "bytes": 166295,
-        "sha256": "fe2ab23288984668a8e540ae2ff5d4caa0e59d9bd685ad24fb1bcbf2ca2edac1"
+        "bytes": 937601,
+        "sha256": "9afc2f7a363de4f61a63c9270976eafe3151e0cd2cdcc2176fb4852be6a4951a"
       },
       {
         "path": "portable/Standard.html",
@@ -681,8 +689,13 @@
       },
       {
         "path": "scripts/build_sbom.py",
-        "bytes": 5542,
-        "sha256": "a64269eb899f6909a1422d5d8cc2510ecf0180f21889e518fd5e9240416eb296"
+        "bytes": 5728,
+        "sha256": "ec7d6f0d4655a8876ce1eeb35a0557524b48ddbce6504a0bac14b941ad8585b4"
+      },
+      {
+        "path": "scripts/check_pdf_review.cjs",
+        "bytes": 5378,
+        "sha256": "8cb8f488a10beec11b7e2e46321218f725133deeb4c246bd53c852c0623d6585"
       },
       {
         "path": "scripts/check_portable_suite.cjs",
@@ -702,7 +715,7 @@
       {
         "path": "scripts/prepare_suite.py",
         "bytes": 2671,
-        "sha256": "3e964ceb93e9a01158c07b328d1279d56c34fb16f0991e38a3f84c61602f148b"
+        "sha256": "8dd3f9706e070470dad72998e92d5debaacd5b2de038dde24f352bc9476e396d"
       },
       {
         "path": "scripts/secrets_scan.py",
@@ -711,8 +724,13 @@
       },
       {
         "path": "scripts/suite_inventory.cjs",
-        "bytes": 3141,
-        "sha256": "b1c376f2889c21018ef9cc6db2d614373773054fa74d82b6e26883fe500647b7"
+        "bytes": 3305,
+        "sha256": "c8e9c9468c0507dbfcf3f1f8788261c169200965bc2449b5d453fb9abc7ab5d7"
+      },
+      {
+        "path": "scripts/test_document_register.cjs",
+        "bytes": 3387,
+        "sha256": "837ff6b39b015a4585d533a01954c902786dd5fb5f12dda7d60217701ed30547"
       },
       {
         "path": "scripts/test_local_records.cjs",
@@ -771,8 +789,13 @@
       },
       {
         "path": "src/portable/build.py",
-        "bytes": 5754,
-        "sha256": "9b307ee38ee05065cc3576a930074fcc8c8e56391405fbf513c5ee4f9b33900f"
+        "bytes": 5954,
+        "sha256": "159ea0220ddbee95b65fa6825f89170379a3e04b426411e3a5cedef27a244544"
+      },
+      {
+        "path": "src/portable/document-register.js",
+        "bytes": 30073,
+        "sha256": "4a18e922bdc5fb5d50172f0c0638ff2eb1ada7bffdd726149ced19f67169be36"
       },
       {
         "path": "src/portable/exchange.js",
@@ -791,13 +814,13 @@
       },
       {
         "path": "src/portable/hub.html",
-        "bytes": 9436,
-        "sha256": "5f8edf766ed04a78351190d4a02b2510620eeec5da2a2b06d3cde64a48f93c7f"
+        "bytes": 9609,
+        "sha256": "65f0893bdea4297a4d57d936b922c9bc61c593b6fc45337e6e6faa0018e1aaff"
       },
       {
         "path": "src/portable/hub.js",
-        "bytes": 39710,
-        "sha256": "6553b133228d856471f9842ba82e560769778597f97854c9e9f9baa6cf871b55"
+        "bytes": 43919,
+        "sha256": "6b18fb50b449a75cbbac85a9fcbbb4715329ea39b34fac264d8f99fd62a2ff67"
       },
       {
         "path": "src/portable/local_journal.html",
@@ -806,8 +829,8 @@
       },
       {
         "path": "src/portable/local_journal.js",
-        "bytes": 16118,
-        "sha256": "36b19e0ff1897379a6aaa5be207f9369a99193121005b176dd92fb3526955f67"
+        "bytes": 17386,
+        "sha256": "7d41d5d7c013203eb8dee853bc75cab45e3b3412b213960e70d9a0a5709c23fe"
       },
       {
         "path": "src/portable/local_records.js",
@@ -825,6 +848,16 @@
         "sha256": "9d092d126a516414e1a58ad7f3e1affdb6aaf82b83a0dcb0df73f09089ad5522"
       },
       {
+        "path": "src/portable/pdf-reader.js",
+        "bytes": 675781,
+        "sha256": "384bc63827c0136fae6d564a628876191b363c24d37ac653f2b3e8a6f70d2a79"
+      },
+      {
+        "path": "src/portable/pdf-review.js",
+        "bytes": 58382,
+        "sha256": "d0b2f13f0aba6a6ecbf389578c29c52c72379602a0fa997cf226c246d7fcd1e3"
+      },
+      {
         "path": "src/portable/portable-releases.json",
         "bytes": 1003,
         "sha256": "ab85cc19f57fef3d74e037a1cbf684de2f78434e4b938f40c51b9d083b99532f"
@@ -836,8 +869,8 @@
       },
       {
         "path": "src/portable/receive.js",
-        "bytes": 19102,
-        "sha256": "640acc938503b7f07017af90c739804932553a47d2ad7246e8f7684c8905911f"
+        "bytes": 20533,
+        "sha256": "b7f2c63283f3a87d60d015f9205f1549ccafa1a09e135f0a7d059804575bad38"
       },
       {
         "path": "src/portable/strings.js",
@@ -851,8 +884,8 @@
       },
       {
         "path": "src/server/__main__.py",
-        "bytes": 39145,
-        "sha256": "5159cf3e99341ca645590d0ae7e869634ad6126aa12cc5bc206b6891456bb45b"
+        "bytes": 39298,
+        "sha256": "9684ca083769b960749baecd3fd4689899409d88515a59e37bd63cdc8f074489"
       },
       {
         "path": "src/server/baselines.js",
@@ -1041,8 +1074,8 @@
       },
       {
         "path": "src/tests/HB01/test_server.py",
-        "bytes": 20074,
-        "sha256": "a5b2fb6658d5415fd34d34f7ab39b97b6cf8c0714929d58c4aa325214e67eddb"
+        "bytes": 20881,
+        "sha256": "46f6328e1bc4d9fcba85d7bb5ea39ce39d11c6e024d6e61483d302774b58ce41"
       },
       {
         "path": "src/tests/HB01/test_suite.py",
@@ -1064,6 +1097,7 @@
   "licenseSummary": {
     "project": "Apache-2.0",
     "bundledThirdPartyRuntime": [
+      "PDF.js 6.5.438, Apache-2.0, see NOTICE",
       "EDWall Contracts subset, Apache-2.0, see fixtures/hub-training-0.2.0/NOTICE"
     ],
     "devDependency": "pytest 9.1.1 — MIT metadata locally confirmed",

@@ -13,7 +13,7 @@ function catalogStatus(state) {
   if (state === "received") {
     status.textContent += " · " + active.data.records.length;
     byId("checksums-title").textContent = language === "ru" ? "Контрольные суммы файлов" : "File checksums";
-    byId("audit-checksum").textContent = "Audit · SHA-256 " + active.packet;
+    byId("audit-checksum").textContent = active.provenance.source + " · SHA-256 " + active.packet;
     byId("handover-checksum").textContent = active.filename;
   } else {
     details.open = false;
@@ -47,7 +47,15 @@ async function decodeCatalog(message, nonce) {
   const body = JSON.parse(raw);
   const {schema, scope, asOf, tags, sha256: packet} = body;
   const linked = schema === "edwall.handover.catalog.v2";
-  if ((!linked && schema !== "edwall.handover.catalog.v1") || Object.keys(body).length !== (linked ? 6 : 5)
+  const handover = schema === "edwall.handover.catalog.v3";
+  const hasLinks = Object.hasOwn(body,"documentLinks");
+  const hasAliases = Object.hasOwn(body,"linkTags");
+  const source = handover ? "Handover" : "Audit";
+  if ((!linked && !handover && schema !== "edwall.handover.catalog.v1")
+      || Object.keys(body).length !== (linked || handover ? 6 : 5) + Number(hasLinks) + Number(hasAliases)
+      || (handover && (!hasLinks || hasAliases || body.source !== "Handover"))
+      || (hasAliases && (!hasLinks || !Array.isArray(body.linkTags) || body.linkTags.length !== count ||
+          !body.linkTags.every(tag => tag === null || validText(tag))))
       || (linked && (!Array.isArray(body.anchors) || body.anchors.length !== count || !body.anchors.every(validAnchor)))
       || !boundedText(scope, 512)
       || !(utc(asOf) || (typeof asOf === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(asOf)
@@ -57,18 +65,32 @@ async function decodeCatalog(message, nonce) {
     throw Error("Invalid Handover catalog");
   }
 
+  let documentLinks = null;
+  if (hasLinks) {
+    documentLinks = await globalThis.EDWallLinks.open(body.documentLinks);
+    const allowed = new Set(tags.map((tag,i) => (linked && body.anchors[i]?.tag) || body.linkTags?.[i] || tag));
+    if (!documentLinks.events.length || documentLinks.events.some(e=>!allowed.has(e.tag)) ||
+        (linked && body.anchors.some(a=>a && a.project !== documentLinks.project))) throw Error("Invalid document scope");
+    if (handover) {
+      const rawData = new TextEncoder().encode(JSON.stringify({scope,asOf,tags,documentLinks:body.documentLinks}));
+      const checked = await crypto.subtle.digest("SHA-256",rawData);
+      if (scope !== documentLinks.project || packet !== Array.from(new Uint8Array(checked),n=>n.toString(16).padStart(2,"0")).join("")) {
+        throw Error("Invalid issue");
+      }
+    }
+  }
   const label = scope.length <= maxFieldLength ? scope : scope.slice(0, maxFieldLength - 1)
     .replace(/[\uD800-\uDBFF]$/, "") + "…";
   const data = {
     schema: fixture.schema,
     project: {
-      id: "Audit-" + packet.slice(0, 16), revision: asOf, site: "Handover", timezone: "UTC",
+      id: source + "-" + packet.slice(0, 16), revision: asOf, site: "Handover", timezone: "UTC",
       name: {en: "Handover register", ru: "Реестр Handover"}, scope: {en: label, ru: label}
     },
     modules: fixture.modules.map(({id}) => ({id, edition: "Portable", demoEntry: false, version: null})),
     routes: [],
     records: tags.map((tag, i) => ({
-      tag, module: "Handover", document: "Audit " + packet, revision: asOf, attribute: "Tag",
+      tag, module: "Handover", document: source + " " + packet, revision: asOf, attribute: "Tag",
       evidence: "Handover #" + (i + 1), name: {en: "Register row", ru: "Строка реестра"}
     }))
   };
@@ -82,10 +104,10 @@ async function decodeCatalog(message, nonce) {
   // A v1 index contains a reporting instant, not an engineering revision.
   // Retain the old lookup keys for launch references. Never infer engineering facts from a scope label.
   const provenance = Object.freeze({
-    source: "Audit", sender: "Handover", asOf, packet, catalogDigest: sha256, engineeringRevision: null,
+    source, sender: "Handover", asOf, packet, catalogDigest: sha256, engineeringRevision: null,
     linked: linked && body.anchors.some(Boolean)
   });
-  return {data, packet, scope, provenance, filename: "Handover · SHA-256 " + sha256, query: ""};
+  return {data, packet, scope, provenance, documentLinks, filename: "Handover · SHA-256 " + sha256, query: ""};
 }
 
 function rememberCatalog(entries, project) {

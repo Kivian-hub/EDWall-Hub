@@ -143,14 +143,17 @@
       catch(error){status(Object.hasOwn(messages,error.message)?error.message:"invalid",true);}
     };
   }
-  function open(data,book,dirty=false) {
+  function open(data,book,dirty=false,extras={}) {
     check(validate(data)); LocalRecords.verify(book,data);
     const existing=catalog.find(c=>c.data.project.id===data.project.id&&c.data.project.revision===data.project.revision);
     if(existing&&!dirty&&existing===active&&!state().dirty&&JSON.stringify(data)===JSON.stringify(existing.data)){
+      delete existing.documentLinks;
+      delete existing.pdfReport;
+      Object.assign(existing,extras);documentDesk.reset();
       histories.set(existing,{book,dirty:false});version++;clearChoice();recovering=false;render();return;
     }
     check(!existing,dirty?"projectConflict":"already");
-    const next={data,filename:"Project-journal.json",query:"",operation:data.routes[0]?.operation};
+    const next={data,...extras,filename:"Project-journal.json",query:"",operation:data.routes[0]?.operation};
     histories.set(next,{book,dirty});
     catalog.push(next);active=next;recovering=false;render();
   }
@@ -169,6 +172,7 @@
     const from=input("from"),to=input("to");
     check(file&&file.size>0&&file.size<=128*1024*1024&&owner&&note&&rev&&from!==to,"choose");
     const sha256=await checksum(file);current();
+    await documentDesk.scanFile(file,rev);current();
     check(file===$("file").files[0],"changed");
     const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");
     const e={id,from,to,version:rev,owner,note,filename:file.name,size:file.size,at:now(),sha256,response:null};
@@ -204,13 +208,27 @@
     const data=await read(file,65536);current();check(entry&&entry===selection,"changed");apply(entry,data);
   });
   $("baseline").onclick=guard(()=>{update(LocalRecords.snapshot(state().book,active.data,input("snap"),now()));$("snap").value="";});
-  $("save").onclick=guard(()=>{
-    save("Project-journal.json",{format:"edwall.hub.workspace.v1",register:active.data,journal:state().book});
+  window.addEventListener("hub-document-change",()=>{
+    if(context===active && !active.provenance && active!==catalog[0]){state().dirty=true;status("dirty");}
+  });
+  $("save").onclick=guard(async current=>{
+    const workspace={format:"edwall.hub.workspace.v1",register:active.data,journal:state().book};
+    if(active.documentLinks && active.documentLinks.project===active.data.project.id)workspace.documentLinks=await EDWallLinks.seal(active.documentLinks);
+    if(active.pdfReport && active.pdfReport.project===active.data.project.id)workspace.pdfReport=await EDWallPDF.pack(active.pdfReport);
+    current();check(new TextEncoder().encode(JSON.stringify(workspace)).length<=journalLimit,"max");
+    save("Project-journal.json",workspace);
     state().dirty=false;status("saved");
   });
   $("load").onchange=guard(async current=>{
     const file=$("load").files[0];$("load").value="";
-    const data=await read(file);current();check(data?.format==="edwall.hub.workspace.v1");open(data.register,data.journal);
+    check(file && file.size>0 && file.size<=journalLimit);
+    const data=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer()));
+    current();check(data?.format==="edwall.hub.workspace.v1");
+    const extras={};
+    if(Object.hasOwn(data,"documentLinks"))extras.documentLinks=await EDWallLinks.open(data.documentLinks);
+    if(Object.hasOwn(data,"pdfReport"))extras.pdfReport=await EDWallPDF.unpack(data.pdfReport);
+    check(Object.values(extras).every(s=>s.project===data.register.project.id));
+    current();open(data.register,data.journal,false,extras);
     byId("local-journal").open=true;
     $("title").focus();
   });

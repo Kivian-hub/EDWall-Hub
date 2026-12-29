@@ -1,0 +1,113 @@
+// Offline test for the PDF worker, highlights, folder traversal and update timer.
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const {pathToFileURL} = require("node:url");
+const {chromium} = require(process.env.EDWALL_PLAYWRIGHT_CORE || "playwright-core");
+
+// Minimal ASCII drawing with a line and two text labels. Keep the same byte
+// length when revising a tag so a file-size-only change detector would fail.
+function drawing(tag) {
+  const stream = "20 120 m 240 120 l S BT /F1 16 Tf 32 80 Td (" + tag + "   P-1O2) Tj ET\n";
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 270 150] /Contents 4 0 R " +
+      "/Resources << /Font << /F1 5 0 R >> >> >>",
+    "<< /Length " + stream.length + " >>\nstream\n" + stream + "endstream",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+  ];
+  let raw = "%PDF-1.4\n";
+  const offsets = [];
+  objects.forEach((object, i) => {
+    offsets.push(raw.length);
+    raw += (i + 1) + " 0 obj\n" + object + "\nendobj\n";
+  });
+  const start = raw.length;
+  raw += "xref\n0 6\n0000000000 65535 f \n";
+  for (const offset of offsets) raw += String(offset).padStart(10, "0") + " 00000 n \n";
+  return raw + "trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n" + start + "\n%%EOF\n";
+}
+
+async function run() {
+  const browser = await chromium.launch({
+    channel: process.env.EDWALL_BROWSER_CHANNEL || "msedge", headless: true,
+    args: ["--disable-background-networking", "--disable-sync", "--no-first-run"]
+  });
+  try {
+    const page = await browser.newPage({offline:true});
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    page.on("console", m => { if (["warning","error"].includes(m.type())) console.log(m.text()); });
+    page.on("request", r => { if (/^https?:/.test(r.url())) errors.push(r.url()); });
+    await page.goto(pathToFileURL(path.join(__dirname, "..", "portable", "EDWall.html")).href);
+    await page.evaluate(([first, second]) => {
+      // Simulate the read permission and clock. Read, hash and render actual PDFs.
+      const source = (name, data) => ({kind:"file",name,
+        getFile:async () => new File([data], name, {lastModified:1})});
+      const nested = {kind:"directory",name:"Area",async *values() {
+        yield source("Sheet.PDF",first);
+        yield source("Table.txt",first);
+      }};
+      let replacement = first;
+      window.showDirectoryPicker = async () => ({name:"Drawings",async *values() {
+        yield nested;
+        yield source("Sheet.pdf",replacement);
+      }});
+      const timeout = window.setTimeout.bind(window);
+      const cancel = window.clearTimeout.bind(window);
+      let trigger;
+      window.setTimeout = (fn, ms, ...args) => {
+        if (ms !== 120000) return timeout(fn,ms,...args);
+        trigger = fn;
+        return -1;
+      };
+      window.clearTimeout = id => {
+        if (id === -1) trigger = null;
+        else cancel(id);
+      };
+      window.replaceSheet = async () => { replacement = second; await trigger(); };
+      window.scheduled = () => !!trigger;
+      const standard = {Manifest:{project_id:"North",revision:2,package_id:"Publication"},
+        Classes:[{id:"pump",name:"Pump"}], ClassRules:[{class_id:"pump",expression:"^P-[0-9]{3}$"}]};
+      window.panel = EDWallPDF.mount({module:"Audit",standard:() => standard});
+      panel.show();
+    },[drawing("P-101"),drawing("P-103")]);
+    const dialog = page.locator("[data-pdf-review=Audit] dialog[open]");
+    const button = name => dialog.getByRole("button",{name,exact:true});
+    await button("Choose folder").click();
+    await dialog.locator("article").nth(3).waitFor();
+    const docs = () => page.evaluate(() => panel.current().documents);
+    const before = await docs();
+    assert.equal(before.length,2);
+    assert.equal(before[0].name,"Drawings/Area/Sheet.PDF");
+    assert.deepEqual(before[0].items.map(i => i.kind),["exact","near"]);
+    await page.evaluate(() => panel.checkFolder());
+    assert.deepEqual(await docs(),before);
+    await dialog.locator("input[type=number]").fill("2");
+    await button("Start schedule").click();
+    await page.evaluate(() => replaceSheet());
+    const after = await docs();
+    assert.deepEqual(after.slice(0,2),before);
+    assert.equal(after.length,3);
+    assert.notEqual(after[2].sha256,before[1].sha256);
+    assert.equal(after[2].items[0].tag,"P-103");
+    await button("Stop schedule").click();
+    assert.equal(await page.evaluate(() => scheduled()),false);
+    await dialog.locator("article").nth(1).getByRole("button",{name:"Show in PDF"}).click();
+    const pixels = await dialog.locator("canvas").evaluate(canvas => {
+      const data = canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data;
+      let marks = 0, ink = 0;
+      for (let i=0; i<data.length; i+=4) {
+        if (data[i]>200 && data[i+1]>110 && data[i+2]<180) marks++;
+        if (data[i]<70 && data[i+3]===255) ink++;
+      }
+      return {marks,ink};
+    });
+    assert(pixels.marks>100 && pixels.ink>100,JSON.stringify(pixels));
+    assert.deepEqual(errors,[]);
+    console.log("PDF folder, revised sheet and rendered highlight verified.",pixels);
+  } finally {
+    await browser.close();
+  }
+}
+run().catch(e => { console.error(e); process.exitCode = 1; });

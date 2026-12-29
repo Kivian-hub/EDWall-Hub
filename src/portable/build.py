@@ -57,6 +57,8 @@ def render_hub(project, modules, server=None, *, applications=None):
         "APPEARANCE": appearance(),
         "FIXTURE": inline_script(json.dumps(project, ensure_ascii=False)),
         "STRINGS": inline_script(SOURCE.joinpath("strings.js").read_text(encoding="utf-8")),
+        "DOCUMENTS": "\n".join(inline_script(SOURCE.joinpath(name).read_text(encoding="utf-8"))
+                               for name in ("document-register.js", "pdf-reader.js", "pdf-review.js")),
         "PROJECT": inline_script(SOURCE.joinpath("project.js").read_text(encoding="utf-8")),
         "RECEIVE": inline_script(SOURCE.joinpath("receive.js").read_text(encoding="utf-8")) if server is None else "",
         "LOCAL_JOURNAL": SOURCE.joinpath("local_journal.html").read_text(encoding="utf-8") if server is None else "",

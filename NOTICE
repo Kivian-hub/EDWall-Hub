@@ -5,6 +5,8 @@ Copyright (c) 2026 EDWall Hub contributors
 
 Licensed under the Apache License, Version 2.0 (see LICENSE).
 
-No third-party runtime libraries are bundled: Portable is plain HTML/CSS/JS and Server uses the Python standard library. Pytest is a development-only test runner declared in requirements-dev.txt and is not redistributed in this repository.
+The Portable browser pages include PDF.js. The server uses the Python standard library and an EDWall Contracts training subset. Pytest is a development-only test runner declared in requirements-dev.txt and is not redistributed in this repository.
 
 The design tokens and Atlas wording come from the EDWall project design system.
+
+PDF.js 6.5.438, Copyright Mozilla Foundation. Apache License 2.0. Bundled as a compressed offline worker for local text extraction and page display.
