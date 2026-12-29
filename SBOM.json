@@ -2,9 +2,9 @@
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
   "version": "0.3.5",
-  "generatedAt": "2026-12-29T04:48:57.676596+00:00",
-  "baseCommit": "aad0228b188d917c4a8ceb6a17d73edb1f3ff7e1",
-  "scope": "local EW-08 candidate working tree; no network data; training-structural only; not a certified SPDX/CycloneDX document",
+  "generatedAt": "2026-12-29T06:25:31.180386+00:00",
+  "baseCommit": "3163ff648673f81ce944769a50ea5688fe282988",
+  "scope": "Source inventory for Hub and its examples. This inventory is not a certified SPDX or CycloneDX document.",
   "applicationLicense": {
     "name": "Apache-2.0",
     "path": "LICENSE",
@@ -39,7 +39,7 @@
       "source": "fixtures/hub-training-0.2.0",
       "upstreamCommit": "29bcff05d1b368df0672094b1342a603263f5036",
       "inventorySha256": "7e86b332c263853a384a1aeff79b36dc165c47d07f1501792390b6f4a32a9b4f",
-      "role": "Optional Server demo and baseline catalog plus E26 test dependencies"
+      "role": "Optional Server demo and baseline catalog plus inventory test dependencies"
     },
     {
       "name": "playwright-core",
@@ -57,7 +57,7 @@
       "pytest==9.1.1 (MIT)"
     ],
     "externalOptionalNotBundled": [
-      "Historical CT-3 0.1.0 kit for explicit --ct3-legacy only"
+      "Historical 0.1.0 kit for explicit --ct3-legacy only"
     ],
     "limitations": [
       "No package-lock.json or node_modules is tracked.",
@@ -65,8 +65,8 @@
     ]
   },
   "fileInventory": {
-    "count": 287,
-    "aggregateSha256": "9250a62ddaf98bfe92a741fbfab10c01c9cbd55d07aa30ecd3b16e8d3e48b1d8",
+    "count": 192,
+    "aggregateSha256": "5ebb0f5f16f79b9eda7340274e38987ee7e2186856ef044140fbbed1c11efc38",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -121,8 +121,8 @@
       },
       {
         "path": ".gitignore",
-        "bytes": 433,
-        "sha256": "877011c8110c421277bb35c0aec5c2bd1fc2bdc0c6571bf83d19fd0ae36f9bff"
+        "bytes": 344,
+        "sha256": "1d9c56a0e034ab790f21a1e17cf0d249c6596c3affd91b55f6bbf1ea9ab9dd70"
       },
       {
         "path": "CHANGELOG.md",
@@ -136,13 +136,8 @@
       },
       {
         "path": "CONTRIBUTING.md",
-        "bytes": 3233,
-        "sha256": "9da7b935e60dbd000c40dab5df8a2a25bb9c06f0103ab3498f43c977dd24713b"
-      },
-      {
-        "path": "LEGACY-MAP.json",
-        "bytes": 2,
-        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        "bytes": 3255,
+        "sha256": "cfd909974cba68442a25174c714c64d33fb42fc08da8fb8fbaacedaad2a56923"
       },
       {
         "path": "LICENSE",
@@ -156,18 +151,13 @@
       },
       {
         "path": "README.md",
-        "bytes": 20270,
-        "sha256": "3105a14f4eef5d43f67c1e1c74158432998ea368ec7302d1f08c6e82d39b1f50"
-      },
-      {
-        "path": "RELEASE-NOTES-EW07.md",
-        "bytes": 2340,
-        "sha256": "3e68d6e2dec2687c03305d012166fc4d83bcafe958499dd03a0d75f7e2a3faf5"
+        "bytes": 6955,
+        "sha256": "50502c87e66c60cfc7269a84931633edbadcc9701fca5ba47b01706d35257c59"
       },
       {
         "path": "SECURITY.md",
-        "bytes": 2858,
-        "sha256": "63debd23b8a655c30e3c91cb331734b5e80f805b4dc3def86c64a76627141094"
+        "bytes": 2929,
+        "sha256": "05aa26276c1f405128958202d76e3f5f92a497a56b9590f9bb015d9a39eac49b"
       },
       {
         "path": "SUPPORT.md",
@@ -175,54 +165,29 @@
         "sha256": "b4affb3920f795879599801c220bc7baaf7568de18456cf8df12ffaaba8ab3d0"
       },
       {
-        "path": "docs/EW-07-A11Y-HUB.md",
-        "bytes": 1748,
-        "sha256": "675e070fdd0a8cc1bcc4fd2c63145046845981c9d7e805bce35aa019e46abdd6"
-      },
-      {
-        "path": "docs/EW-07-CLAIMS-HUB.md",
-        "bytes": 2668,
-        "sha256": "4316ff464335a8f77d6fb1296628c379c324502d0deeca65aa0b6bf40f061186"
-      },
-      {
-        "path": "docs/EW-07-SBOM-HUB.json",
-        "bytes": 2110,
-        "sha256": "6cf466478972880a7c53cfdae14fc5d742fd347b0446ab3e34e962303f6c4473"
-      },
-      {
-        "path": "docs/EW-07-THREAT-MODEL-HUB.md",
-        "bytes": 5133,
-        "sha256": "a5bfc6549e0fd9d9f1a3f8cc376058ee06485c115797763e5cacb30e22b8b37c"
-      },
-      {
-        "path": "docs/EW-07-VULN-HUB.md",
-        "bytes": 1557,
-        "sha256": "bf6fc24ca32183f687b93e0b241c947d644554479d858f9df5f8f4b4f2644727"
-      },
-      {
-        "path": "docs/EW-08-A11Y-HUB.md",
-        "bytes": 2066,
-        "sha256": "7dad361624c0a1fe53b621b6c038084d19a1da919cef228f5372f9565a7299a9"
-      },
-      {
-        "path": "docs/EW-08-RELEASE-DRAFT.md",
-        "bytes": 3718,
-        "sha256": "0a91918bcb41167940944b599dbf0f8b1e7ad684ce687368b6a48cf20494d1e0"
-      },
-      {
-        "path": "docs/EW-08-SECURITY-FUZZ-HUB.md",
-        "bytes": 1695,
-        "sha256": "53307e817b529ea6a169d5a2b77ba712f662e10e0596fc59ea7ccbed2826c95e"
-      },
-      {
         "path": "docs/PORTABLE-SUITE.txt",
         "bytes": 3405,
         "sha256": "b8dab63a175f466489233039c5455ac4ca616e67eb0a1e3c1c9ee08959d8cfba"
       },
       {
+        "path": "docs/SERVER.md",
+        "bytes": 14459,
+        "sha256": "2562502407e01ff1f36b4a199ca637c4511e684ac27f8cf2b0ee8af9559ad25d"
+      },
+      {
+        "path": "docs/THREAT-MODEL.md",
+        "bytes": 1705,
+        "sha256": "c33c70389d2198050494dfa0cf474ed36b028aa9b500996c3f670a3aa585814b"
+      },
+      {
         "path": "docs/TRAINING.md",
-        "bytes": 4218,
-        "sha256": "9c14acca4b96292ee0128802c8fc2e35c71fa2a649baf55a35bfd64f58a5134d"
+        "bytes": 4208,
+        "sha256": "eff18ec7d67e3a68b142619259a15e1081268befd0a8db9ce55ffc31ac85d1b3"
+      },
+      {
+        "path": "docs/TRANSFERS.md",
+        "bytes": 2760,
+        "sha256": "3d9d1df194158b0c7eb4a5c7966f913699795687e17f5c126d1105529ce64ca1"
       },
       {
         "path": "docs/images/banner-dark.svg",
@@ -236,48 +201,43 @@
       },
       {
         "path": "docs/images/demo-walkthrough.gif",
-        "bytes": 626964,
-        "sha256": "65c0d2e5fa7d17df15d2e9a8d6d8d7b93bc4d6680118a2d56289a1ce82829cf0"
-      },
-      {
-        "path": "docs/images/hub-atlas-dark.png",
-        "bytes": 88614,
-        "sha256": "b8146db060d2a5f447e10f65753999ba18b51e18dd57929f8594247bb31408cc"
+        "bytes": 330345,
+        "sha256": "3eab18bb949be0bb6dc966d213ba2831beacdc7a8c872444b12df715619308c2"
       },
       {
         "path": "docs/images/hub-dark.png",
-        "bytes": 86990,
-        "sha256": "e6a87862c6e4d8f8f5d72d9b218c868ce1f4556fc42015e7749aaae310e94b5e"
-      },
-      {
-        "path": "docs/images/hub-eims-light.png",
-        "bytes": 86458,
-        "sha256": "6c548b1e0ad8e652311f47a355aa2f8c091f286e3cf92fb883532b913b03514f"
+        "bytes": 72376,
+        "sha256": "feae977e2834ccb6322b27e5caee197b2ef05b0c8cdcfb81ae92106d40120de0"
       },
       {
         "path": "docs/images/hub-exchange.png",
-        "bytes": 79518,
-        "sha256": "ef32f27c901a74ceaebbc83aeca59bedc16977755d6ba348182d183e7d253d70"
+        "bytes": 84031,
+        "sha256": "1808ac77422198324f672b079b5cb5e79d3f94beeb8a9d463efd5e839459b8d9"
       },
       {
         "path": "docs/images/hub-light.png",
-        "bytes": 87551,
-        "sha256": "9dfe33e9a8852c8fcb2772c070dd3cd09584ab5b5c2aaeede3f9dc7145252af0"
+        "bytes": 74318,
+        "sha256": "74deba39c3500b7f264de594b744e412140b516cc63611fbc4e711ba536fd909"
       },
       {
         "path": "docs/images/hub-mobile.png",
-        "bytes": 38928,
-        "sha256": "7f520a4c64dc9112ff69ec2426efd8b55c7403752fc88529f1b3d1d0dea418e6"
+        "bytes": 29781,
+        "sha256": "22e53a90cf1434fdac25066a8023e03fe717e9c32ad19bb04f0bea9a43985eea"
+      },
+      {
+        "path": "docs/images/hub-ru-search.png",
+        "bytes": 85614,
+        "sha256": "2f4137fb1820a0c192639ba22f5e10f3812656d716dcb401578594b9b6cb89bc"
       },
       {
         "path": "docs/images/hub-ru.png",
-        "bytes": 94037,
-        "sha256": "dbb1351e53ffe15562f3273509d59fdd8c6e6c863b574e0cab009bdeb8fa36b9"
+        "bytes": 82630,
+        "sha256": "073991016c7085076b731f8f358a122db2197becdcf7a7ff085dbb01075421b3"
       },
       {
         "path": "docs/images/hub-search.png",
-        "bytes": 83918,
-        "sha256": "47299d2b5598fec55c7d52f82394f14a3188cbe2f1e35fdee9ef95a9fb677be9"
+        "bytes": 78745,
+        "sha256": "a8e6d74c985718ec3cde34a2521d244dc93b21c7dfa7b2651d3063e2b7ad9f3a"
       },
       {
         "path": "fixtures/ew04-exchange-status-ledger.json",
@@ -680,156 +640,6 @@
         "sha256": "58020309053d2b27cedaf58b787835e6e1640416eee9696f275ccc296924cee8"
       },
       {
-        "path": "legacy/impact-1.2/Tectum-Impact-1.2/05-OPERATIONS.md",
-        "bytes": 11923,
-        "sha256": "d36eb53dea6b5a4f05ccf585bf55d0be226d1e38bc0a01f89b30bf70f35ddd58"
-      },
-      {
-        "path": "legacy/impact-1.2/Tectum-Impact-1.2/08-LOGIC.md",
-        "bytes": 56323,
-        "sha256": "8e857571b738a9f86c370040206737574f2e0fc1e584f3549e36e4ade1286dc3"
-      },
-      {
-        "path": "legacy/impact-1.2/Tectum-Impact-1.2/10-UI.md",
-        "bytes": 16530,
-        "sha256": "7b62a1d0de8392441737aab9966862cdb405e9f7fe1e7c9008b15d7a92ab640d"
-      },
-      {
-        "path": "legacy/impact-1.2/Tectum-Impact-1.2/11-ACCEPTANCE.md",
-        "bytes": 15908,
-        "sha256": "9d223a2443aa02f4dc0e7bc021292c57b2490f8e127134caefabd8ffc275a2ed"
-      },
-      {
-        "path": "legacy/impact-1.2/Tectum-Impact-1.2/TRACE.md",
-        "bytes": 5495,
-        "sha256": "39e9cd7671b3e75e941c3cb3ebb185af553cec4129a40bea195fc5ed9ad86f8e"
-      },
-      {
-        "path": "legacy/impact-1.2/Tectum-Impact-1.2/contracts/manifest.schema.json",
-        "bytes": 3817,
-        "sha256": "17d4dd56573b66e3b30c4577d75fd96d0e84387d66c0c878c6e380c54ad8c667"
-      },
-      {
-        "path": "legacy/impact-1.2/Tectum-Impact-1.2/plan/cards/B01.md",
-        "bytes": 4160,
-        "sha256": "955d4a36113b8cefde494c67f6a4742aaace5082da0adc0ba029b6f561df7517"
-      },
-      {
-        "path": "legacy/impact-1.2/Tectum-Impact-1.2/plan/cards/K01.md",
-        "bytes": 4059,
-        "sha256": "70c4b17278acf0b5b8a1f32591aa76ec6291a070ae0cb55ce2582eb1f75a5876"
-      },
-      {
-        "path": "legacy/impact-1.2/Tectum-Impact-1.2/plan/cards/K02.md",
-        "bytes": 4092,
-        "sha256": "5fdaba23ace164307ecefe78a1a7e2534b801dc1de4856aebf7ed08e130e8ca0"
-      },
-      {
-        "path": "legacy/impact-1.2/Tectum-Impact-1.2/plan/cards/U01.md",
-        "bytes": 4011,
-        "sha256": "36b91c70db73c5d062f3e2dfd2a49ece6a2d7daf6ab3dc22b700402ee8acf9aa"
-      },
-      {
-        "path": "legacy/impact-1.2/Tectum-Impact-1.2/sample/README.md",
-        "bytes": 3832,
-        "sha256": "75b5552e86159246ec768b642acf5b0a90d2e3f232a51ad629a170adadb6bede"
-      },
-      {
-        "path": "legacy/impact-1.2/Tectum-Impact-1.2/sample/inputs/R1/assignments.csv",
-        "bytes": 108,
-        "sha256": "81007eeb968363246044716ede5426afe84a5ac540aebf8e4c0c86be769388d3"
-      },
-      {
-        "path": "legacy/impact-1.2/Tectum-Impact-1.2/sample/inputs/R1/equipment.csv",
-        "bytes": 120,
-        "sha256": "f2a21265b30d5436652cfdbc4dd4c8bfa9c5fa145f11961e1b941eaafed78cca"
-      },
-      {
-        "path": "legacy/impact-1.2/Tectum-Impact-1.2/sample/inputs/R1/loads.csv",
-        "bytes": 66,
-        "sha256": "feb5f4fd5aefbcc3977ce2290029b4ff43e9c0c6d464dfd01259cc67da865860"
-      },
-      {
-        "path": "legacy/impact-1.2/Tectum-Impact-1.2/sample/inputs/R2/assignments.csv",
-        "bytes": 108,
-        "sha256": "61087ef778a01164ed48ee575f6834dda96a20b92be5dfbdc2dbbe05f01b3753"
-      },
-      {
-        "path": "legacy/impact-1.2/Tectum-Impact-1.2/sample/inputs/R2/equipment.csv",
-        "bytes": 101,
-        "sha256": "5d0b1a39ca1439aaa9c04e4c4af2f0f3a03d397448b75256ed1e85b7f89ed36b"
-      },
-      {
-        "path": "legacy/impact-1.2/Tectum-Impact-1.2/sample/inputs/R2/loads.csv",
-        "bytes": 66,
-        "sha256": "feb5f4fd5aefbcc3977ce2290029b4ff43e9c0c6d464dfd01259cc67da865860"
-      },
-      {
-        "path": "legacy/impact-1.2/Tectum-Impact-1.2/sample/inputs/dependencies.csv",
-        "bytes": 226,
-        "sha256": "7e8512bca6146fdfe86d33d55d69d9cf6ce7e8c4059721cbeb7c33c7b423347d"
-      },
-      {
-        "path": "legacy/impact-1.2/Tectum-Impact-1.2/sample/inputs/manifest.json",
-        "bytes": 1019,
-        "sha256": "f0008b4f015260900aab80ae7968c9c96d2e46853522bcac5c7463d7e688d77d"
-      },
-      {
-        "path": "legacy/impact-1.2/Tectum-Impact-1.2/sample/inputs/model-index.csv",
-        "bytes": 75,
-        "sha256": "7ca1118ddcbe02b45784724f0ead1390e22d6fd040395feb49e8185ff7900b5d"
-      },
-      {
-        "path": "legacy/impact-1.2/Tectum-Impact-1.2/sample/inputs/ready.csv",
-        "bytes": 135,
-        "sha256": "655ba770e7f9eeff2a1c5f5dd9ca1da88ae4508858a83634951df78329f41677"
-      },
-      {
-        "path": "legacy/impact-1.2/Tectum-Impact-1.2/sample/inputs/standard.json",
-        "bytes": 416,
-        "sha256": "05e9b27ccc8a6498fd3fc5abd43f33fbc3797b9640e6fda6a4dcca749cca38b1"
-      },
-      {
-        "path": "legacy/impact-1.2/Tectum-Impact-1.2/sample/inputs/work.csv",
-        "bytes": 78,
-        "sha256": "50940aae73b4a4b514d8882cb10cdbfa3609081cc479e811375c7e34b7b9743b"
-      },
-      {
-        "path": "legacy/impact-1.2/impact-src/ops/b01_inventory.py",
-        "bytes": 6874,
-        "sha256": "984c8100f4b6e81b01147f55d2a4264ea00be6daf9aad58bbff6d7090b514d1c"
-      },
-      {
-        "path": "legacy/impact-1.2/impact-src/tectum/__init__.py",
-        "bytes": 80,
-        "sha256": "81e3bb3e955f91aa12e717dbacebdf232e13c4f43cc5848e42cacf602bda54b4"
-      },
-      {
-        "path": "legacy/impact-1.2/impact-src/tectum/__main__.py",
-        "bytes": 1932,
-        "sha256": "4a61e753694a9ba1e641d8dee1ce1fc7bda33138032fc75f57eda3829fd499c9"
-      },
-      {
-        "path": "legacy/impact-1.2/impact-src/tectum/core/__init__.py",
-        "bytes": 29,
-        "sha256": "2532d4eb113b9dbc86adfa22bdff342cc6aeb2ac1c149811b14df4eaf0461e8f"
-      },
-      {
-        "path": "legacy/impact-1.2/impact-src/tectum/core/workspace.py",
-        "bytes": 10616,
-        "sha256": "b1dd3434c9c8c706f3381aaad4c096cd3ed4f139a13f30832ec531cef4d616a1"
-      },
-      {
-        "path": "legacy/impact-1.2/impact-src/tests/B01/test_workspace.py",
-        "bytes": 12861,
-        "sha256": "b9e05b050eed595f5e702de9989bc3a586f7be9fd9e12ee61abd51c53b1bf2d1"
-      },
-      {
-        "path": "legacy/impact-1.2/manifest.json",
-        "bytes": 5780,
-        "sha256": "0c049bf6613cf0dfa6705aaf6cc22201fc17f9ce13f087a1fbf2a60215c90254"
-      },
-      {
         "path": "portable/Audit.html",
         "bytes": 44288,
         "sha256": "def43c4326e903c1ab3ad23b51073426b8088b1d8e69a23bbd8b2b1b0e38b0e8"
@@ -855,299 +665,14 @@
         "sha256": "42867133e4983b7c5326b6cf28a06242792287cc8c9e8f177eafd4173dfa25e8"
       },
       {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1.zip",
-        "bytes": 127487,
-        "sha256": "f2f8c663b4bbb2731ec5cf4bfe07dfd2bc4bcefa3d1e63ed566fe3158500acf6"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/FEATURES-LIMITS.md",
-        "bytes": 4584,
-        "sha256": "e94917af0cd7fda7945f78f44055924f7b5732191bd9e758651532a2e13f4085"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/README.md",
-        "bytes": 678,
-        "sha256": "a3cab71af25e701815105b7dd9b33e08bf4fd073f9696c4fdc806a157627cf04"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/RELEASE-NOTES.md",
-        "bytes": 2205,
-        "sha256": "d5faf3215c298a94194166c1e6904099c14ab44e5553e9cca7ead6bcce313cf5"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/RELEASE-RECORD.json",
-        "bytes": 14728,
-        "sha256": "873611f77e4c4edd960ff4acecaa52c8c1b2f7057bef18555724ac694ad08553"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/RUN-INSTRUCTIONS.EN.md",
-        "bytes": 2899,
-        "sha256": "94ac6378f516047bee4413b4607632a9d13f0733336f5fdfabf02278a7f5036e"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/RUN-INSTRUCTIONS.RU.md",
-        "bytes": 4618,
-        "sha256": "61db192c40ab6e3e1c28aab4367669f7fb21d34cc0138422d30222b25c72502b"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/SHA256SUMS",
-        "bytes": 4975,
-        "sha256": "06eabadd06c9f49d9ee3179178d0ecc6ed9fcf6c1b55b847e71176f0b2b0f761"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/UPDATE-ROLLBACK.json",
-        "bytes": 1268,
-        "sha256": "33de902308ed04dbec7638eef417b5f5ffa4c755c9eaef44a94077c0fa4d1f57"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/UPDATE-ROLLBACK.md",
-        "bytes": 2161,
-        "sha256": "a99bff69c2ef3445b7897760e2728a1b260493230464e38fecf3073b0c850c7c"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/VERSION.json",
-        "bytes": 549,
-        "sha256": "a5a98bb8a899b81ffe66e99b559d265f9e28a1b93bdd7f29b7b5f658740f72f0"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/VERSION.txt",
-        "bytes": 38,
-        "sha256": "49e8854914099aa54a5aa21d988ade9d94482f102d24521733dcbbc8e707cf8c"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/demo-project/README.md",
-        "bytes": 277,
-        "sha256": "19bf6c1c6969a0ab7f4b698553b5c2104a7f423a5ec6670e750c71c2865052ab"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/demo-project/hub-project.json",
-        "bytes": 2162,
-        "sha256": "392b073aacac0bc616f4431a82107cede46991f6a91acfc2435e9a1fe995e802"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/fixtures/hub-project.json",
-        "bytes": 2162,
-        "sha256": "392b073aacac0bc616f4431a82107cede46991f6a91acfc2435e9a1fe995e802"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/fixtures/hub-publications.json",
-        "bytes": 435,
-        "sha256": "41cb23b05728b042bc4efed285dad38521819f4dcaf49dcdbc10b635dac69afd"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/fixtures/workspace.json",
-        "bytes": 1243,
-        "sha256": "58020309053d2b27cedaf58b787835e6e1640416eee9696f275ccc296924cee8"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/portable/Audit.html",
-        "bytes": 22089,
-        "sha256": "9107cbea6252179bb70dd4b801749cf607f8e487e1d0ebac5b9feb8163131332"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/portable/EDWall.html",
-        "bytes": 43698,
-        "sha256": "78189a65ee5c7da1e9b2215b40022b28dc84f64942be68e0c09bd509a2cf5e51"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/portable/Standard.html",
-        "bytes": 22101,
-        "sha256": "f4a96409523a89f63a14e29355b5912c3075048c2c5c73275e6869b1307c3a5a"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/pytest.ini",
-        "bytes": 115,
-        "sha256": "42867133e4983b7c5326b6cf28a06242792287cc8c9e8f177eafd4173dfa25e8"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/portable/atlas.css",
-        "bytes": 1202,
-        "sha256": "390bb235a45ea3b773201c25dc37b1b3d02f7139c027a30825136da2f447bb33"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/portable/build.py",
-        "bytes": 3847,
-        "sha256": "6d7d072724c7af9229b24a3bbe05f3ca81b4b602a02f8b27d009672515e535ca"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/portable/exchange.js",
-        "bytes": 6225,
-        "sha256": "12ed214f6060b41808c73db0f4ce12e1625720dfe7e7529612237682fc64e4fa"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/portable/hub-exchange.js",
-        "bytes": 5797,
-        "sha256": "ba5359b40a38654eee24d2055e35f784742209bd1da2ee9feb123c1737cc8d03"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/portable/hub.css",
-        "bytes": 7293,
-        "sha256": "6d925a94b5e1e82fddb99479d3754ca81dedf20f40a573e6036169b8b0c6d11a"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/portable/hub.html",
-        "bytes": 4417,
-        "sha256": "dacc336914dd501f4328db6b51521e02d43a479756f47fd7d26f60317896c61f"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/portable/hub.js",
-        "bytes": 12484,
-        "sha256": "77a3962d57059bc12d9519b5ef15843850e6715234f60036a770002776579d84"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/portable/module-exchange.js",
-        "bytes": 2725,
-        "sha256": "f6a0c920cceb32502ed4f09d59c4ee84dc2d7de9d49421f20abbacca0ae1de37"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/portable/module.html",
-        "bytes": 2258,
-        "sha256": "6b439e857c68b377f2e022b32f48897d3ec293ec2cd0788f11587186094e20e1"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/portable/strings.js",
-        "bytes": 3973,
-        "sha256": "48004ac57ab4a6cb4e833bd4966517632638df10f11b171e4cbcfc1752544cf6"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/server/__main__.py",
-        "bytes": 18490,
-        "sha256": "6cfc65a6cf120216a5ad34b7ad30e9787954fba55afecd49b63504feafb03965"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/server/baselines.js",
-        "bytes": 6729,
-        "sha256": "ec6b9b70d8565707d432854227934a554f3c58ef5b7a8491e613495e86e978c8"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/server/baselines.py",
-        "bytes": 14254,
-        "sha256": "e57d0c2b13d1a2063a6ee78066d30291ca7d53f98e8b518dcbed93f719904b3b"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/server/e26_inventory.py",
-        "bytes": 11435,
-        "sha256": "c2c117d8d4ab7e9443f3afddee33e1bec6feca1d451f21dcd2fa9cfd36e400ef"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/server/ew02.js",
-        "bytes": 4869,
-        "sha256": "6539cabf9ea541fe553f841bcd80432e59a20181a100af140caf190c1e48ecbe"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/server/ew02.py",
-        "bytes": 4905,
-        "sha256": "42795984abfd842147101343132e0653ecb662ac8bd4238de77ddb0abd84f4d3"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/server/ew04.js",
-        "bytes": 11584,
-        "sha256": "448760a09ab73ea6f054a409349b75206d4496aca8344fcda3d16f943a729e8a"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/server/ew04.py",
-        "bytes": 11042,
-        "sha256": "4a822b709161b19ac35d19cbbf715fdc2b9d9fa4d6c5f88ee4a649792a0dec1f"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/server/login.html",
-        "bytes": 3609,
-        "sha256": "52ace528322d5b3258e1a73395cad5e940f8016138de6a158c7b73af07172c65"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/server/navigation.js",
-        "bytes": 5013,
-        "sha256": "63b70a715f4985b7111f0ca116b53797cb80bed8df4af6fb8f3e3751bd1dc530"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/server/navigation.py",
-        "bytes": 3628,
-        "sha256": "b06d1f3115263278531855f3170b6e79e05a42789103c895b826366e86b0745d"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/server/store.py",
-        "bytes": 5509,
-        "sha256": "70ef85145e959a39179b81401725b8431a2a74e56dab9e03a0778d8e6368e665"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/server/transfer-map.js",
-        "bytes": 14104,
-        "sha256": "a98d6f24f79e49566f5e03e2e73eaa0bcd995c797799c1c826c8f6ce20aef9db"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/server/transfer.py",
-        "bytes": 5085,
-        "sha256": "d2042211724b52a5636151e0c910209732fd9d00576f1e7b0d919c0eb460b94c"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/server/workspace.js",
-        "bytes": 6433,
-        "sha256": "cdfea3d5cf2239b007185ee0fe800a92520b53a0e9d04dd2364e5dea265f9f28"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/tectum/__init__.py",
-        "bytes": 80,
-        "sha256": "81e3bb3e955f91aa12e717dbacebdf232e13c4f43cc5848e42cacf602bda54b4"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/tectum/__main__.py",
-        "bytes": 1932,
-        "sha256": "4a61e753694a9ba1e641d8dee1ce1fc7bda33138032fc75f57eda3829fd499c9"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/tectum/core/__init__.py",
-        "bytes": 29,
-        "sha256": "2532d4eb113b9dbc86adfa22bdff342cc6aeb2ac1c149811b14df4eaf0461e8f"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/tectum/core/workspace.py",
-        "bytes": 10616,
-        "sha256": "b1dd3434c9c8c706f3381aaad4c096cd3ed4f139a13f30832ec531cef4d616a1"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/tests/B01/test_workspace.py",
-        "bytes": 12866,
-        "sha256": "554e9d98911b248d84a8e5a289070e75fb235d50774b48d53ac7f60992518856"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/tests/HB01/test_e26_inventory.py",
-        "bytes": 4449,
-        "sha256": "e961db5096b16f434bef426b65b82d2e9e455c464363e7e1ff7167b349a6f97c"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/tests/HB01/test_ew02_route.py",
-        "bytes": 10138,
-        "sha256": "a5c9b09bfde48c90fc2313e764eb3e3fdb6073f497d817d828575ad82b58d24c"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/tests/HB01/test_ew04_status.py",
-        "bytes": 10880,
-        "sha256": "51bd7857a2894b615d573855f9bf76176d714a8762e21d7d63e4ca94da440ca3"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/tests/HB01/test_server.py",
-        "bytes": 6255,
-        "sha256": "35556d33e7e98732c4c6c71d428c3f4787c71927ee534274c498f41ec2a849b2"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/src/tests/HB01/test_transfer.py",
-        "bytes": 5187,
-        "sha256": "4e984cedf9ee1d4a514858d261399400fa848a2da560ac17207c9f523ebb4e1b"
-      },
-      {
-        "path": "release/ew06/EDWall-Hub-0.3.0-ew06.1/verify_sha256.py",
-        "bytes": 1107,
-        "sha256": "f1237343f51c68afe704ca6b16499a4a231053c27b65018921047d94f923baec"
-      },
-      {
         "path": "requirements-dev.txt",
         "bytes": 14,
         "sha256": "93c4ab5f175d24229e46ec70a8ecaeb6db8b36e3f54d8005808044c060acbc92"
       },
       {
         "path": "scripts/build_sbom.py",
-        "bytes": 5608,
-        "sha256": "1db08acfa5e1b7ab6731536cb1f85c9bdff30305305f66c0036bff82d2e8fcf9"
+        "bytes": 5542,
+        "sha256": "a64269eb899f6909a1422d5d8cc2510ecf0180f21889e518fd5e9240416eb296"
       },
       {
         "path": "scripts/check_portable_suite.cjs",
@@ -1501,8 +1026,8 @@
       },
       {
         "path": "src/tests/test_sbom_inventory.py",
-        "bytes": 559,
-        "sha256": "0677b9a4c8f39fa5c48e1aead7749753f60a2d06c5ac1a4701f701685631efa1"
+        "bytes": 544,
+        "sha256": "efe76d880d5c7ae165e5da0b3f6cb9e98f40229257eb0515b41243f60cfd70b1"
       }
     ]
   },

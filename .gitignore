@@ -22,9 +22,10 @@ Thumbs.db
 *.p12
 .env
 .env.*
-# Internal coordination notes are kept locally and not published in this candidate
+
 /AGENTS.md
 /START.md
 /PLAN.md
-/release/**/__pycache__/
-/release/**/*.pyc
+/release/
+/legacy/
+/LEGACY-MAP.json
