@@ -1,0 +1,58 @@
+<details id="local-journal" class="panel block">
+  <summary id="log-title"></summary>
+  <p id="log-intro"></p>
+  <div class="actions log-controls">
+    <button type="button" id="log-new"></button>
+    <label><span id="log-load-label"></span><input type="file" id="log-load" accept=".json"></label>
+    <button type="button" id="log-save"></button>
+  </div>
+  <div id="log-create" hidden>
+    <div class="log-grid">
+      <label><span id="log-project-label"></span><input id="log-project" maxlength="100" type="text"></label>
+      <label><span id="log-name-label"></span><input id="log-name" maxlength="160" type="text"></label>
+      <label><span id="log-revision-label"></span><input id="log-revision" maxlength="100" type="text"></label>
+    </div>
+    <button id="log-start" type="button" class="primary"></button>
+  </div>
+  <p id="log-message" role="status" aria-live="polite"></p>
+  <div id="log-editor">
+    <h3 id="log-package-title"></h3>
+    <div class="log-grid">
+      <label><span id="log-from-label"></span><select id="log-from"></select></label>
+      <label><span id="log-to-label"></span><select id="log-to"></select></label>
+      <label><span id="log-version-label"></span><input id="log-version" maxlength="120"></label>
+      <label><span id="log-file-label"></span><input type="file" id="log-file"></label>
+    </div>
+    <div class="log-grid">
+      <label><span id="log-owner-label"></span><input id="log-owner" maxlength="100"></label>
+      <label><span id="log-note-label"></span><input id="log-note" maxlength="240"></label>
+    </div>
+    <div class="actions"><button type="button" class="primary" id="log-add"></button>
+      <label><span id="log-snap-label"></span><input id="log-snap" maxlength="120"></label>
+      <button type="button" id="log-baseline"></button>
+    </div>
+    <h3 id="log-inbox"></h3>
+    <div class="log-grid">
+      <label><span id="log-filter-label"></span><input type="search" id="log-filter"></label>
+      <label><span id="log-state-label"></span><select id="log-state"></select></label>
+    </div>
+    <div id="log-entries"></div>
+    <div id="log-choice" hidden>
+      <h3 id="log-current" tabindex="-1"></h3>
+      <p id="log-detail"></p>
+      <div class="log-grid">
+        <label><span id="log-person-label"></span><input id="log-person" maxlength="120"></label>
+        <label><span id="log-reply-label"></span><input id="log-reply" maxlength="240"></label>
+        <label><span id="log-copy-label"></span><input type="file" id="log-copy"></label>
+      </div>
+      <div class="actions">
+        <button type="button" id="log-accept" class="primary"></button>
+        <button type="button" id="log-reject"></button>
+        <button type="button" id="log-receipt"></button>
+        <label><span id="log-import-label"></span><input id="log-import" type="file" accept=".json"></label>
+      </div>
+    </div>
+    <h3 id="log-versions"></h3>
+    <div id="log-archives"></div>
+  </div>
+</details>

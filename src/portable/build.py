@@ -59,6 +59,11 @@ def render_hub(project, modules, server=None, *, applications=None):
         "STRINGS": inline_script(SOURCE.joinpath("strings.js").read_text(encoding="utf-8")),
         "PROJECT": inline_script(SOURCE.joinpath("project.js").read_text(encoding="utf-8")),
         "RECEIVE": inline_script(SOURCE.joinpath("receive.js").read_text(encoding="utf-8")) if server is None else "",
+        "LOCAL_JOURNAL": SOURCE.joinpath("local_journal.html").read_text(encoding="utf-8") if server is None else "",
+        "LOCAL_RECORDS": "" if server is not None else "\n".join(
+            inline_script(SOURCE.joinpath(name).read_text(encoding="utf-8"))
+            for name in ("local_records.js", "local_journal.js")
+        ),
         "APP": inline_script(SOURCE.joinpath("hub.js").read_text(encoding="utf-8")),
         "PROFILE": inline_script(json.dumps(profile, ensure_ascii=False)),
         "ROUTES": inline_script(json.dumps(ROUTE_MATRIX)),
