@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Generate the EW-08 Hub SBOM-style inventory from tracked and new non-ignored files (no network)."""
+"""Generate the Hub SBOM-style inventory from tracked and new non-ignored files (no network)."""
 import argparse,hashlib,json,os,platform,subprocess,sys
 from datetime import datetime,timezone
 from importlib import metadata
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-OUT=ROOT/"docs"/"EW-08-SBOM-HUB.json"
+OUT=ROOT/"SBOM.json"
 def git(*args):
     return subprocess.run(["git","-C",str(ROOT),*args],capture_output=True,check=True).stdout
 def gv(keys):
@@ -13,7 +13,7 @@ def gv(keys):
         m=metadata.metadata(keys[0]); return m.get("License-Expression") or next((m.get(x) for x in keys if m.get(x)),None)
     except Exception: return None
 def collect_inventory():
-    rel=sorted(x for x in git("ls-files","--cached","--others","--exclude-standard","-z").decode().split("\0") if x and x!="docs/EW-08-SBOM-HUB.json")
+    rel=sorted(x for x in git("ls-files","--cached","--others","--exclude-standard","-z").decode().split("\0") if x and x!="SBOM.json")
     fs=[]
     for p in rel:
         b=(ROOT/p).read_bytes(); fs.append({"path":p.replace("\\","/"),"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()})
@@ -21,7 +21,7 @@ def collect_inventory():
     return fs, aggregate
 def main(argv=None):
     ap=argparse.ArgumentParser(description="Generate or verify the Hub SBOM file inventory.")
-    ap.add_argument("--check",action="store_true",help="Verify docs/EW-08-SBOM-HUB.json matches tracked files without writing.")
+    ap.add_argument("--check",action="store_true",help="Verify SBOM.json matches tracked files without writing.")
     args=ap.parse_args(argv)
     fs,aggregate=collect_inventory()
     if args.check:
@@ -39,7 +39,7 @@ def main(argv=None):
                   "license": "Apache-2.0", "source": kit.relative_to(ROOT).as_posix(),
                   "upstreamCommit": provenance["contractsRevision"],
                   "inventorySha256": hashlib.sha256((kit / "SHA256SUMS").read_bytes()).hexdigest(),
-                  "role": "Optional Server demo and baseline catalog plus E26 test dependencies"})
+                  "role": "Optional Server demo and baseline catalog plus inventory test dependencies"})
     try:
         pw_env=os.environ.get("EDWALL_PLAYWRIGHT_PACKAGE_JSON")
         if pw_env:
@@ -49,7 +49,7 @@ def main(argv=None):
             comps.append({"name":"playwright-core","version":"not-configured","license":"unknown","note":"optional local verification harness; set EDWALL_PLAYWRIGHT_PACKAGE_JSON to include"})
     except Exception:
         comps.append({"name":"playwright-core","version":"unknown","license":"unknown","note":"local verification harness; metadata unreadable"})
-    doc={"schema":"ew08-hub-sbom-1","application":"EDWall Hub","version":"0.3.5","generatedAt":datetime.now(timezone.utc).isoformat(),"baseCommit":git("rev-parse","HEAD").decode().strip(),"scope":"local EW-08 candidate working tree; no network data; training-structural only; not a certified SPDX/CycloneDX document","applicationLicense":{"name":"Apache-2.0","path":"LICENSE","copyright":"EDWall Hub contributors"},"components":comps,"runtimeDependencies":["EDWall Contracts (bundled training subset)"],"transitiveDependencies":{"runtime":"Contracts subset uses Python stdlib only","devOnly":["pytest==9.1.1 (MIT)"],"externalOptionalNotBundled":["Historical CT-3 0.1.0 kit for explicit --ct3-legacy only"],"limitations":["No package-lock.json or node_modules is tracked.","Optional external fixtures/modules are separate projects and have their own licenses/metadata." ]},"fileInventory":{"count":len(fs),"aggregateSha256":aggregate,"algorithm":"SHA-256 over newline-joined lines of sha256 + two spaces + path","files":fs},"licenseSummary":{"project":"Apache-2.0","bundledThirdPartyRuntime":["EDWall Contracts subset, Apache-2.0, see fixtures/hub-training-0.2.0/NOTICE"],"devDependency":"pytest 9.1.1 — MIT metadata locally confirmed","notBundledHarness":"playwright-core — local harness only","knownGaps":["No offline vulnerability/advisory metadata; no clean-license legal review.","Hashes identify the local staged/working content, not a signed release attestation.","Optional external modules are not covered here."]}}
+    doc={"schema":"ew08-hub-sbom-1","application":"EDWall Hub","version":"0.3.5","generatedAt":datetime.now(timezone.utc).isoformat(),"baseCommit":git("rev-parse","HEAD").decode().strip(),"scope":"Source inventory for Hub and its examples. This inventory is not a certified SPDX or CycloneDX document.","applicationLicense":{"name":"Apache-2.0","path":"LICENSE","copyright":"EDWall Hub contributors"},"components":comps,"runtimeDependencies":["EDWall Contracts (bundled training subset)"],"transitiveDependencies":{"runtime":"Contracts subset uses Python stdlib only","devOnly":["pytest==9.1.1 (MIT)"],"externalOptionalNotBundled":["Historical 0.1.0 kit for explicit --ct3-legacy only"],"limitations":["No package-lock.json or node_modules is tracked.","Optional external fixtures/modules are separate projects and have their own licenses/metadata." ]},"fileInventory":{"count":len(fs),"aggregateSha256":aggregate,"algorithm":"SHA-256 over newline-joined lines of sha256 + two spaces + path","files":fs},"licenseSummary":{"project":"Apache-2.0","bundledThirdPartyRuntime":["EDWall Contracts subset, Apache-2.0, see fixtures/hub-training-0.2.0/NOTICE"],"devDependency":"pytest 9.1.1 — MIT metadata locally confirmed","notBundledHarness":"playwright-core — local harness only","knownGaps":["No offline vulnerability/advisory metadata; no clean-license legal review.","Hashes identify the local staged/working content, not a signed release attestation.","Optional external modules are not covered here."]}}
     OUT.write_bytes((json.dumps(doc,ensure_ascii=False,indent=2)+"\n").encode("utf-8"))
     print(json.dumps({"out":str(OUT),"files":len(fs),"aggregate":aggregate,"bytes":OUT.stat().st_size}))
     return 0

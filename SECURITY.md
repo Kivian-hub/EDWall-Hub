@@ -2,6 +2,8 @@
 
 Hub security has not been certified for production.
 
+[Threat model](docs/THREAT-MODEL.md) · [Source inventory](SBOM.json)
+
 ## Reporting and scope
 
 - Send findings privately to the maintainer through the agreed EDWall channel. Keep secrets out of logs and issues. Public disclosure requires separate approval.

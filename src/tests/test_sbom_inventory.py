@@ -1,4 +1,4 @@
-"""Verify that docs/EW-08-SBOM-HUB.json stays synchronized with tracked files."""
+"""Verify that SBOM.json stays synchronized with tracked files."""
 from __future__ import annotations
 
 import subprocess
