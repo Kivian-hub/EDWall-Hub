@@ -44,6 +44,8 @@ jobs:
         run: node --check scripts/check_portable_suite.cjs
       - name: Check Portable project bounds and search
         run: node scripts/test_portable_projects.cjs
+      - name: Verify document links and draft PDF findings
+        run: node scripts/test_document_register.cjs
       - name: Check project journals and snapshots
         run: node scripts/test_local_records.cjs
       - name: Check Portable receipt validation
@@ -66,9 +68,9 @@ jobs:
           $inputDir = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'applications')
           $versions = @{
             'Standard' = 'v2026.12.29.2'
-            'Handover' = 'v2026.12.29.1'
-            '3D' = 'v2026.12.29.2'
-            'Audit' = 'v2026.12.29.2'
+            'Handover' = 'v2026.12.29.3'
+            '3D' = 'v2026.12.29.3'
+            'Audit' = 'v2026.12.29.3'
           }
           foreach ($product in $versions.Keys) {
             $version = $versions[$product]
@@ -78,5 +80,7 @@ jobs:
           python -B scripts/prepare_suite.py $inputDir "$env:RUNNER_TEMP/suite"
       - name: Install browser driver
         run: npm install --ignore-scripts --no-audit --no-fund --no-save playwright-core@1.65.2
+      - name: Check PDF folder updates and highlights in Edge
+        run: node scripts/check_pdf_review.cjs
       - name: Run offline Edge scenario and check receipts
         run: node scripts/check_portable_suite.cjs "$env:RUNNER_TEMP/suite" --sample

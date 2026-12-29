@@ -458,7 +458,7 @@ function renderCatalog() {
   }
   byId("passport-title").textContent = tr(info ? "registerSource" : "passport");
   byId("passport").replaceChildren(...details(info ? [
-    ["source", info.source + " → " + info.sender],
+    ["source", info.source === info.sender ? info.sender : info.source + " → " + info.sender],
     ["sourceTime", indexTime(info)],
     ["engineeringRevision", info.linked ? tr("byRow") : info.engineeringRevision ?? tr("missingRevision")],
     ["evidence", tr(info.linked ? "sourceIndex" : "referenceTime")]
@@ -629,7 +629,106 @@ window.addEventListener("afterprint", () => {
   renderFlow(false, true);
 });
 
+// Hub owns navigation and local review copies. Original files and engineering
+// decisions stay in their source applications. No catalog is stored in web storage.
+const documentDesk = (() => {
+  const L = globalThis.EDWallLinks;
+  let context, panel, pdf, byTag, byDocument, snapshot;
+  const host = byId("hub-links"), pdfHost = byId("hub-pdfs"), matches = byId("linked-documents");
+  const title = () => language === "ru" ? "Связи с документами" : "Document links";
+  const scoped = entry => entry.provenance ? entry.documentLinks?.project :
+    entry === catalog[0] && !profile.server ? "" : entry.data.project.id;
+  const state = entry => entry.documentLinks || null;
+  function live(entry) {
+    if (recovering || active !== entry || (entry.provenance && !canUseRegister(entry))) throw Error("changed");
+  }
+  function save(entry, links) {
+    live(entry);
+    if (entry.provenance) throw Error("changed");
+    const project = scoped(entry) || entry.pdfReport?.project;
+    if (project && project !== links.project) throw Error("project");
+    entry.documentLinks = entry.documentLinks ? L.merge(entry.documentLinks,links) : L.validate(links);
+    if (!profile.server) window.dispatchEvent(new Event("hub-document-change"));
+    search();
+  }
+  function reset() {
+    panel?.destroy();
+    pdf?.destroy();
+    panel = pdf = context = snapshot = null;
+    byDocument = byTag = null;
+    matches.replaceChildren();
+    host.replaceChildren();
+    pdfHost.replaceChildren();
+  }
+  function sync() {
+    const entry = active;
+    if (context !== entry || recovering) {
+      reset();
+      if (recovering) return;
+      context = entry;
+      const shared = {module:"Hub",language:()=>language};
+      const project = () => scoped(entry) || state(entry)?.project || "";
+      if (!entry.provenance) {
+        pdf = globalThis.EDWallPDF.mount({...shared,host:pdfHost,project,
+          get:()=>entry.pdfReport || null,
+          set:report=>{
+            live(entry);
+            if (project() && report.project !== project()) throw Error("project");
+            entry.pdfReport = report;
+            if (!profile.server) window.dispatchEvent(new Event("hub-document-change"));
+          },onLinks:links=>save(entry,links)});
+      }
+      if (!entry.provenance || state(entry)) panel = L.mount({...shared,host,
+        get:()=>{live(entry);return state(entry);}, readOnly:!!entry.provenance,
+        set:links=>save(entry,links),
+        onFile:async(file,revision,id)=>{
+          live(entry);
+          if (project() && id !== project()) throw Error("project");
+          await scanFile(file,revision);
+        }});
+    }
+    panel?.refresh();
+    pdf?.refresh();
+    search();
+  }
+  function search() {
+    matches.replaceChildren();
+    if (recovering || active !== context || !panel || !state(context)) return;
+    if (snapshot !== state(context)) {
+      snapshot = state(context);
+      byDocument = new Map();byTag = new Map();
+      const push = (map,key,row) => {
+        if (!map.has(key)) map.set(key,[]);
+        map.get(key).push(row);
+      };
+      for (const row of L.rows(snapshot)) if (row.action !== "remove") {
+        push(byDocument,row.document,row);
+        push(byTag,row.tag,row);
+      }
+    }
+    const key = context.query;
+    const rows = new Set([...(byTag.get(key) || []),...(byDocument.get(key) || [])]);
+    const label = title()+" · "+snapshot.project;
+    const summary = element("span",label+" · "+(key ? rows.size : byTag.size+" / "+byDocument.size),"small");
+    matches.append(summary);
+    for(const row of [...rows].slice(0,25)) {
+      const caption = [row.tag+" → "+row.document,row.revision,row.page && (language==="ru"?"Стр. ":"p. ")+row.page].filter(Boolean).join(" · ");
+      matches.append(control(caption,()=>panel.show(row.tag),"secondary"));
+    }
+  }
+  async function scanFile(file,revision=""){
+    if (!pdf || !file || !/\.pdf$/i.test(file.name)) return;
+    const current = context;
+    live(current);
+    await pdf.scan({file,name:file.name,revision});
+    live(current);
+  }
+  return {sync,search,reset,scanFile};
+})();
+
+
 function renderSearch() {
+  documentDesk.search();
   if (recovering) return;
   byId("verify-apps").querySelector("[data-back-source]")?.remove();
   const query = active.query;
@@ -669,7 +768,7 @@ function renderSearch() {
           ["document",ref.document],["cell",ref.cell],["standardRevision",ref.standard?.revision ?? tr("missingRevision")],
           ["sourceHash",ref.source]] : []),
         ["evidence", item.evidence]
-      ]), element("p", "Audit · SHA-256 " + info.packet), element("p", "Handover · SHA-256 " + info.catalogDigest));
+      ]), element("p", info.source + " · SHA-256 " + info.packet), element("p", "Handover · SHA-256 " + info.catalogDigest));
       if (ref && registerSources.has(active)) {
         source.append(editorControl(active,item,"Audit"));
         if (ref.standard) source.append(editorControl(active,item,"Standard"));
@@ -708,6 +807,7 @@ function renderSearch() {
 }
 
 function render() {
+  documentDesk.sync();
   document.documentElement.lang = language;
   preferences.relabel();
   for (const item of document.querySelectorAll("[data-text]")) item.textContent = tr(item.dataset.text);

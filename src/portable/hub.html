@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src @@CONNECT@@">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; worker-src blob:; connect-src @@CONNECT@@">
 <title>EDWall · Hub</title>
 <style>@@STYLE@@</style>
 </head>
@@ -130,6 +130,8 @@
       <label for="query" data-text="query"></label><input id="query" type="search" aria-describedby="count" autocomplete="off">
       <span id="count" class="mono" role="status"></span>
     </div>
+    <div class="actions"><span id="hub-links"></span><span id="hub-pdfs"></span></div>
+    <div class="actions" id="linked-documents"></div>
     <div id="pager" hidden></div>
     <div id="suggestions" class="actions" hidden></div>
     <div id="results" tabindex="-1" aria-describedby="count"></div>
@@ -175,6 +177,7 @@
 @@STRINGS@@
 @@EXCHANGE@@
 @@HUB_EXCHANGE@@
+@@DOCUMENTS@@
 @@PROJECT@@
 @@APP@@
 @@RECEIVE@@

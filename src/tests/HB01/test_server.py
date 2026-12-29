@@ -380,3 +380,20 @@ def test_server_companion_link_uses_authenticated_home(accounts):
                                       cookie=cookie)
             assert status == 200 and "OP-042-008" in home
             assert 'back.href = "EDWall.html?" + saved' in render_module(module)
+
+
+def test_only_workspace_allows_local_pdf_worker(accounts):
+    store, password = accounts
+    with serving(store) as server:
+        cookie = login(server, "coordinator", password)
+        for headers, expected in [({}, False), ({"Cookie": cookie}, True)]:
+            client = HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+            try:
+                client.request("GET", "/", headers=headers)
+                response = client.getresponse()
+                policy = response.getheader("Content-Security-Policy")
+                assert response.status == 200 and "default-src 'none'" in policy
+                assert ("worker-src blob:" in policy) == expected
+                assert (b'id="hub-pdfs"' in response.read()) == expected
+            finally:
+                client.close()

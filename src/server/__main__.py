@@ -219,7 +219,7 @@ class Handler(BaseHTTPRequestHandler):
         # URLs may carry context identifiers. Keep them out of access logs.
         return
 
-    def reply(self, status, data, content_type="application/json; charset=utf-8", cookie=None):
+    def reply(self, status, data, content_type="application/json; charset=utf-8", cookie=None, *, pdf_worker=False):
         reference = self.event_reference(status, data)
         body = data.encode("utf-8") if isinstance(data, str) else json.dumps(data).encode("utf-8")
         try:
@@ -235,6 +235,8 @@ class Handler(BaseHTTPRequestHandler):
                 if content_type.startswith("text/html")
                 else "frame-ancestors 'none'"
             )
+            if pdf_worker:
+                csp += "; worker-src blob:"
             self.send_header("Content-Security-Policy", csp)
             self.send_header("Referrer-Policy", "no-referrer")
             if reference:
@@ -249,8 +251,8 @@ class Handler(BaseHTTPRequestHandler):
     def error(self, status, code):
         self.reply(status, {"error": code})
 
-    def html(self, page):
-        self.reply(HTTPStatus.OK, page, "text/html; charset=utf-8")
+    def html(self, page, *, pdf_worker=False):
+        self.reply(HTTPStatus.OK, page, "text/html; charset=utf-8", pdf_worker=pdf_worker)
 
     def token(self):
         try:
@@ -357,7 +359,7 @@ class Handler(BaseHTTPRequestHandler):
                                                       "handoverActivationEnabled", "assignmentsEnabled", "organization",
                                                       "baselineEnabled", "navigationEnabled", "ew02Enabled",
                                                       "ew04Enabled")}
-                self.html(render_hub(view["project"], view["modules"], identity))
+                self.html(render_hub(view["project"], view["modules"], identity), pdf_worker=True)
             return
         module = path.removeprefix("/").removesuffix(".html")
         if path == f"/{module}.html" and module in MODULES and module in self.server.store.workspace()["modules"]:
