@@ -2,25 +2,30 @@
 
 import argparse
 import getpass
+import errno
 import json
 import os
 import secrets
 import sqlite3
+import sys
+import socket
 import time
 from http import HTTPStatus
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Lock
-from urllib.parse import parse_qs, urlsplit
+from threading import Lock, Thread
+from urllib.parse import parse_qs, quote, urlsplit
 
 from portable.build import MODULES, ROOT, render_hub, render_module, style, appearance
 from server.ew02 import Ew02Error, Ew02Routes
 from server.ew04 import Ew04Routes
 from server.intake import IntakeStore
-from server.registered_dispatch import DispatchError, MAX_DISPATCH, RegisteredDispatch, unique_members
+from server.registered_dispatch import DispatchError, MAX_DISPATCH, unique_members
+from server.registered_routes import RegisteredRoutes, open_registration
 from server.registered_receipts import RegisteredReceipts
 from server.store import Conflict, Forbidden, Store
+from server.support import Attempt, registration_scope
 
 
 SOURCE = Path(__file__).resolve().parent
@@ -29,9 +34,36 @@ MAX_SESSIONS = 1024
 
 
 class HubServer(ThreadingHTTPServer):
-    def __init__(self, store, port, *, transfer_kit=None, baseline_workspace=None, ew02_ledger=None,
+    allow_reuse_address = not hasattr(socket, "SO_EXCLUSIVEADDRUSE")
+
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        try:
+            super().server_bind()
+        except OSError as error:
+            if error.errno not in (errno.EADDRINUSE, errno.EACCES):
+                raise
+            raise ValueError("This local port is unavailable. Choose a different port. "
+                             "Локальный порт недоступен. Выберите другой порт.") from error
+
+    def __init__(self, store, port, *, organization=None, **options):
+        # Bind before any persistent state is created. Keep the socket until shutdown.
+        super().__init__(("127.0.0.1", port), Handler)
+        try:
+            if isinstance(store, Path):
+                store.parent.mkdir(parents=True, exist_ok=True)
+                store = Store(store, organization=organization)
+            elif organization is not None and organization != store.organization:
+                raise ValueError("The server organization differs from its database")
+            self.configure(store, **options)
+        except BaseException:
+            self.server_close()
+            raise
+
+    def configure(self, store, *, transfer_kit=None, baseline_workspace=None, ew02_ledger=None,
                  ew02_live_url=None, ew02_bearer_token=None, ew04_status_ledger=None,
-                 handover_registration=None, handover_session=None, handover_read_session=None):
+                 handover_registration=None, handover_session=None, handover_read_session=None, handover_sessions=None):
         if transfer_kit is not None:
             from server.transfer import LocalTransfer
             self.transfer = LocalTransfer(store, transfer_kit)
@@ -64,15 +96,16 @@ class HubServer(ThreadingHTTPServer):
                 raise ValueError(str(error)) from error
         self.store = store
         self.intake = IntakeStore(store.database)
-        self.handover_dispatch = (RegisteredDispatch(self.intake, RegisteredReceipts(store),
-                                                     handover_registration, handover_session, handover_read_session)
+        self.handover_dispatch = (open_registration(self.intake, RegisteredReceipts(store),
+                                                     handover_registration, handover_session, handover_read_session,
+                                                     handover_sessions)
                                   if handover_registration is not None else None)
-        super().__init__(("127.0.0.1", port), Handler)
         self.origin = f"http://127.0.0.1:{self.server_port}"
+        self.support_scope = registration_scope(self.handover_dispatch)
         self.sessions = {}
         self.session_lock = Lock()
 
-    def start_session(self, user, previous):
+    def start_session(self, user, previous, account):
         with self.session_lock:
             now = time.monotonic()
             self.sessions = {key: value for key, value in self.sessions.items() if value[1] > now}
@@ -81,7 +114,7 @@ class HubServer(ThreadingHTTPServer):
                 oldest = min(self.sessions, key=lambda key: self.sessions[key][1])
                 self.sessions.pop(oldest, None)
             token = secrets.token_urlsafe(32)
-            self.sessions[token] = (user, now + SESSION_AGE)
+            self.sessions[token] = (user, now + SESSION_AGE, account)
             return token
 
     def end_session(self, token):
@@ -90,14 +123,94 @@ class HubServer(ThreadingHTTPServer):
 
     def current_user(self, token):
         with self.session_lock:
-            user, expiry = self.sessions.get(token, (None, 0))
+            user, expiry, account = self.sessions.get(token, (None, 0, None))
             if expiry <= time.monotonic():
                 self.sessions.pop(token, None)
                 return None, None
-        return user, self.store.role(user)
+        role = self.store.role(user, account=account)
+        if not role:
+            self.end_session(token)
+            return None, None
+        return user, role
 
 
 class Handler(BaseHTTPRequestHandler):
+    attempt = None
+
+    def event_reference(self, status, data):
+        if self.attempt is None:
+            return None
+        reason = self.attempt.outcome(status, data)
+        if not reason:
+            return None
+        try:
+            user, role = self.server.current_user(self.token())
+            if (user, role) != self.actor or not role:
+                return None
+            return self.server.store.record_event(user, role, self.server.support_scope,
+                                                  self.attempt.action, reason, self.attempt.key)
+        except (Forbidden, sqlite3.Error):
+            # A failed secondary write must never change or repeat a delivery.
+            return None
+
+    def support_history(self, user, role, query):
+        try:
+            if not self.same_account(user, role):
+                raise Forbidden
+            reference = None
+            if query:
+                fields = parse_qs(query, strict_parsing=True, keep_blank_values=True, max_num_fields=1)
+                if set(fields) != {"reference"}:
+                    raise ValueError
+                reference, = fields["reference"]
+                if len(reference) != 16 or not reference.isascii() or not reference.isdecimal():
+                    raise ValueError
+            entries = self.server.store.support(user, role, self.server.support_scope, reference)
+            if self.server.current_user(self.token()) != (user, role):
+                raise Forbidden
+        except Forbidden:
+            self.error(HTTPStatus.FORBIDDEN, "forbidden")
+        except ValueError:
+            self.error(HTTPStatus.BAD_REQUEST, "invalid_request")
+        except sqlite3.Error:
+            self.error(HTTPStatus.SERVICE_UNAVAILABLE, "workspace_unavailable")
+        else:
+            self.reply(HTTPStatus.OK, {"entries": entries})
+
+    def assignment(self, user, role):
+        routes = self.server.handover_dispatch
+        if role != "engineer" or not isinstance(routes, RegisteredRoutes):
+            raise Forbidden
+        partition = self.server.store.follow_up_partition(user)
+        if partition not in routes.partitions:
+            raise Forbidden
+        return partition
+
+    def handover_assignments(self, user, role):
+        try:
+            partition = self.assignment(user, role)
+            if urlsplit(self.path).query:
+                self.error(HTTPStatus.BAD_REQUEST, "invalid_request")
+                return
+            result = self.server.handover_dispatch.assignments(partition)
+            if (self.server.current_user(self.token()) != (user, role)
+                    or self.assignment(user, role) != partition):
+                raise Forbidden
+        except Forbidden:
+            self.error(HTTPStatus.FORBIDDEN, "forbidden")
+        except DispatchError as error:
+            self.error(error.status, str(error))
+        except sqlite3.Error:
+            self.error(HTTPStatus.SERVICE_UNAVAILABLE, "workspace_unavailable")
+        else:
+            self.reply(HTTPStatus.OK, result)
+
+    def same_account(self, user, role):
+        organization = quote(self.server.store.organization or "", safe="!~*'()")
+        return (self.headers.get_all("X-Hub-Account", [user]) == [user]
+                and self.headers.get_all("X-Hub-Role", [role]) == [role]
+                and self.headers.get_all("X-Hub-Organization", [organization]) == [organization])
+
     def setup(self):
         self.request.settimeout(10)
         super().setup()
@@ -107,6 +220,7 @@ class Handler(BaseHTTPRequestHandler):
         return
 
     def reply(self, status, data, content_type="application/json; charset=utf-8", cookie=None):
+        reference = self.event_reference(status, data)
         body = data.encode("utf-8") if isinstance(data, str) else json.dumps(data).encode("utf-8")
         try:
             self.send_response(status)
@@ -123,6 +237,8 @@ class Handler(BaseHTTPRequestHandler):
             )
             self.send_header("Content-Security-Policy", csp)
             self.send_header("Referrer-Policy", "no-referrer")
+            if reference:
+                self.send_header("X-Hub-Reference", reference)
             if cookie is not None:
                 self.send_header("Set-Cookie", cookie)
             self.end_headers()
@@ -151,6 +267,7 @@ class Handler(BaseHTTPRequestHandler):
         return False
 
     def do_GET(self):
+        self.attempt = None
         if not self.permitted_host():
             return
         path = urlsplit(self.path).path
@@ -162,8 +279,36 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self.error(HTTPStatus.UNAUTHORIZED, "sign_in_required")
             return
+        if path == "/api/support":
+            self.support_history(user, role, urlsplit(self.path).query)
+            return
+        self.actor = (user, role)
+        self.attempt = Attempt("GET", path)
+        if path.startswith("/api/") and path != "/api/workspace" and not self.same_account(user, role):
+            self.attempt = None
+            self.error(HTTPStatus.FORBIDDEN, "forbidden")
+            return
+        if path == "/api/handover/assignments":
+            self.handover_assignments(user, role)
+            return
+        if role == "engineer" and path.startswith("/api/") and path not in ("/api/workspace", "/api/handover/view"):
+            self.error(HTTPStatus.FORBIDDEN, "forbidden")
+            return
         if path == "/api/transfer":
             self.transfer_command(user, role)
+            return
+        if path == "/api/handover/view":
+            try:
+                if role == "engineer":
+                    self.assignment(user, role)
+                if self.server.handover_dispatch is None:
+                    self.error(HTTPStatus.NOT_FOUND, "not_found")
+                else:
+                    self.reply(HTTPStatus.OK, self.server.store.task_view(user))
+            except Forbidden:
+                self.error(HTTPStatus.FORBIDDEN, "forbidden")
+            except sqlite3.OperationalError:
+                self.error(HTTPStatus.SERVICE_UNAVAILABLE, "workspace_unavailable")
             return
         if path == "/api/handover/receipts":
             self.handover_receipts(role, urlsplit(self.path).query)
@@ -191,17 +336,25 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path in ("/", "/api/workspace"):
             view = self.server.store.workspace()
-            view.update(user=user, role=role, transferEnabled=role == "coordinator" and self.server.transfer is not None,
+            try:
+                assigned = bool(self.assignment(user, role)) if role == "engineer" else False
+            except Forbidden:
+                assigned = False
+            view.update(user=user, role=role, organization=self.server.store.organization,
+                        transferEnabled=role == "coordinator" and self.server.transfer is not None,
+                        assignmentsEnabled=assigned,
                         handoverReceiptsEnabled=role == "coordinator" and self.server.handover_dispatch is not None,
                         handoverActivationEnabled=role == "coordinator" and self.server.handover_dispatch is not None
-                        and self.server.handover_dispatch.read_session is not None,
-                        baselineEnabled=self.server.baselines is not None, navigationEnabled=self.server.navigation is not None,
-                        ew02Enabled=self.server.ew02 is not None, ew04Enabled=self.server.ew04 is not None)
+                        and self.server.handover_dispatch.can_observe,
+                        baselineEnabled=role != "engineer" and self.server.baselines is not None,
+                        navigationEnabled=role != "engineer" and self.server.navigation is not None,
+                        ew02Enabled=role != "engineer" and self.server.ew02 is not None,
+                        ew04Enabled=role != "engineer" and self.server.ew04 is not None)
             if path == "/api/workspace":
                 self.reply(HTTPStatus.OK, view)
             else:
                 identity = {key: view[key] for key in ("user", "role", "revision", "transferEnabled", "handoverReceiptsEnabled",
-                                                      "handoverActivationEnabled",
+                                                      "handoverActivationEnabled", "assignmentsEnabled", "organization",
                                                       "baselineEnabled", "navigationEnabled", "ew02Enabled",
                                                       "ew04Enabled")}
                 self.html(render_hub(view["project"], view["modules"], identity))
@@ -224,9 +377,12 @@ class Handler(BaseHTTPRequestHandler):
         body = json.loads(raw, object_pairs_hook=object_pairs_hook)
         if not isinstance(body, dict):
             raise ValueError("invalid_request")
+        if self.attempt is not None:
+            self.attempt.identify(body)
         return body
 
     def do_POST(self):
+        self.attempt = None
         if not self.permitted_host():
             return
         if self.headers.get_all("Origin") != [self.server.origin]:
@@ -235,8 +391,14 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         try:
             token = self.token()
-            if path == "/api/handover/dispatch":
-                self.dispatch_handover(token)
+            if path != "/api/login":
+                self.actor = self.server.current_user(token)
+                self.attempt = Attempt("POST", path)
+                if self.actor[1] and not self.same_account(*self.actor):
+                    self.attempt = None
+                    raise Forbidden
+            if path in ("/api/handover/dispatch", "/api/handover/retry"):
+                self.dispatch_handover(token, retry=path.endswith("/retry"))
                 return
             if path == "/api/handover/activation-status":
                 self.observe_handover_activation(token)
@@ -248,14 +410,18 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/login":
                 self.login(body, token)
                 return
-            user, role = self.server.current_user(token)
+            user, role = self.actor
             if not role:
                 self.error(HTTPStatus.UNAUTHORIZED, "sign_in_required")
             elif path == "/api/logout":
                 self.server.end_session(token)
                 self.reply(HTTPStatus.OK, {}, cookie="hub_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0")
+            elif path == "/api/handover/view" and self.server.handover_dispatch is not None:
+                if role == "engineer":
+                    self.assignment(user, role)
+                self.reply(HTTPStatus.OK, self.server.store.task_view(user, body))
             elif path == "/api/registry":
-                self.reply(HTTPStatus.OK, self.server.store.register(user, body))
+                self.reply(HTTPStatus.OK, self.server.store.register(user, body, on_replay=self.attempt.replay))
             elif path == "/api/transfer":
                 self.transfer_command(user, role, body)
             elif path == "/api/ew02":
@@ -283,7 +449,7 @@ class Handler(BaseHTTPRequestHandler):
         except sqlite3.OperationalError:
             self.error(HTTPStatus.SERVICE_UNAVAILABLE, "workspace_unavailable")
 
-    def dispatch_handover(self, token):
+    def dispatch_handover(self, token, *, retry=False):
         dispatcher = self.server.handover_dispatch
         if dispatcher is None:
             self.error(HTTPStatus.NOT_FOUND, "not_found")
@@ -295,7 +461,15 @@ class Handler(BaseHTTPRequestHandler):
             self.error(HTTPStatus.FORBIDDEN, "forbidden")
         else:
             try:
-                result = dispatcher.dispatch(self.json_body(MAX_DISPATCH, object_pairs_hook=unique_members))
+                if retry:
+                    body = self.json_body(1024)
+                    if not isinstance(dispatcher, RegisteredRoutes) or body.keys() != {"recipient", "transferId"}:
+                        raise ValueError("invalid_request")
+                    result = dispatcher.retry(body["recipient"], body["transferId"], on_replay=self.attempt.replay)
+                elif isinstance(dispatcher, RegisteredRoutes):
+                    result = dispatcher.dispatch(self.json_body(MAX_DISPATCH), on_replay=self.attempt.replay)
+                else:
+                    result = dispatcher.dispatch(self.json_body(MAX_DISPATCH))
             except DispatchError as error:
                 self.error(error.status, str(error))
             else:
@@ -323,7 +497,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.error(HTTPStatus.BAD_REQUEST, "invalid_cursor")
                 return
         try:
-            page = dispatcher.journal.page(dispatcher.project, dispatcher.scope, before)
+            page = dispatcher.page(before)
         except sqlite3.OperationalError:
             self.error(HTTPStatus.SERVICE_UNAVAILABLE, "workspace_unavailable")
         else:
@@ -331,7 +505,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def observe_handover_activation(self, token):
         dispatcher = self.server.handover_dispatch
-        if dispatcher is None or dispatcher.read_session is None:
+        if dispatcher is None or not dispatcher.can_observe:
             self.error(HTTPStatus.NOT_FOUND, "not_found")
             return
         _, role = self.server.current_user(token)
@@ -341,10 +515,12 @@ class Handler(BaseHTTPRequestHandler):
             self.error(HTTPStatus.FORBIDDEN, "forbidden")
         else:
             body = self.json_body(4096, object_pairs_hook=unique_members)
-            if body.keys() != {"transferId"}:
+            routed = isinstance(dispatcher, RegisteredRoutes)
+            if body.keys() != ({"transferId", "recipient"} if routed else {"transferId"}):
                 raise ValueError("invalid_request")
             try:
-                result = dispatcher.observe_activation(body["transferId"])
+                result = (dispatcher.observe_activation(body["transferId"], body["recipient"]) if routed
+                          else dispatcher.observe_activation(body["transferId"]))
             except DispatchError as error:
                 self.error(error.status, str(error))
             else:
@@ -358,15 +534,15 @@ class Handler(BaseHTTPRequestHandler):
             self.error(HTTPStatus.FORBIDDEN, "forbidden")
         else:
             try:
-                deliveries = dispatcher.journal.deliveries(dispatcher.project, dispatcher.scope)
+                deliveries = dispatcher.deliveries()
             except sqlite3.OperationalError:
                 self.error(HTTPStatus.SERVICE_UNAVAILABLE, "workspace_unavailable")
             else:
-                self.reply(HTTPStatus.OK, {"deliveries": deliveries})
+                self.reply(HTTPStatus.OK, deliveries)
 
     def observe_handover_delivery(self, token):
         dispatcher = self.server.handover_dispatch
-        if dispatcher is None or dispatcher.read_session is None:
+        if dispatcher is None or not dispatcher.can_observe:
             self.error(HTTPStatus.NOT_FOUND, "not_found")
             return
         _, role = self.server.current_user(token)
@@ -375,10 +551,11 @@ class Handler(BaseHTTPRequestHandler):
         elif role != "coordinator":
             self.error(HTTPStatus.FORBIDDEN, "forbidden")
         else:
-            if self.json_body(1024, object_pairs_hook=unique_members):
+            body = self.json_body(1024, object_pairs_hook=unique_members)
+            if body and (body.keys() != {"recipient"} or not isinstance(body["recipient"], str)):
                 raise ValueError("invalid_request")
             try:
-                state = dispatcher.observe_delivery()
+                state = dispatcher.observe_delivery(body.get("recipient"))
             except DispatchError as error:
                 self.error(error.status, str(error))
             else:
@@ -516,78 +693,124 @@ class Handler(BaseHTTPRequestHandler):
         user, password = body.get("user"), body.get("password")
         if not isinstance(user, str) or not isinstance(password, str):
             raise ValueError("invalid_request")
-        if not self.server.store.authenticate(user, password):
+        account = self.server.store.authenticated_account(user, password)
+        if account is None:
             self.error(HTTPStatus.UNAUTHORIZED, "sign_in_failed")
             return
-        token = self.server.start_session(user, previous)
+        token = self.server.start_session(user, previous, account)
         self.reply(HTTPStatus.OK, {},
                    cookie=f"hub_session={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={SESSION_AGE}")
+
+
+def command_options(arguments):
+    """Keep the original server switches working for existing launchers."""
+    aliases = {
+        "--ct3-demo": "--training-transfers",
+        "--ct3-legacy": "--historical-transfers",
+        "--ew02-ledger": "--model-ledger",
+        "--ew02-live-url": "--model-url",
+        "--ew04-status-ledger": "--exchange-ledger",
+    }
+    options = []
+    for index, token in enumerate(arguments):
+        if token == "--":
+            return options + arguments[index:]
+        name, separator, value = token.partition("=")
+        options.append(aliases.get(name, name) + separator + value)
+    return options
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", type=Path, default=ROOT / ".local/server/hub.sqlite3")
+    parser.add_argument("--organization", help="Exact name for a separate local organization database")
     actions = parser.add_subparsers(dest="command", required=True)
     add = actions.add_parser("add-user")
     add.add_argument("name")
-    add.add_argument("role", choices=("reader", "coordinator"))
+    add.add_argument("role", choices=("reader", "coordinator", "engineer"))
+    add.add_argument("--project", help="Registered project for the engineer")
+    add.add_argument("--scope", help="Registered project scope for the engineer")
+    add.add_argument("--recipient", help="One registered recipient for the engineer")
+    revoke = actions.add_parser("revoke-follow-up", help="Remove an engineer's access to assigned documents")
+    revoke.add_argument("name")
     serve = actions.add_parser("serve")
+    serve.add_argument("--stop-on-eof", action="store_true", help="Stop when the launching process closes standard input")
     serve.add_argument("--port", type=int, default=8768)
     transfer = serve.add_mutually_exclusive_group()
-    transfer.add_argument("--ct3-demo", action="store_true",
+    transfer.add_argument("--training-transfers", action="store_true",
                           help="Enable bundled Hub training 0.2.0 transfer routes")
-    transfer.add_argument("--ct3-legacy", action="store_true",
-                          help="Require the original external CT-3 0.1.0 kit and its published pin")
+    transfer.add_argument("--historical-transfers", action="store_true",
+                          help="Require the original external transfer kit 0.1.0 and its published checksum")
     serve.add_argument("--baseline-workspace", type=Path,
                        help="Enable the baseline catalog using a rehearsal workspace under Hub/.local")
-    serve.add_argument("--ew02-ledger", type=Path,
-                       help="Enable the EW-02 training route using a Hub-path ledger under Hub/.local")
-    serve.add_argument("--ew02-live-url",
-                       help="Live 3D active-revision URL template (use {rowId}); loopback HTTP only")
-    serve.add_argument("--ew04-status-ledger", type=Path,
-                       help="Enable the EW-04 exchange-status training panel from a Hub/.local ledger")
+    serve.add_argument("--model-ledger", type=Path,
+                       help="Enable the Standard to 3D training route using a ledger under Hub/.local")
+    serve.add_argument("--model-url",
+                       help="Check the active 3D revision using a local HTTP URL template with {rowId}")
+    serve.add_argument("--exchange-ledger", type=Path,
+                       help="Show training exchange status from a ledger under Hub/.local")
     serve.add_argument("--handover-registration", type=Path,
                        help="Register a synthetic loopback Handover receiver from a file under Hub/.local")
-    args = parser.parse_args()
+    args = parser.parse_args(command_options(sys.argv[1:]))
     database = args.database.resolve()
     if not database.is_relative_to(ROOT / ".local") or database.suffix != ".sqlite3":
         parser.error("Use a SQLite file under Hub/.local")
-    database.parent.mkdir(parents=True, exist_ok=True)
-    store = Store(database)
+    if args.command == "revoke-follow-up":
+        if not database.is_file():
+            parser.error("Specify an existing Hub database")
+        try:
+            Store(database, organization=args.organization).revoke_follow_up(args.name)
+        except ValueError as error:
+            parser.error(str(error))
+        return
     if args.command == "add-user":
+        database.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            store = Store(database, organization=args.organization)
+        except ValueError as error:
+            parser.error(str(error))
         password = getpass.getpass("Password: ")
         if password != getpass.getpass("Confirm password: "):
             parser.error("Passwords differ")
         try:
-            store.add_user(args.name, args.role, password)
+            store.add_user(args.name, args.role, password, project=args.project, scope=args.scope,
+                           recipient=args.recipient)
         except sqlite3.IntegrityError:
             parser.error("Account already exists")
         except ValueError as error:
             parser.error(str(error))
         return
-    ew02 = args.ew02_ledger.resolve() if args.ew02_ledger is not None else None
+    ew02 = args.model_ledger.resolve() if args.model_ledger is not None else None
     if ew02 is not None and not ew02.is_relative_to(ROOT / ".local"):
-        parser.error("Use an EW-02 ledger under Hub/.local")
-    if args.ew02_live_url is not None and ew02 is None:
-        parser.error("--ew02-live-url requires --ew02-ledger")
-    ew04 = args.ew04_status_ledger.resolve() if args.ew04_status_ledger is not None else None
+        parser.error("Use a Standard to 3D ledger under Hub/.local")
+    if args.model_url is not None and ew02 is None:
+        parser.error("--model-url requires --model-ledger")
+    ew04 = args.exchange_ledger.resolve() if args.exchange_ledger is not None else None
     if ew04 is not None and not ew04.is_relative_to(ROOT / ".local"):
-        parser.error("Use an EW-04 exchange-status ledger under Hub/.local")
+        parser.error("Use an exchange-status ledger under Hub/.local")
     registered = args.handover_registration.resolve() if args.handover_registration is not None else None
     if registered is not None and not registered.is_relative_to(ROOT / ".local"):
         parser.error("Use a Handover registration under Hub/.local")
     from server.transfer import HISTORICAL_KIT, TRAINING_KIT
-    kit = TRAINING_KIT if args.ct3_demo else HISTORICAL_KIT if args.ct3_legacy else None
+    kit = TRAINING_KIT if args.training_transfers else HISTORICAL_KIT if args.historical_transfers else None
     try:
-        server = HubServer(store, args.port, transfer_kit=kit, baseline_workspace=args.baseline_workspace,
-                           ew02_ledger=ew02, ew02_live_url=args.ew02_live_url,
+        server = HubServer(database, args.port, organization=args.organization, transfer_kit=kit,
+                           baseline_workspace=args.baseline_workspace,
+                           ew02_ledger=ew02, ew02_live_url=args.model_url,
                            ew02_bearer_token=os.environ.get("EDWALL_EW02_BEARER_TOKEN") or None,
                            ew04_status_ledger=ew04, handover_registration=registered,
                            handover_session=os.environ.get("EDWALL_HANDOVER_SESSION"),
-                           handover_read_session=os.environ.get("EDWALL_HANDOVER_READ_SESSION"))
+                           handover_read_session=os.environ.get("EDWALL_HANDOVER_READ_SESSION"),
+                           handover_sessions=os.environ.get("EDWALL_HANDOVER_SESSIONS"))
     except (OSError, ValueError) as error:
         parser.error(str(error))
     with server:
+        if args.stop_on_eof:
+            def watch_parent():
+                while sys.stdin.buffer.read(1):
+                    pass
+                server.shutdown()
+            Thread(target=watch_parent, daemon=True).start()
         print(f"EDWall Hub Server demonstration · {server.origin}", flush=True)
         try:
             server.serve_forever()

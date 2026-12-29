@@ -52,7 +52,8 @@ def render_hub(project, modules, server=None, *, applications=None):
     if applications:
         profile["applications"] = applications
     assets = {
-        "STYLE": style(),
+        "STYLE": style() + ("" if server is None else
+                            ROOT.joinpath("src/server/registered-receipts.css").read_text(encoding="utf-8")),
         "APPEARANCE": appearance(),
         "FIXTURE": inline_script(json.dumps(project, ensure_ascii=False)),
         "STRINGS": inline_script(SOURCE.joinpath("strings.js").read_text(encoding="utf-8")),
@@ -70,7 +71,7 @@ def render_hub(project, modules, server=None, *, applications=None):
             inline_script(ROOT.joinpath("src/server", name).read_text(encoding="utf-8"))
             for name in ("transfer-map.js", "baselines.js", "navigation.js", "registered-receipts.js",
                          "registered-deliveries.js",
-                         "workspace.js", "ew02.js", "ew04.js")
+                         "task-list.js", "support.js", "workspace.js", "ew02.js", "ew04.js")
         ),
     }
     page = SOURCE.joinpath("hub.html").read_text(encoding="utf-8")

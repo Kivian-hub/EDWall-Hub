@@ -4,7 +4,122 @@ const entries = new Map(profile.modules.filter((name) => moduleIds.has(name)).ma
 // Only the trusted build profile can supply launch targets. Project JSON cannot.
 const applications = new Map(Object.entries(profile.applications ?? {}));
 const hasDemo = (module) => module.demoEntry && entries.has(module.id);
-const hasEntry = (module) => applications.size ? applications.has(module.id) : hasDemo(module);
+const appChecks = new Map();
+let appSelection, checkingApps = false, otherFolder = false;
+const blockedApp = id => checkingApps || appChecks.get(id) !== "correctApp";
+const appNotice = id => checkingApps ? "verificationBusy" : appChecks.get(id) ?? "notChecked";
+const hasEntry = module => applications.size ? applications.has(module.id) && !blockedApp(module.id) : hasDemo(module);
+
+// File pages cannot read arbitrary paths. Request only the Apps directory.
+// Prefer a live directory handle. A folder input supplies read-only snapshots.
+async function appFileState(app, selection) {
+  try {
+    let file;
+    if (selection.directory) {
+      const parts = app.entry.split("/").slice(1);
+      const name = parts.pop();
+      let folder = selection.directory;
+      for (const part of parts) folder = await folder.getDirectoryHandle(part);
+      file = await (await folder.getFileHandle(name)).getFile();
+    } else file = selection.files.get(app.entry);
+    if (file === undefined) return "missingApp";
+    if (!file || file.size !== app.bytes) return "wrongApp";
+    const hash = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+    const value = Array.from(new Uint8Array(hash), n => n.toString(16).padStart(2, "0")).join("");
+    return value === app.sha256 ? "correctApp" : "wrongApp";
+  } catch (error) {
+    return error.name === "NotFoundError" ? "missingApp" : "unreadableApp";
+  }
+}
+
+function paintChecks(focus) {
+  if (recovering) return;
+  renderCatalog();
+  // A source card keeps its original row, filter, buttons and active return port.
+  if (!active.provenance) renderSearch();
+  else {
+    for (const button of document.querySelectorAll("#results [data-locate=Standard]")) {
+      const note = button.parentElement.querySelector("[role=status]");
+      if (note.dataset.files) note.textContent = blockedApp("Standard") ? tr(appNotice("Standard")) : "";
+    }
+  }
+  if (focus) byId("apps-status").focus();
+}
+
+async function checkAppFiles(selection) {
+  if (checkingApps) return;
+  const changed = selection !== appSelection;
+  if (changed) {
+    otherFolder = false;
+    checkingApps = true;
+    appSelection = selection;
+    paintChecks(false);
+  }
+  const results = new Map();
+  for (const [id,app] of applications) {
+    results.set(id,await appFileState(app,selection));
+    if (appSelection !== selection) return;
+  }
+  checkingApps = false;
+  const update = [...results].some(([id,state]) => appChecks.get(id) !== state);
+  for (const [id,state] of results) appChecks.set(id,state);
+  if (changed || update) paintChecks(changed);
+}
+
+async function confirmLaunch(id) {
+  if (blockedApp(id)) return false;
+  const selection = appSelection;
+  const state = await appFileState(applications.get(id),selection);
+  if (appSelection !== selection || checkingApps) return false;
+  if (state === "correctApp") return !blockedApp(id);
+  appChecks.set(id,state);
+  paintChecks(true);
+  return false;
+}
+
+if (applications.size && [...applications.values()].every(app => /^[0-9a-f]{64}$/.test(app.sha256) &&
+    Number.isSafeInteger(app.bytes) && app.bytes >= 0)) {
+  const input = byId("apps-files"), watch = byId("watch-apps");
+  byId("verify-apps").hidden = false;
+  watch.hidden = typeof window.showDirectoryPicker !== "function";
+  watch.addEventListener("click", async () => {
+    try {
+      const directory = await window.showDirectoryPicker({mode:"read"});
+      if (directory.name !== "Apps") {
+        otherFolder = true;
+        return paintChecks(true);
+      }
+      await checkAppFiles({directory});
+    } catch (error) {
+      if (error.name !== "AbortError") {
+        byId("apps-status").textContent = tr("selectFiles");
+        byId("choose-apps").focus();
+      }
+    }
+  });
+  byId("choose-apps").addEventListener("click", () => input.click());
+  input.addEventListener("change", () => {
+    const files = new Map();
+    for (const file of input.files) {
+      const path = file.webkitRelativePath;
+      files.set(path, files.has(path) ? null : file);
+    }
+    input.value = "";
+    if (!files.size) return;
+    if (![...files.keys()].every(path => path.startsWith("Apps/"))) {
+      otherFolder = true;
+      return paintChecks(true);
+    }
+    checkAppFiles({files});
+  });
+  window.addEventListener("focus", () => {
+    if (appSelection && !checkingApps) checkAppFiles(appSelection);
+  });
+}
+
+function focusAppChoice() {
+  byId(byId("watch-apps").hidden ? "choose-apps" : "watch-apps").focus();
+}
 
 function element(tag, value, className) {
   const item = document.createElement(tag);
@@ -34,6 +149,8 @@ const fixture = JSON.parse(byId("fixture").textContent);
 if (!validate(fixture)) throw new Error("Invalid bundled Hub project");
 const catalog = [{data: fixture, filename: null, query: "", operation: fixture.routes[0]?.operation}];
 let active = catalog[0];
+let recovering = !profile.server && history.state?.temporaryRegister === true &&
+  !location.hash.startsWith("#edwall-handover=");
 let pendingFile;
 let importRequest = 0;
 let language = "en";
@@ -55,7 +172,13 @@ function contextParams() {
 
 // Keep both groups current without replacing a focused link or the current route button.
 function syncLaunchContext() {
-  if (active.packet || location.hash.startsWith("#edwall-handover=")) return;
+  if (location.hash.startsWith("#edwall-handover=")) return;
+  if (!profile.server && (recovering || active !== catalog[0])) {
+    // Persist no scope, digest, row IDs, query or file path, even in the URL.
+    const marker = {temporaryRegister: true, scheme: byId("theme").value, language};
+    try { history.replaceState(marker, ""); } catch { /* Some file readers deny history access. */ }
+    return;
+  }
   const params = contextParams();
   for (const link of document.querySelectorAll("a[data-demo]")) {
     const target = new URL(link.href);
@@ -90,7 +213,7 @@ function syncLaunchContext() {
 }
 
 function launchDemo(module, record) {
-  if (!hasDemo(module)) return element("span", tr("unavailable"), "status");
+  if (!hasDemo(module)) return element("span", tr(profile.server ? "demoHidden" : "unavailable"), "status");
   const params = contextParams();
   if (record) {
     params.set("tag", record.tag);
@@ -106,6 +229,7 @@ function launchDemo(module, record) {
 }
 
 function saveContext(module, record) {
+  if (active.provenance && !canUseRegister(active)) return;
   const {id, revision, site} = active.data.project;
   const route = visibleRoutes(active).find(item => item.operation === active.operation);
   const reference = {
@@ -144,20 +268,21 @@ function refreshTabs() {
   }
 }
 
-function openFromHub(event, id, url) {
-  // Modified clicks keep native link behavior and noopener protection.
-  if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+async function openFromHub(event, id, app) {
+  event.preventDefault();
+  if (event.button || blockedApp(id) || !event.currentTarget.isConnected) return;
   const tab = window.open("about:blank", "_blank");
-  if (!tab) return;
+  if (!tab) return notice("popupBlocked");
   try {
-    // Disown the opener before any app code runs. Only retain a handle for focus.
     tab.opener = null;
+    if (!await confirmLaunch(id) || tab.closed) return tab.close();
+    const url = new URL(app.entry, location.href);
+    if (app.preferences) url.search = new URLSearchParams({lang:language,theme,ui:document.documentElement.dataset.interface});
     tab.location.replace(url);
   } catch {
     tab.close();
-    return;
+    return notice("popupBlocked");
   }
-  event.preventDefault();
   launchedTabs.set(id, tab);
   refreshTabs();
 }
@@ -182,7 +307,11 @@ function showStep(step, moveFocus = false) {
   const actions = byId("workflow-actions");
   const connected = step.from === "Handover";
   byId("workflow-hint").hidden = connected;
-  if (connected) {
+  const blocked = [step.from, step.to].find(id => applications.has(id) && blockedApp(id));
+  if (blocked) {
+    actions.replaceChildren(element("strong", blocked + " · " + tr(appNotice(blocked))));
+    if (!checkingApps) actions.append(control(tr("goCheck"),focusAppChoice));
+  } else if (connected) {
     // A new receiver page has no channel to the original Audit tab.
     actions.replaceChildren(element("strong", tr("useReceiver")));
   } else {
@@ -217,21 +346,31 @@ window.addEventListener("focus", refreshTabs);
 function launch(module, record) {
   if (!applications.size) return launchDemo(module, record);
   const app = applications.get(module.id);
-  if (!app) return element("span", tr("unavailable"), "status");
+  if (!app) return element("span", tr("missingFromKit"), "status");
+  if (blockedApp(module.id)) return element("span", tr(appNotice(module.id)), checkingApps || !appChecks.has(module.id) ? "status" : "status rejected");
   const label = tr("application") + " · " + module.id;
   const link = element("a", record ? label : tr("application"));
   link.setAttribute("aria-label", label);
-  link.href = app.entry + (app.preferences ? "?" + new URLSearchParams({lang: language, theme, ui: document.documentElement.dataset.interface}) : "");
+  // No static href, including for the context menu or modified clicks. Each
+  // launch must recheck the selected file before navigating the reserved tab.
+  link.setAttribute("role","button");
+  link.tabIndex = 0;
   link.dataset.application = module.id;
-  link.target = "_blank";
-  link.rel = "noopener noreferrer";
-  link.addEventListener("click", event => openFromHub(event, module.id, link.href));
+  link.addEventListener("click", event => openFromHub(event, module.id, app));
+  link.addEventListener("keydown", event => {
+    if (!event.repeat && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      link.click();
+    }
+  });
   return link;
 }
 
 function contextButton(module, record) {
-  const save = control(tr("contextFile"), () => saveContext(module, record), "context-file");
-  save.setAttribute("aria-label", tr("contextFile") + " · " + (record?.tag ?? module.id));
+  const caption = tr(record && active.provenance && registerSources.has(active) ? "saveRow" : "contextFile");
+  const save = control(caption, () => saveContext(module, record), "context-file");
+  const ref = sourceRows.get(record);
+  save.setAttribute("aria-label", caption + " · " + (ref ? [ref.tag,ref.site,ref.instance].join(" · ") : record?.tag ?? module.id));
   return save;
 }
 
@@ -258,24 +397,43 @@ function showCompatibility() {
 }
 byId("compatibility").addEventListener("change", showCompatibility);
 
+function indexTime(info) {
+  return info.asOf.replace("T", " ").replace("Z", " UTC");
+}
+
 function renderCatalog() {
   const {project, modules} = active.data;
-  byId("projects").replaceChildren(...catalog.map(({data}, index) => {
-    const option = element("option", data.project.id + " / " + data.project.revision);
+  const projectLabel = active.packet ? project.name[language] : project.id;
+  const info = active.provenance;
+  const edition = info ? tr("temporaryIndex") : project.revision;
+  byId("projects").replaceChildren(...catalog.map(({data, packet, provenance}, index) => {
+    const option = element("option", packet ? data.project.name[language] + " · " + indexTime(provenance)
+      : data.project.id + " / " + data.project.revision);
     option.value = index;
     return option;
   }));
   byId("projects").value = catalog.indexOf(active);
-  byId("context").textContent = project.id + " / " + project.site + " / " + project.revision
+  byId("context").textContent = projectLabel + " / " + project.site + " / " + edition
     + (profile.server ? " · Server" : " · Portable");
   byId("project-name").textContent = project.name[language];
-  byId("project-scope").textContent = active.scope ?? project.scope[language];
+  const scope = active.scope ?? project.scope[language];
+  byId("project-scope").textContent = active.packet
+    ? scope.replace(/^[a-f0-9]{32}\//i, "Standard · ").replace(/^3D\/[a-f0-9]{64}$/, "3D · Model.xlsx")
+    : scope;
   if (!profile.server) {
     const state = byId("catalog-receipt").dataset.state;
     catalogStatus(active.packet ? "received" : state === "received" ? "" : state ?? "");
   }
-  byId("diagram-revision").textContent = project.id + " / " + project.revision;
+  byId("diagram-revision").textContent = projectLabel + " / " + edition;
+  if (profile.server) byId("modules-title").textContent = tr("demoCatalog");
   byId("module-count").textContent = modules.filter(hasEntry).length + " / " + modules.length;
+  if (!byId("verify-apps").hidden) {
+    byId("choose-apps").disabled = checkingApps;
+    byId("watch-apps").disabled = checkingApps;
+    const count = [...appChecks.values()].filter(state => state === "correctApp").length;
+    byId("apps-status").textContent = otherFolder ? tr("chooseApps") + (appSelection ? " " + tr("folderKept") : "") : checkingApps ? tr("checkingApps")
+      : !appChecks.size ? tr("notChecked") : tr("checkedApps") + " " + count + " / " + applications.size;
+  }
   const outstanding = visibleRoutes(active).filter(route => route.state !== "applied");
   const pending = outstanding[0];
   const attention = byId("attention");
@@ -287,7 +445,7 @@ function renderCatalog() {
     const select = element("select");
     select.setAttribute("aria-label", tr("outstanding"));
     for (const route of outstanding) {
-      select.add(new Option(route.operation + " · " + routeStatus(route), route.operation));
+      select.add(new Option(directed(route) + " · " + route.issued + " · " + routeStatus(route), route.operation));
     }
     if (outstanding.some(route => route.operation === active.operation)) select.value = active.operation;
     attention.append(select, control(tr("route"), () => {
@@ -298,18 +456,29 @@ function renderCatalog() {
       byId("route-id").focus();
     }));
   }
-  byId("passport").replaceChildren(...details([
-    ["id", project.id], ["site", project.site], ["revision", project.revision],
-    ["timezone", project.timezone], ["source", profile.server ? tr("serverWorkspace") : active.filename ?? tr("bundled")],
-    ["outstanding", pending ? pending.operation + " · " + routeStatus(pending) : tr("none")]
+  byId("passport-title").textContent = tr(info ? "registerSource" : "passport");
+  byId("passport").replaceChildren(...details(info ? [
+    ["source", info.source + " → " + info.sender],
+    ["sourceTime", indexTime(info)],
+    ["engineeringRevision", info.linked ? tr("byRow") : info.engineeringRevision ?? tr("missingRevision")],
+    ["evidence", tr(info.linked ? "sourceIndex" : "referenceTime")]
+  ] : [
+    ["id", projectLabel], ["site", project.site], ["revision", project.revision],
+    ["timezone", project.timezone], ["source", profile.server ? tr("serverWorkspace") : active.packet ? "Handover" : active.filename ?? tr("bundled")],
+    ["outstanding", pending ? directed(pending) + " · " + routeStatus(pending) : tr("none")]
   ]).children);
   byId("modules").replaceChildren(...modules.map((module) => {
     const card = element("article");
     const app = applications.get(module.id);
     const description = app ? "Portable · v" + app.version
-      : !applications.size && hasDemo(module) ? tr("demoPage") : module.edition;
+      : profile.server || (!applications.size && hasDemo(module)) ? tr("demoPage") : module.edition;
     card.append(element("h3", module.id), element("p", description, "small"), launch(module));
-    if (app) card.insertBefore(resumeTab(module.id), card.lastChild);
+    if (app && !blockedApp(module.id)) {
+      card.insertBefore(resumeTab(module.id), card.lastChild);
+      if (appChecks.has(module.id)) card.append(element("p", tr("correctApp"), "small file-verified"));
+    } else if (app && !checkingApps && appChecks.has(module.id)) {
+      card.append(element("p", tr("replaceApp"), "small"), element("code", app.entry, "record-evidence"));
+    }
     if (!profile.server) {
       const more = element("details");
       more.append(element("summary", tr("more")), contextButton(module));
@@ -354,9 +523,16 @@ function routeControl(route, label, className) {
   return button;
 }
 
+function routeName(route) {
+  const names = {E02:["Published requirements", "Опубликованные требования"],
+    E12:["Checked data", "Проверенные данные"], E16:["Agreed data", "Согласованные данные"],
+    E04:["Handover requirements", "Требования к сдаче"], E17:["Approved model", "Проверенная модель"]};
+  return names[route.id]?.[language === "ru" ? 1 : 0] ?? directed(route);
+}
+
 function renderRoute(routes = visibleRoutes(active)) {
   const route = routes.find(({operation}) => operation === active.operation);
-  byId("route-id").textContent = route?.operation ?? "";
+  byId("route-id").textContent = route ? directed(route) : "";
   if (!route) {
     byId("route").replaceChildren(element("p", tr("emptyRoutes"), "route-actions"));
     return;
@@ -366,17 +542,26 @@ function renderRoute(routes = visibleRoutes(active)) {
   const step = steps.find(item => item.from === route.from && item.to === route.to);
   if (step) actions.append(control(tr("viewStep"), () => showStep(step, true), "route-guide"));
   const lastReceipt = route.lastReceipt ?? route.receipt;
+  const waiting = route.state === "pending";
+  const receiptLabel = waiting && lastReceipt ? "previousReceipt" : "receipt";
+  let source = route.evidence;
+  if (active.data === fixture && language === "ru") {
+    source = source.replace(" / publication register / ", " / реестр публикаций / ")
+      .replace(" / export / ", " / выгрузка / ");
+  }
   byId("route").replaceChildren(details([
-    ["direction", directed(route)], ["package", route.id + " / " + route.package],
+    ["direction", directed(route)], ["package", routeName(route)],
     ["issued", route.issued], ["applied", applied(route)], ["state", routeStatus(route)],
-    ["receipt", lastReceipt ? lastReceipt.id + " · " + lastReceipt.at : tr("missing")],
-    ["updated", route.at], ["evidence", route.evidence]
+    ...(waiting ? [["currentTransfer", tr("pendingDetails")(route.to, route.issued)]] : []),
+    [receiptLabel, lastReceipt ? tr("revision") + " " + (lastReceipt.issued ?? lastReceipt.revision) + " · " + indexTime({asOf: lastReceipt.at}) : tr("missing")],
+    ["updated", indexTime({asOf: route.at})], ["evidence", source]
   ]), publicationDetails(route), actions);
   if (!profile.server) actions.append(portableExchange(route));
 }
 
 const routesPerPage = 50;
 function renderFlow(printAll = false, keepDetail = false) {
+  if (recovering) return;
   const all = visibleRoutes(active);
   const index = Math.max(0, all.findIndex(route => route.operation === active.operation));
   const start = Math.floor(index / routesPerPage) * routesPerPage;
@@ -395,7 +580,7 @@ function renderFlow(printAll = false, keepDetail = false) {
   if (register) renderRegister(routes);
   else byId("diagram").replaceChildren(...routes.map((route) => {
     const lane = element("div", undefined, "lane");
-    const edge = routeControl(route, route.id + " · " + route.package, "edge");
+    const edge = routeControl(route, routeName(route), "edge");
     edge.append(element("code", route.issued + " → " + applied(route)), element("small", routeStatus(route)));
     lane.append(element("div", route.from, "node"), edge, element("div", route.to, "node"));
     return lane;
@@ -415,11 +600,11 @@ function renderRegister(routes) {
   for (const route of routes) {
     const row = body.insertRow();
     row.classList.toggle("selected", route.operation === active.operation);
-    for (const value of [directed(route), route.package, route.issued, applied(route)]) {
+    for (const value of [directed(route), routeName(route), route.issued, applied(route)]) {
       row.insertCell().textContent = value;
     }
     row.insertCell().append(status(route));
-    row.insertCell().append(routeControl(route, route.operation, "mono"));
+    row.insertCell().append(routeControl(route, tr("route"), "mono"));
   }
   byId("register").replaceChildren(table);
 }
@@ -445,6 +630,8 @@ window.addEventListener("afterprint", () => {
 });
 
 function renderSearch() {
+  if (recovering) return;
+  byId("verify-apps").querySelector("[data-back-source]")?.remove();
   const query = active.query;
   const records = searchRecords(active.data.records, query);
   byId("count").textContent = records.length + " / " + active.data.records.length;
@@ -470,14 +657,49 @@ function renderSearch() {
     const row = element("div", undefined, "result");
     const module = active.data.modules.find(({id}) => id === item.module);
     const reference = element("span", undefined, "record-reference small");
-    reference.append(tr("document") + " ", element("code", item.document, "record-document"),
-      " · " + tr("revision") + " ", element("code", item.revision, "record-revision"),
-      element("span", item.evidence, "record-evidence"));
-    row.append(element("code", item.tag), element("strong", item.name[language]),
-      element("code", item.attribute), reference, launch(module, item));
+    const info = active.provenance;
+    const ref = sourceRows.get(item);
+    if (info) {
+      row.dataset.position = active.data.records.indexOf(item) + 1;
+      const source = element("details", undefined, "index-source");
+      source.append(element("summary", tr(ref ? "sourceCard" : "rowSource")), details([
+        ["sourceTime", indexTime(info)],
+        ["engineeringRevision", ref?.revision ?? tr("missingRevision")],
+        ...(ref ? [["id",ref.project],["sourceSite",ref.site],["sourcePosition",ref.position],["instance",ref.instance],
+          ["document",ref.document],["cell",ref.cell],["standardRevision",ref.standard?.revision ?? tr("missingRevision")],
+          ["sourceHash",ref.source]] : []),
+        ["evidence", item.evidence]
+      ]), element("p", "Audit · SHA-256 " + info.packet), element("p", "Handover · SHA-256 " + info.catalogDigest));
+      if (ref && registerSources.has(active)) {
+        source.append(editorControl(active,item,"Audit"));
+        if (ref.standard) source.append(editorControl(active,item,"Standard"));
+      }
+      reference.append(source);
+    } else {
+      reference.append(tr("document") + " ", element("code", item.document, "record-document"),
+        " · " + tr("revision") + " ", element("code", item.revision, "record-revision"),
+        element("span", item.evidence, "record-evidence"));
+    }
+    row.append(element("code", ref?.tag ?? item.tag),
+      element("strong", ref ? [ref.site,ref.position,ref.instance].join(" · ") : item.name[language]),
+      element("code", ref ? ref.document + " · " + ref.revision : info ? tr("tagLabel") : item.attribute),
+      reference, info && registerSources.has(active) ? originalRow(active,item) : launch(module, item));
     if (!profile.server) row.append(contextButton(module, item));
     return row;
   }));
+  const hints = byId("suggestions");
+  hints.replaceChildren();
+  const choices = !records.length && query ? suggestRecords(active.data.records, query) : [];
+  hints.hidden = !choices.length;
+  if (choices.length) {
+    hints.append(element("span", tr("possible") + " · " + active.data.project.site));
+    for (const id of choices) hints.append(control(id, () => {
+      active.offset = 0;
+      active.query = byId("query").value = id;
+      renderSearch();
+      byId("results").focus();
+    }, "secondary"));
+  }
   const tooLong = query.length > maxFieldLength;
   byId("query").setAttribute("aria-invalid", String(tooLong));
   byId("query").setAttribute("aria-describedby", tooLong ? "count results" : "count");
@@ -489,6 +711,14 @@ function render() {
   document.documentElement.lang = language;
   preferences.relabel();
   for (const item of document.querySelectorAll("[data-text]")) item.textContent = tr(item.dataset.text);
+  byId("recovery").hidden = !recovering;
+  byId("workspace").hidden = recovering;
+  byId("workspace-kind").textContent = profile.server ? "" :
+    tr(active.packet ? "indexMode" : active.filename ? "fileMode" : "trainingMode");
+  if (recovering) {
+    byId("recovery-title").focus();
+    return;
+  }
   byId("query").value = active.query;
   showCompatibility();
   renderCatalog();
@@ -496,14 +726,57 @@ function render() {
   renderSearch();
 }
 
-function notice(key) {
+let fileIssue;
+function previewFileIssue() {
+  if (!fileIssue) return;
+  const {reference, time, reason} = fileIssue;
+  const text = ["EDWall Hub Portable 0.3.5", tr("noteNumber") + " · " + reference,
+    tr("noteTime") + " · " + time.toLocaleString(language === "ru" ? "ru-RU" : "en-GB",{timeZone:"UTC"}) + " UTC",
+    tr("noteAction") + " · " + tr("openFile"), tr("noteResult") + " · " + tr(reason)].join("\n");
+  const dialog = element("dialog");
+  dialog.id = "file-note";
+  dialog.setAttribute("aria-label",tr("fileSupport"));
+  const buttons = element("div",undefined,"actions");
+  buttons.append(control(tr("cancel"),() => dialog.close()),control(tr("saveNote"),() => {
+    if (!dialog.open || fileIssue?.reference !== reference) return;
+    const link = element("a");
+    link.href = URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));
+    link.download = "EDWall-Hub-" + reference + ".txt";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href),1000);
+    dialog.close();
+  },"primary"));
+  dialog.append(element("h2",tr("fileSupport"),"panel-head"),element("p",tr("noteScope")),element("pre",text),buttons);
+  dialog.addEventListener("close",() => dialog.remove(),{once:true});
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+function notice(key, translate = false) {
+  byId("recovery-error").textContent = recovering && key ? tr(key) : "";
   byId("notice").dataset.key = key ?? "";
   byId("notice").textContent = key ? tr(key) : "";
   byId("notice").hidden = !key;
+  if (profile.server) return;
+  byId("file-note")?.close();
+  byId("file-support")?.remove();
+  if (!["invalid","tooLarge","conflict"].includes(key)) {
+    fileIssue = undefined;
+    return;
+  }
+  if (!translate || fileIssue?.reason !== key) {
+    const numbers = crypto.getRandomValues(new Uint32Array(2));
+    const reference = Array.from(numbers,n => String(n % 100000000).padStart(8,"0")).join("");
+    fileIssue = {reason:key,time:new Date(),reference};
+  }
+  const button = control(tr("fileSupport"),previewFileIssue);
+  button.id = "file-support";
+  button.setAttribute("aria-haspopup","dialog");
+  byId(recovering ? "recovery-error" : "notice").after(button);
 }
 
 document.addEventListener("keydown", event => {
-  if ((!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey ||
+  if (recovering || (!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey ||
       event.code !== "KeyK" || document.querySelector("dialog[open]")) return;
   event.preventDefault();
   byId("query").focus();
@@ -512,9 +785,10 @@ document.addEventListener("keydown", event => {
 byId("language").addEventListener("change", (event) => {
   language = event.target.value;
   render();
-  notice(byId("notice").dataset.key);
+  notice(byId("notice").dataset.key, true);
 });
 byId("projects").addEventListener("change", (event) => {
+  if (active.provenance) cancelLookup(active);
   active = catalog[Number(event.target.value)];
   notice();
   render();
@@ -523,6 +797,15 @@ byId("query").addEventListener("input", (event) => {
   active.offset = 0;
   active.query = event.target.value;
   renderSearch();
+});
+byId("recover-file").addEventListener("click", () => byId("project-file").click());
+byId("recover-demo").addEventListener("click", () => {
+  ++importRequest;
+  recovering = false;
+  history.replaceState(null, "");
+  notice();
+  render();
+  byId("query").focus();
 });
 byId("open-file").addEventListener("click", () => byId("project-file").click());
 byId("project-file").addEventListener("change", async (event) => {
@@ -548,14 +831,17 @@ byId("project-file").addEventListener("change", async (event) => {
 });
 function closePreview(apply) {
   if (pendingFile && apply) {
+    if (active.provenance) cancelLookup(active);
     if (!catalog.includes(pendingFile)) catalog.push(pendingFile);
     active = pendingFile;
+    recovering = false;
     if (restoreContext()) notice();
     render();
   }
   pendingFile = null;
   byId("preview").close();
-  byId("open-file").focus();
+  if (!apply && active.provenance && resumeIndex(active)) return;
+  byId(recovering ? "recover-file" : "open-file").focus();
 }
 byId("preview").querySelector("[value=apply]").addEventListener("click", () => closePreview(true));
 byId("preview").querySelector("[value=cancel]").addEventListener("click", () => closePreview(false));
@@ -567,17 +853,11 @@ byId("preview").addEventListener("cancel", (event) => {
 const incoming = new URLSearchParams(history.state?.hub ?? location.search);
 let contextApplied = false;
 const requested = incoming.get("project");
-if (incoming.get("lang") === "ru") language = "ru";
+if ((history.state?.language ?? incoming.get("lang")) === "ru") language = "ru";
 const appearanceParams = new URLSearchParams(incoming);
 if (history.state?.scheme) appearanceParams.set("theme",history.state.scheme);
 const preferences = workspaceAppearance(appearanceParams, resolved => {
   theme = resolved;
-  for (const link of document.querySelectorAll("a[data-application]")) {
-    const app = applications.get(link.dataset.application);
-    if (app?.preferences) link.href = app.entry + "?" + new URLSearchParams({
-      lang:language, theme, ui:document.documentElement.dataset.interface
-    });
-  }
   syncLaunchContext();
 });
 theme = document.documentElement.dataset.theme;

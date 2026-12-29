@@ -33,7 +33,7 @@ def compare_sources(folder, kit):
     manifest = json.loads((baseline / "manifest.json").read_bytes())
     payload = json.loads((baseline / "data/payload.json").read_bytes())
     if any(manifest[k] != example[k] for k in ("producer", "purpose")) or payload != example["payload"]:
-        raise ValueError("E29 example differs from Contracts")
+        raise ValueError("The baseline example differs from Contracts")
     return {"contractsRevision": revision, "identicalFiles": len(members), "equivalentBaseline": True}
 
 
@@ -41,7 +41,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--contracts", type=Path, help="Also compare to the pinned local Contracts Git revision")
-    mode.add_argument("--historical", action="store_true", help="Verify the external CT-3 0.1.0 kit instead")
+    mode.add_argument("--historical", action="store_true", help="Verify the original external transfer kit 0.1.0 instead")
     args = parser.parse_args()
     kit = HISTORICAL_KIT if args.historical else TRAINING_KIT
     try:

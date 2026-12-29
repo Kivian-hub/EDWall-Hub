@@ -1,6 +1,6 @@
-# EDWall Hub · Alpha builds
+# EDWall Hub · Changes
 
-Changes for testing with sample data. Keep a backup of your project.
+Keep a backup of your project.
 
 ## 0.3.5 · Transfer register
 

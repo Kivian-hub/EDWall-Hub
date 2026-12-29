@@ -1,5 +1,11 @@
 const baselineText = {
   en: {
+    trainingCheck: "Training check, version 1",
+    revisionUnavailable: "Open the requested revision from the original inventory.",
+    invalidInventory: "The inventory or the recorded file does not match the baseline.",
+    changed: "The baseline changed. Refresh the catalog and check the selected revision.",
+    invalidJournal: "Check the journal and its associated receipts.",
+    confirm: "Review and confirm this baseline before continuing.",
     title: "Baseline catalog", refresh: "Refresh baselines", recover: "Recover from inventory",
     missing: "The catalog can be recovered from its pinned inventory and journal.",
     unavailable: "The server could not read the catalog.", denied: "Access to the catalog is unavailable.",
@@ -10,6 +16,12 @@ const baselineText = {
     tail: "An incomplete final journal record was skipped."
   },
   ru: {
+    trainingCheck: "Учебная проверка, версия 1",
+    revisionUnavailable: "Откройте нужную ревизию по исходной описи.",
+    invalidInventory: "Опись или указанный файл не соответствует срезу.",
+    changed: "Срез изменился. Обновите каталог и проверьте выбранную ревизию.",
+    invalidJournal: "Проверьте журнал и связанные с ним квитанции.",
+    confirm: "Проверьте и подтвердите срез, чтобы продолжить.",
     title: "Каталог базовых срезов", refresh: "Обновить срезы", recover: "Восстановить из описи",
     missing: "Каталог можно восстановить из закреплённой описи и журнала.",
     unavailable: "Серверу не удалось прочитать каталог.", denied: "Доступ к каталогу закрыт.",
@@ -29,10 +41,17 @@ let baselineMessage = "";
 let baselineDiagnostic = "";
 
 function baselineLabel(ref) {
-  return ref.packageId + " / " + ref.revision;
+  const sample = ref.projectId === "HUB-TRAINING-02" && ref.packageId === "baseline-sample";
+  return (sample ? ct("sample") : ref.packageId) + " / " + ref.revision;
+}
+
+function algorithmLabel(value) {
+  return value === "check/1" ? bt("trainingCheck") : value;
 }
 
 async function baselineRequest(action, ref) {
+  navState = undefined;
+  renderBaselineNavigation();
   baselineLoading = true;
   baselineMessage = "waiting";
   baselineDiagnostic = "";
@@ -50,7 +69,13 @@ async function baselineRequest(action, ref) {
         baselineMessage = "missing";
       } else {
         baselineMessage = "rejected";
-        baselineDiagnostic = data.error;
+        baselineDiagnostic = new Map([
+          ["REVISION_UNAVAILABLE","revisionUnavailable"],["PROJECT_MISMATCH","invalidInventory"],
+          ["CATALOG_INVALID","invalidInventory"],["DIGEST_MISMATCH","invalidInventory"],
+          ["JOURNAL_CORRUPT","invalidJournal"],["RECEIPT_SCOPE","invalidJournal"],
+          ["CONFIRMATION_REQUIRED","confirm"],["STATE_CONFLICT","changed"],
+          ["STALE_REVISION","changed"],["IDEMPOTENCY_CONFLICT","changed"]
+        ]).get(data.error) ?? "unavailable";
         if (ref) baselineDetail = undefined;
       }
     } else if (ref) {
@@ -77,7 +102,7 @@ function baselineButton(label, handler) {
 
 function renderBaselineCatalog(focusStatus = false) {
   baselinePanel.hidden = !identity.baselineEnabled;
-  if (baselinePanel.hidden) return;
+  if (baselinePanel.hidden) { baselinePanel.replaceChildren(); return; }
   const header = element("div", undefined, "panel-head");
   const title = element("h2", bt("title"));
   title.id = "baseline-catalog-title";
@@ -90,7 +115,7 @@ function renderBaselineCatalog(focusStatus = false) {
   const status = element("div", baselineMessage ? bt(baselineMessage) : "", "route-actions");
   status.setAttribute("role", "status");
   status.tabIndex = -1;
-  if (baselineDiagnostic) status.append(element("code", " · " + baselineDiagnostic));
+  if (baselineDiagnostic) status.append(element("span", " · " + bt(baselineDiagnostic)));
   baselinePanel.replaceChildren(header, actions, status);
   if (baselineView) {
     const view = element("div", undefined, "route-actions");
@@ -100,7 +125,7 @@ function renderBaselineCatalog(focusStatus = false) {
     if (baselineView.candidate) {
       view.append(element("p", bt("candidate") + " · " + baselineLabel(baselineView.candidate)));
       if (baselineView.algorithmDiff.length) {
-        view.append(element("p", bt("algorithms") + " · " + baselineView.algorithmDiff.join(" → ")));
+        view.append(element("p", bt("algorithms") + " · " + baselineView.algorithmDiff.map(algorithmLabel).join(" → ")));
       }
     }
     if (baselineView.reviewRequired.length) view.append(element("p", bt("review")));
@@ -118,7 +143,7 @@ function renderBaselineCatalog(focusStatus = false) {
     detail.id = "baseline-detail";
     detail.tabIndex = -1;
     detail.append(element("h3", baselineLabel(baselineDetail.reference)),
-      element("p", bt("algorithms") + " · " + baselineDetail.algorithms.join(", ")),
+      element("p", bt("algorithms") + " · " + baselineDetail.algorithms.map(algorithmLabel).join(", ")),
       element("h4", bt("composition")));
     const members = element("ul");
     for (const ref of baselineDetail.composition) {

@@ -58,15 +58,32 @@ def utc(value):
     return stamp.strftime("%Y-%m-%dT%H:%M:%SZ") == value
 
 
-class RegisteredDispatch:
-    def __init__(self, registry, journal, path, session, read_session=None):
+def registration(path):
+    if not isinstance(path, dict):
         with path.open("rb") as source:
             raw = source.read(MAX_RESPONSE + 1)
         if len(raw) > MAX_RESPONSE:
             raise ValueError("Handover registration exceeds size limit")
-        config = json.loads(raw)
-        if (type(config) is not dict or config.keys() != {"schema", "origin", "projectId", "scope", "policySha256"}
-                or config["schema"] != "hub-handover-registration/1" or not matches(ID, config["projectId"])
+        return json.loads(raw, object_pairs_hook=unique_members)
+    return path
+
+
+class RegisteredDispatch:
+    def __init__(self, registry, journal, path, session, read_session=None, *, journal_key=None):
+        config = registration(path)
+        fields = {"schema", "origin", "projectId", "scope", "policySha256"}
+        if type(config) is not dict or config.get("schema") not in (
+                "hub-handover-registration/1", "hub-handover-registration/2"):
+            raise ValueError("Invalid Handover registration")
+        self.recipients = ()
+        if config["schema"] == "hub-handover-registration/2":
+            fields.add("recipients")
+            addresses = config.get("recipients")
+            if (type(addresses) is not list or not 1 <= len(addresses) <= 16
+                    or not all(matches(ID, name) for name in addresses) or len(set(addresses)) != len(addresses)):
+                raise ValueError("Invalid recipients in Handover registration")
+            self.recipients = tuple(addresses)
+        if (config.keys() != fields or not matches(ID, config["projectId"])
                 or not isinstance(config["scope"], str) or not config["scope"].strip()
                 or not matches(SHA, config["policySha256"])):
             raise ValueError("Invalid Handover registration")
@@ -85,6 +102,7 @@ class RegisteredDispatch:
         self.session = session
         self.read_session = read_session
         self.project = config["projectId"]
+        self.journal_key = journal_key or self.project
         self.scope = config["scope"]
         self.policy_digest = config["policySha256"]
 
@@ -98,7 +116,7 @@ class RegisteredDispatch:
             raw = reply.read(limit + 1)
             if len(raw) > limit:
                 raise DispatchError(HTTPStatus.BAD_GATEWAY, "receiver_response_too_large")
-            value = json.loads(raw)
+            value = json.loads(raw, object_pairs_hook=unique_members)
             if type(value) is not dict:
                 raise DispatchError(HTTPStatus.BAD_GATEWAY, "invalid_receiver_response")
             return reply.status, value
@@ -110,12 +128,25 @@ class RegisteredDispatch:
             connection.close()
 
     def check_descriptor(self, status, descriptor):
-        if status != HTTPStatus.OK or descriptor != {
-                "schema": "handover-local-receive/1", "projectId": self.project, "scope": self.scope,
+        if status in (401, 403):
+            raise DispatchError(HTTPStatus.FORBIDDEN, "receiver_access_denied")
+        schema = descriptor.get("schema")
+        if status != HTTPStatus.OK or schema not in ("handover-local-receive/1", "handover-local-receive/2") or descriptor != {
+                "schema": schema, "projectId": self.project, "scope": self.scope,
                 "policySha256": self.policy_digest, "syntheticOnly": True}:
             raise DispatchError(HTTPStatus.BAD_GATEWAY, "receiver_registration_mismatch")
 
-    def dispatch(self, body):
+    @property
+    def can_observe(self):
+        return self.read_session is not None
+
+    def page(self, before):
+        return self.journal.page(self.journal_key, self.scope, before)
+
+    def deliveries(self):
+        return {"deliveries": self.journal.deliveries(self.journal_key, self.scope)}
+
+    def prepare(self, body):
         keys = {"projectId", "baselineId", "baselineRevision", "baselineSha256", "purpose",
                 "reference", "transferId", "requestId", "envelope", "parents"}
         if body.keys() != keys or not all(matches(ID, body[k]) for k in
@@ -141,16 +172,23 @@ class RegisteredDispatch:
             "purpose": body["purpose"], "reference": expected, "producer": producer,
         }
         try:
-            self.journal.check(self.project, self.scope, body["transferId"], context)
+            self.journal.check(self.journal_key, self.scope, body["transferId"], context)
         except ReceiptConflict as error:
             raise DispatchError(HTTPStatus.CONFLICT, str(error)) from error
         envelope = {k: body[k] for k in ("purpose", "reference", "transferId", "requestId", "envelope", "parents")}
         wire = json.dumps(envelope, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
         if len(wire) > MAX_DISPATCH:
             raise DispatchError(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "dispatch_too_large")
+        return context, wire
+
+    def dispatch(self, body):
+        context, wire = self.prepare(body)
+        expected = context["reference"]
         self.check_descriptor(*self.receive("GET"))
         status, receipt = self.receive("POST", wire)
         if status != HTTPStatus.OK:
+            if status in (401, 403):
+                raise DispatchError(403, "receiver_access_denied")
             if status in (400, 404, 409, 413):
                 error = receipt.get("error")
                 code = error if matches(ID, error) else "invalid_package"
@@ -161,7 +199,7 @@ class RegisteredDispatch:
         if not valid_receipt(receipt, required):
             raise DispatchError(HTTPStatus.BAD_GATEWAY, "invalid_receiver_receipt")
         try:
-            self.journal.record(self.project, self.scope, body["transferId"], context, self.policy_digest, receipt)
+            self.journal.record(self.journal_key, self.scope, body["transferId"], context, self.policy_digest, receipt)
         except ReceiptConflict as error:
             raise DispatchError(HTTPStatus.CONFLICT, str(error)) from error
         return receipt
@@ -171,7 +209,7 @@ class RegisteredDispatch:
             raise DispatchError(HTTPStatus.NOT_FOUND, "activation_observation_disabled")
         if not matches(ID, transfer_id):
             raise DispatchError(HTTPStatus.BAD_REQUEST, "invalid_transfer_id")
-        recorded = self.journal.staged(self.project, self.scope, transfer_id)
+        recorded = self.journal.staged(self.journal_key, self.scope, transfer_id)
         if recorded is None:
             raise DispatchError(HTTPStatus.NOT_FOUND, "transfer_not_in_journal")
         sequence, staged, applied = recorded
@@ -201,10 +239,31 @@ class RegisteredDispatch:
             raise DispatchError(HTTPStatus.CONFLICT, str(error)) from error
         return {"state": "applied", "activation": observation}
 
-    def observe_delivery(self):
+    def observe_delivery(self, recipient=None, *, on_issue=None):
+        if recipient is not None and recipient not in self.recipients:
+            raise DispatchError(HTTPStatus.BAD_REQUEST, "unregistered_recipient")
         if self.read_session is None:
             raise DispatchError(HTTPStatus.NOT_FOUND, "delivery_observation_disabled")
         self.check_descriptor(*self.receive("GET", path="/receive/status", session=self.read_session))
+        if self.recipients:
+            states = {}
+            for name in ((recipient,) if recipient else self.recipients):
+                try:
+                    status, view = self.receive("GET", path="/delivery?recipient=" + name,
+                                                session=self.read_session, limit=MAX_DELIVERY_RESPONSE)
+                    if status in (401, 403) and self.journal_key != self.project:
+                        raise DispatchError(403, "receiver_access_denied")
+                    if status != HTTPStatus.OK:
+                        states[name] = "unavailable"
+                        continue
+                    states[name] = self.reconcile_recipient(view, name)
+                    if states[name] == "issued" and on_issue:
+                        on_issue(view)
+                except DispatchError as error:
+                    if str(error) != "receiver_unavailable":
+                        raise
+                    states[name] = "unavailable"
+            return {"recipients": states}
         status, view = self.receive("GET", path="/delivery", session=self.read_session, limit=MAX_DELIVERY_RESPONSE)
         if status != HTTPStatus.OK or view.keys() != {"schema", "issue", "decision"} or (
                 view["schema"] != "handover-local-delivery/1"):
@@ -216,15 +275,38 @@ class RegisteredDispatch:
         if decision is not None:
             self.check_customer_response(decision, issue["release"])
         try:
-            self.journal.record_delivery(self.project, self.scope, issue, decision)
+            self.journal.record_delivery(self.journal_key, self.scope, issue, decision)
         except ReceiptConflict as error:
             raise DispatchError(HTTPStatus.CONFLICT, str(error)) from error
         return {"state": "issued" if decision is None else "customer_response"}
 
-    def check_issue(self, issue):
+    def reconcile_recipient(self, view, name):
+        from server.registered_history import verified_history
+        try:
+            history = verified_history(self, view, name)
+            if not history:
+                known = self.journal.deliveries(self.journal_key, self.scope)
+                if any(item["issue"]["release"]["recipientId"] == name for item in known):
+                    raise ReceiptConflict("delivery_history_conflict")
+                return "awaiting_issue"
+            self.journal.record_chain(self.journal_key, self.scope, history)
+        except ReceiptConflict as error:
+            raise DispatchError(HTTPStatus.CONFLICT, str(error)) from error
+        except (KeyError, TypeError, ValueError, AttributeError, RecursionError, IndexError) as error:
+            if isinstance(error, DispatchError):
+                raise
+            raise DispatchError(HTTPStatus.BAD_GATEWAY, "invalid_delivery_history") from error
+        if view["issue"] is None:
+            return "awaiting_issue"
+        if view["withdrawn"]:
+            return "withdrawn"
+        return "issued" if view["decision"] is None else "customer_response"
+
+    def check_issue(self, issue, *, versioned=False):
+        extra = {"documents", "previousPackageSha256"} if versioned else set()
         if (type(issue) is not dict or issue.keys() != {"release", "inputs", "baselineSha256", "archiveSha256",
                                                       "assessmentSha256", "policySha256", "issuedAt", "issuerId",
-                                                      "deliveryStatus"}
+                                                      "deliveryStatus", *extra}
                 or issue["policySha256"] != self.policy_digest or not utc(issue["issuedAt"])
                 or not isinstance(issue["issuerId"], str) or not 0 < len(issue["issuerId"].strip()) <= 80
                 or not all(matches(SHA, issue[field]) for field in ("baselineSha256", "archiveSha256",
@@ -245,7 +327,7 @@ class RegisteredDispatch:
         if sha256(canonical(manifest).encode()).hexdigest() != release["packageSha256"]:
             raise DispatchError(HTTPStatus.BAD_GATEWAY, "delivery_package_pin_mismatch")
         self.check_e30(issue["deliveryStatus"], release, "prepared", issue["archiveSha256"],
-                       "E20-ISSUE", issue["issuedAt"])
+                       "E20-ISSUE", issue["issuedAt"], versioned=versioned)
         baseline = self.registry.baseline(self.project, release["baselineId"], release["baselineRevision"])
         if baseline is None or baseline["sha256"] != issue["baselineSha256"]:
             raise DispatchError(HTTPStatus.CONFLICT, "delivery_baseline_pin_mismatch")
@@ -256,11 +338,11 @@ class RegisteredDispatch:
                 raise DispatchError(HTTPStatus.CONFLICT, "delivery_publication_missing")
             pins[flow] = {"projectId": self.project, "packageId": entry["packageId"], "revision": entry["revision"],
                           "kind": kind, "manifestSha256": entry["sha256"]}
-        if issue["inputs"] != pins or not self.journal.has_activations(self.project, self.scope, pins):
+        if issue["inputs"] != pins or not self.journal.has_activations(self.journal_key, self.scope, pins):
             raise DispatchError(HTTPStatus.CONFLICT, "delivery_activations_unverified")
 
     @staticmethod
-    def check_customer_response(decision, release):
+    def check_customer_response(decision, release, *, versioned=False):
         if type(decision) is not dict or decision.keys() != {"requestId", "response", "sha256", "acceptanceStatus"} or (
                 not matches(ID, decision["requestId"])):
             raise DispatchError(HTTPStatus.BAD_GATEWAY, "invalid_customer_response")
@@ -276,14 +358,16 @@ class RegisteredDispatch:
             raise DispatchError(HTTPStatus.BAD_GATEWAY, "invalid_customer_response")
         state = "rejected" if reply["outcome"] == "rejected" else "accepted"
         RegisteredDispatch.check_e30(decision["acceptanceStatus"], release, state, decision["sha256"],
-                                     decision["requestId"], reply["recordedAt"])
+                                     decision["requestId"], reply["recordedAt"], versioned=versioned)
 
     @staticmethod
-    def check_e30(value, release, state, pin, request_id, recorded_at):
+    def check_e30(value, release, state, pin, request_id, recorded_at, *, versioned=False):
         expected = {"purpose": "E30", "transferId": release["releaseId"] + "/" + release["releaseRevision"],
                     "requestId": request_id, "recipientId": release["recipientId"], "status": state,
                     "sourceSha256": pin, "releaseId": release["releaseId"], "baselineId": release["baselineId"],
                     "recordedAt": recorded_at}
+        if versioned:
+            expected["transferId"] += "/" + release["recipientId"]
         if value != expected:
             raise DispatchError(HTTPStatus.BAD_GATEWAY, "invalid_delivery_status")
 

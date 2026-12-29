@@ -1,6 +1,6 @@
 # Security policy
 
-Hub is available for local evaluation. Its security has not been certified for production.
+Hub security has not been certified for production.
 
 ## Reporting and scope
 

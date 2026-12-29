@@ -61,7 +61,7 @@ function composePackage(route, item) {
     checkbox.type = "checkbox";
     checkbox.checked = candidate.operation === route.operation;
     const label = element("label", undefined, "recipient");
-    label.append(checkbox, document.createTextNode(candidate.to + " · " + candidate.id));
+    label.append(checkbox, document.createTextNode(candidate.to + " · " + routeName(candidate) + " · " + candidate.issued));
     choices.append(label);
     return checkbox;
   });

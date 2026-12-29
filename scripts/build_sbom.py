@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the EW-08 Hub SBOM-style inventory from tracked/staged files (no network)."""
+"""Generate the EW-08 Hub SBOM-style inventory from tracked and new non-ignored files (no network)."""
 import argparse,hashlib,json,os,platform,subprocess,sys
 from datetime import datetime,timezone
 from importlib import metadata
@@ -13,7 +13,7 @@ def gv(keys):
         m=metadata.metadata(keys[0]); return m.get("License-Expression") or next((m.get(x) for x in keys if m.get(x)),None)
     except Exception: return None
 def collect_inventory():
-    rel=[x for x in git("ls-files","-z").decode().split("\0") if x and x!="docs/EW-08-SBOM-HUB.json"]
+    rel=sorted(x for x in git("ls-files","--cached","--others","--exclude-standard","-z").decode().split("\0") if x and x!="docs/EW-08-SBOM-HUB.json")
     fs=[]
     for p in rel:
         b=(ROOT/p).read_bytes(); fs.append({"path":p.replace("\\","/"),"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()})

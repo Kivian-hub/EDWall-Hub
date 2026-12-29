@@ -60,7 +60,8 @@ def assemble(inputs, selected=MODULES):
         members = read_module(archive, pin)
         files.update({folder + relative: data for relative, data in members.items()})
         entries[name] = dict(entry=folder + pin["entry"], version=pin["version"],
-                             preferences=pin["preferences"])
+                             preferences=pin["preferences"], bytes=len(members[pin["entry"]]),
+                             sha256=sha256(members[pin["entry"]]).hexdigest())
     # These addresses are compiled into the neighboring releases. Never rewrite
     # their HTML to repair a missing relative entry point.
     locations = {

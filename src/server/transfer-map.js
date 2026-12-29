@@ -1,5 +1,9 @@
 const ct3Text = {
   en: {
+    sample: "Training baseline", transferFailed: "Transfer refused. Check the package and recipient.",
+    chooseRevision: "The revision is unavailable. Select another publication.",
+    conflict: "The transfer changed. Refresh the journal before retrying.",
+    receiptNumber: "Operation reference", transferNumber: "Transfer reference",
     title: "Server exchange", refresh: "Refresh journal", issue: "Publication", branches: "Recipients",
     stage: "Stage selected", active: "Applied revision", candidate: "Candidate revision",
     recipient: "Recipient", transfer: "Transfer", generation: "Generation", state: "State",
@@ -13,7 +17,11 @@ const ct3Text = {
     choose: "Choose a recipient.", denied: "Access to the exchange journal has changed."
   },
   ru: {
-    title: "Обмен Server", refresh: "Обновить журнал", issue: "Публикация", branches: "Получатели",
+    sample: "Учебный срез", transferFailed: "Передача отклонена. Проверьте пакет и получателя.",
+    chooseRevision: "Ревизия недоступна. Выберите другую публикацию.",
+    conflict: "Передача изменилась. Обновите журнал и повторите попытку.",
+    receiptNumber: "Номер операции", transferNumber: "Номер передачи",
+    title: "Обмен на сервере", refresh: "Обновить журнал", issue: "Публикация", branches: "Получатели",
     stage: "Подготовить для выбранных", active: "Применённая ревизия", candidate: "Ревизия кандидата",
     recipient: "Получатель", transfer: "Передача", generation: "Поколение", state: "Состояние",
     preview: "Предпросмотр", activate: "Применить ревизию", cancel: "Отменить передачу", retry: "Повторить запросы без ответа",
@@ -38,6 +46,7 @@ let exchangeSelection;
 let exchangePreview;
 const ct = (key) => ct3Text[language][key] ?? key;
 const revisionOf = (reference) => reference?.revision ?? "—";
+const exchangeRecipient = id => id === "handover-a" ? "Handover A" : id === "handover-b" ? "Handover B" : id;
 
 function exchangeDenied() {
   identity.transferEnabled = false;
@@ -182,7 +191,7 @@ function exchangeControls() {
   packages.id = "ct3-package";
   packages.disabled = exchangeBusy;
   for (const reference of exchangeView.packages) {
-    const option = element("option", reference.packageId + " / " + reference.revision);
+    const option = element("option", (reference.packageId === "baseline-sample" ? ct("sample") : reference.packageId) + " / " + reference.revision);
     option.value = reference.revision;
     packages.append(option);
   }
@@ -202,7 +211,7 @@ function exchangeControls() {
       else exchangeRecipients.delete(recipientId);
     });
     const choice = element("label", undefined, "recipient");
-    choice.append(toggle, document.createTextNode(recipientId));
+    choice.append(toggle, document.createTextNode(exchangeRecipient(recipientId)));
     recipients.append(choice);
   }
   actions.append(label, packages, recipients, exchangeButton("stage", () => {
@@ -223,7 +232,8 @@ function exchangeControls() {
 function branchMap() {
   const rows = Object.entries(exchangeView.recipients).map(([recipientId, branch]) => {
     const [latest, status] = Object.entries(branch.transfers).at(-1) ?? [];
-    const choose = control(exchangeView.publication.producer + " → " + recipientId, () => {
+    const producer = exchangeView.publication.producer === "edwall-hub" ? "Hub" : exchangeView.publication.producer;
+    const choose = control(producer + " → " + exchangeRecipient(recipientId), () => {
       exchangeSelection = {recipientId, transferId: latest};
       exchangePreview = undefined;
       renderTransferMap();
@@ -236,11 +246,17 @@ function branchMap() {
   return exchangeTable(["recipient", "candidate", "active", "generation", "state"], rows);
 }
 
+function exchangeReference(label,value) {
+  const ref = element("details");
+  ref.append(element("summary",ct(label)),element("code",value));
+  return ref;
+}
+
 function branchDetails() {
   const {recipientId, transferId} = exchangeSelection;
   const branch = exchangeView.recipients[recipientId];
   const container = element("section");
-  const heading = element("h3", recipientId);
+  const heading = element("h3", exchangeRecipient(recipientId));
   heading.id = "ct3-branch-title";
   heading.tabIndex = -1;
   const controls = element("div", undefined, "search");
@@ -248,8 +264,9 @@ function branchDetails() {
     const transfers = element("select");
     transfers.id = "ct3-branch-transfer";
     transfers.disabled = exchangeBusy;
+    let number = Object.keys(branch.transfers).length;
     for (const [id, status] of Object.entries(branch.transfers).reverse()) {
-      const option = element("option", revisionOf(branch.references[id]) + " · " + ct(status) + " · " + id);
+      const option = element("option", number-- + " · " + revisionOf(branch.references[id]) + " · " + ct(status));
       option.value = id;
       transfers.append(option);
     }
@@ -262,7 +279,7 @@ function branchDetails() {
     });
     const label = element("label", ct("transfer"));
     label.htmlFor = transfers.id;
-    controls.append(label, transfers);
+    controls.append(label, transfers, exchangeReference("transferNumber",transferId));
     if (branch.transfers[transferId] === "staged") {
       controls.append(exchangeButton("preview", () => previewTransfer(recipientId, transferId)),
         exchangeButton("cancel", () => commitTransfer("cancel", recipientId, transferId), true));
@@ -275,15 +292,14 @@ function branchDetails() {
     }
   }
   const title = element("div", undefined, "panel-head");
-  title.append(heading, element("span", ct("files") + " · "
-    + exchangeView.publication.files.map(({path}) => path).join(", "), "mono"));
+  title.append(heading, exchangeReference("files", exchangeView.publication.files.map(({path}) => path).join(", ")));
   container.append(title, controls);
   if (branch.receipts.length) {
     const journal = element("div", undefined, "panel-head");
     journal.append(element("h3", ct("receipts")));
     container.append(journal, exchangeTable(["operation", "state", "previous", "current", "actor", "time"],
       branch.receipts.slice().reverse().map((item) => [
-        item.operationId, ct(item.status), revisionOf(item.previous), revisionOf(item.current), item.actorId, item.recordedAt
+        exchangeReference("receiptNumber",item.operationId), ct(item.status), revisionOf(item.previous), revisionOf(item.current), item.actorId, item.recordedAt
       ])));
   }
   return container;
@@ -305,14 +321,16 @@ function renderTransferMap(focusStatus = false) {
   const heading = element("h2", ct("title"));
   heading.id = "ct3-exchange-title";
   title.append(heading);
-  if (exchangeView) title.append(element("code", exchangeView.projectId + " / " + exchangeView.slot + " · " + exchangeView.kit));
+  if (exchangeView) title.append(element("span", ct("sample")));
   if (allowed) title.append(exchangeButton("refresh", refreshTransferMap));
   const status = element("p", ct(exchangeMessage), "route-actions");
   status.tabIndex = -1;
   status.setAttribute("role", "status");
-  for (const [recipient, code, locator] of exchangeErrors) {
-    status.append(element("span", " " + recipient + " · " + code + (locator ? " · " + locator : "")
-      + (code === "STALE_REVISION" ? " · " + ct("stale") : "")));
+  for (const [recipient, code] of exchangeErrors) {
+    const key = new Map([["STALE_REVISION","stale"],["ACCESS_DENIED","denied"],
+      ["REVISION_UNAVAILABLE","chooseRevision"],["IDEMPOTENCY_CONFLICT","conflict"],
+      ["STATE_CONFLICT","conflict"]]).get(code) ?? "transferFailed";
+    status.append(element("span", " " + exchangeRecipient(recipient) + " · " + ct(key)));
   }
   serverExchange.classList.add("ct3-scope");
   serverExchange.replaceChildren(title, status);

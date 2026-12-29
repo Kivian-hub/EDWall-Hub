@@ -59,6 +59,14 @@ class RegisteredReceipts:
                 )
             """)
 
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS handover_delivery_chains (
+                    project_id TEXT NOT NULL, scope TEXT NOT NULL, release_id TEXT NOT NULL,
+                    recipient TEXT NOT NULL, history_json TEXT NOT NULL,
+                    PRIMARY KEY(project_id, scope, release_id, recipient)
+                )
+            """)
+
     @staticmethod
     def existing(db, project_id, transfer_id):
         return db.execute("""
@@ -151,31 +159,67 @@ class RegisteredReceipts:
                         WHERE project_id=? AND scope=? AND release_id=? AND revision=?
                     """, (outcome, *key))
 
+    def record_chain(self, project_id, scope, history):
+        """Only append to the last known edition. Closed editions cannot be rewritten."""
+        release = history[0]["issue"]["release"]
+        key = (project_id, scope, release["releaseId"], release["recipientId"])
+        with self.store.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("""
+                SELECT history_json FROM handover_delivery_chains
+                WHERE project_id=? AND scope=? AND release_id=? AND recipient=?
+            """, key).fetchone()
+            if row:
+                old = json.loads(row[0])
+                index = len(old) - 1
+                if (len(history) < len(old) or old[:index] != history[:index]
+                        or history[index]["issue"] != old[index]["issue"]
+                        or history[index]["events"][:len(old[index]["events"])] != old[index]["events"]):
+                    raise ReceiptConflict("delivery_history_conflict")
+                if history == old:
+                    return
+            db.execute("""
+                INSERT INTO handover_delivery_chains VALUES (?,?,?,?,?)
+                ON CONFLICT(project_id,scope,release_id,recipient)
+                DO UPDATE SET history_json=excluded.history_json
+            """, (*key, canonical(history)))
+
     def deliveries(self, project_id, scope):
         with self.store.connect() as db:
             rows = db.execute("""
                 SELECT issue_json, decision_json FROM handover_delivery_observations
                 WHERE project_id=? AND scope=? ORDER BY sequence DESC LIMIT ?
             """, (project_id, scope, self.PAGE_SIZE)).fetchall()
-        return [{"issue": json.loads(issue), "decision": json.loads(decision) if decision is not None else None}
+            chains = db.execute("""
+                SELECT history_json FROM handover_delivery_chains
+                WHERE project_id=? AND scope=? ORDER BY release_id,recipient
+            """, (project_id, scope)).fetchall()
+        result = [entry | {"superseded": i > 0} for (raw,) in chains
+                  for i, entry in enumerate(reversed(json.loads(raw)))]
+        return result + [{"issue": json.loads(issue), "decision": json.loads(decision) if decision is not None else None}
                 for issue, decision in rows]
 
-    def page(self, project_id, scope, before):
+    def page(self, project_id, scope, before, *, routes=None):
+        # Legacy project IDs never contain '/'. A routed key is internal to this database.
+        partitions = tuple(routes) if routes else (project_id,)
+        slots = ",".join("?" for _ in partitions)
         with self.store.connect() as db:
-            rows = db.execute("""
+            rows = db.execute(f"""
                 SELECT s.sequence, s.context_json, s.policy_sha256, s.receipt_json,
-                       a.policy_sha256, a.receipt_json
+                       a.policy_sha256, a.receipt_json, s.project_id
                 FROM handover_stage_receipts s
                 LEFT JOIN handover_activation_receipts a ON a.stage_sequence=s.sequence
-                WHERE s.project_id=? AND s.scope=? AND (? IS NULL OR s.sequence<?)
+                WHERE s.project_id IN ({slots}) AND s.scope=? AND (? IS NULL OR s.sequence<?)
                 ORDER BY s.sequence DESC LIMIT ?
-            """, (project_id, scope, before, before, self.PAGE_SIZE + 1)).fetchall()
+            """, (*partitions, scope, before, before, self.PAGE_SIZE + 1)).fetchall()
         entries = []
-        for _, context, policy, receipt, activation_policy, activation in rows[:self.PAGE_SIZE]:
+        for _, context, policy, receipt, activation_policy, activation, partition in rows[:self.PAGE_SIZE]:
             pinned = json.loads(context)
             entry = {"baseline": pinned["baseline"], "producer": pinned["producer"],
                      "policySha256": policy, "receipt": json.loads(receipt),
                      "receiptSha256": sha256(receipt.encode()).hexdigest()}
+            if routes:
+                entry["recipient"] = routes[partition]
             if activation is not None:
                 entry["activation"] = activation_evidence(activation, activation_policy)
             entries.append(entry)

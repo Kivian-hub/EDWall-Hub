@@ -60,7 +60,7 @@ class PublicationCatalog:
                 raise CatalogError("REVISION_UNAVAILABLE", f"Missing pinned file: {error.filename}") from error
             packet = packages.inspect_package(raw, files, project_id=self.project,
                                               purpose=manifest["purpose"], training=True)
-            require(packet.synthetic, "ACCESS_DENIED", "Prototype accepts synthetic publications only")
+            require(packet.synthetic, "ACCESS_DENIED", "This workspace accepts synthetic publications only")
             require(as_reference(packet) == reference, "DIGEST_MISMATCH", f"Package identity differs for {identity}")
             self.checked[identity] = packet, json.loads(files["data/payload.json"])
         return self.checked[identity][0]

@@ -10,6 +10,16 @@ function workspaceAppearance(params, change) {
   control.value = (["atlas","eims"].includes(ui) ? ui : read(uiKey)) === "eims" ? "eims" : "atlas";
   const valid = value => ["light","dark","auto"].includes(value);
   let mode = valid(params.get("theme")) ? params.get("theme") : read(themeKey);
+  // Earlier server workspaces stored an explicit choice in this tab. Never
+  // replace a current preference or import a server session into a local file.
+  if (!valid(mode) && (location.protocol === "http:" || location.protocol === "https:")) {
+    let previous;
+    try { previous = sessionStorage.getItem("hub-theme"); } catch {}
+    if (previous === "dark" || previous === "light") {
+      mode = previous;
+      save(themeKey,mode);
+    }
+  }
   if (!valid(mode)) mode = "auto";
   function relabel() {
     const ru = root.lang === "ru";

@@ -1,0 +1,65 @@
+"use strict";
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const {createHash} = require("node:crypto");
+const pins = require("../src/portable/portable-releases.json");
+const hash = bytes => createHash("sha256").update(bytes).digest("hex");
+
+// Trust anchors are maintained outside the extracted tree. Never discover
+// entry points or digests from editable project data.
+const releases = {
+  "2146ee58d13c5e4ddc62e4d2e6d61872b46bfd47f9456366a80bd18a2b0deb69": "Archive",
+  "4e03a7fb6784538d093ce9a3ee6fc5814b92ef09cee05d238aee9249150fe37b": "Workflow",
+  "eb54d47df3be135ba07037b8a895fa6d803c707197dd7e2d0067aef80821960d": "Portable",
+  "a81d4f327c002ce1b1f36cd2d95665c75c2f8d295df7e275263d629d7e8ffaad": "Test"
+};
+
+function readInventory(root, expected) {
+  const listing = path.join(root, "FILES.sha256");
+  assert(fs.lstatSync(listing).isFile(), "Expected a regular inventory");
+  const bytes = fs.readFileSync(listing);
+  const channel = expected[hash(bytes)];
+  assert(channel, "Unrecognized Suite inventory");
+  const remaining = new Map();
+  for (const line of bytes.toString("utf8").replace(/\r?\n$/, "").split(/\r?\n/)) {
+    const match = /^([0-9a-f]{64})  (.+)$/.exec(line);
+    assert(match && !/[\\:\0]/.test(match[2]) &&
+      !match[2].split("/").some(p => ["", ".", ".."].includes(p)), "Invalid inventory path");
+    assert(!remaining.has(match[2]), "Duplicate inventory path");
+    remaining.set(match[2], match[1]);
+  }
+  const files = new Set(remaining.keys());
+  function inspect(prefix) {
+    for (const entry of fs.readdirSync(path.join(root, prefix), {withFileTypes: true})) {
+      const name = prefix + entry.name;
+      if (name === "FILES.sha256") continue;
+      if (entry.isDirectory()) inspect(name + "/");
+      else {
+        assert(entry.isFile() && remaining.has(name), "Unexpected Suite file " + name);
+        assert.equal(hash(fs.readFileSync(path.join(root, name))), remaining.get(name), "Digest mismatch " + name);
+        remaining.delete(name);
+      }
+    }
+  }
+  inspect("");
+  assert.equal(remaining.size, 0, "Missing Suite file " + remaining.keys().next().value);
+  return {channel, files};
+}
+
+function verifySuite(root) {
+  const {channel, files} = readInventory(root, releases);
+  const apps = structuredClone(pins);
+  if (channel === "Test") {
+    assert(!files.has("applications.json"));
+    apps.Audit.entry = "Portable/Audit-Portable.html";
+  } else if (channel === "Archive") {
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, "applications.json"))), pins);
+  }
+  for (const name of ["EDWall.html", ...Object.keys(apps).map(id => "Apps/" + id + "/" + apps[id].entry)]) {
+    assert(files.has(name), "Missing launch target " + name);
+  }
+  console.log(channel, files.size, "verified Suite files");
+  return apps;
+}
+module.exports = {verifySuite, readInventory};
