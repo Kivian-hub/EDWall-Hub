@@ -7,7 +7,7 @@ from threading import Thread
 import pytest
 
 from server.__main__ import HubServer
-from server.ew04 import Ew04Routes, validate_ledger
+from server.exchange_status import Ew04Routes, validate_ledger
 from test_server import accounts, login, request, serving
 
 

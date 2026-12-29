@@ -33,6 +33,7 @@ def main(argv=None):
     comps=[{"name":"CPython standard library","version":platform.python_version(),"license":"PSF-2.0","source":"python.org (operator-provided; not bundled)","role":"Server runtime baseline, stdlib only"},
            {"name":"pytest","version":metadata.version("pytest"),"license":gv(["pytest"]) or "MIT","source":"PyPI package metadata installed locally; dev/test only","role":"dev/test dependency, pinned in requirements-dev.txt, not redistributed"},
            {"name":"Portable HTML/CSS/JS","version":"Hub 0.3.5","license":"Apache-2.0 (project)","source":"this repository","role":"browser-only runtime"},
+           {"name":"Tesseract.js-core","version":"7.0.0","license":"Apache-2.0","role":"Offline text recognition","source":"tesseract.js-core"},
            {"name":"PDF.js","version":"6.5.438","license":"Apache-2.0","source":"Mozilla Foundation, pdfjs-dist","role":"offline PDF text and page rendering"}]
     kit = ROOT / "fixtures/hub-training-0.2.0"
     provenance = json.loads((kit / "PROVENANCE.json").read_bytes())

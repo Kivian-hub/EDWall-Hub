@@ -1,4 +1,4 @@
-"""EW-04 Hub exchange status: dispatch, receipt and recipient decision shown separately."""
+"""Hub exchange status: dispatch, receipt and recipient decision shown separately."""
 from __future__ import annotations
 
 import json
@@ -189,7 +189,7 @@ def validate_ledger(data):
 
 
 class Ew04Routes:
-    """Serve the EW-04 exchange-status ledger. It is read-only and has no worked state."""
+    """Serve the exchange-status ledger. It is read-only and has no worked state."""
 
     def __init__(self, ledger_path: Path):
         self.path = Path(ledger_path)

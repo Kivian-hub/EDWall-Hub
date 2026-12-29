@@ -32,7 +32,7 @@ The four applications also work independently. Each keeps its own engineering re
 
 ## Find tags on drawings
 
-Open **PDF tag check** and load the published Excel or CSV ZIP from Standard. Add PDFs or choose a folder. Open a finding to see its location on the page. Save the draft for Audit to review spelling, add a comment or propose a correction. Use **Document links** to find the revisions associated with a tag or the tags found in a document. [Folder checks and sharing](docs/TRANSFERS.md).
+Open **PDF tag check** and load the published Excel or CSV ZIP from Standard. Add PDFs or choose a folder. Image-only pages use offline OCR. Open a finding to see its location. Audit can record missed tags and export PDF and Excel reports. Save the draft for Audit to review spelling, add a comment or propose a correction. Use **Document links** to find the revisions associated with a tag or the tags found in a document. [Folder checks and sharing](docs/TRANSFERS.md).
 
 ## Track a delivery
 
@@ -76,7 +76,7 @@ EDWall помогает собрать сведения об оборудова�
 
 ### Как найти теги на чертеже
 
-Откройте **Теги в PDF** и загрузите публикацию Standard в Excel или в ZIP с таблицами CSV. Добавьте PDF или выберите папку. Откройте находку, чтобы увидеть её на странице. Сохраните черновик для Audit. Там можно проверить имя тега, написать замечание или предложить исправление. В разделе **Связи с документами** по тегу можно найти редакции документов, а по документу — теги. [Проверка папок и обмен](docs/TRANSFERS.md).
+Откройте **Теги в PDF** и загрузите публикацию Standard в Excel или в ZIP с таблицами CSV. Добавьте PDF или выберите папку. Для сканов работает локальное распознавание. Откройте находку, чтобы увидеть её на странице. В Audit можно обвести пропущенные теги и скачать PDF и Excel. Сохраните черновик для Audit. Там можно проверить имя тега, написать замечание или предложить исправление. В разделе **Связи с документами** по тегу можно найти редакции документов, а по документу — теги. [Проверка папок и обмен](docs/TRANSFERS.md).
 
 ### Как проследить за передачей
 

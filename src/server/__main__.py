@@ -18,8 +18,8 @@ from threading import Lock, Thread
 from urllib.parse import parse_qs, quote, urlsplit
 
 from portable.build import MODULES, ROOT, render_hub, render_module, style, appearance
-from server.ew02 import Ew02Error, Ew02Routes
-from server.ew04 import Ew04Routes
+from server.model_route import Ew02Error, Ew02Routes
+from server.exchange_status import Ew04Routes
 from server.intake import IntakeStore
 from server.registered_dispatch import DispatchError, MAX_DISPATCH, unique_members
 from server.registered_routes import RegisteredRoutes, open_registration
@@ -236,7 +236,7 @@ class Handler(BaseHTTPRequestHandler):
                 else "frame-ancestors 'none'"
             )
             if pdf_worker:
-                csp += "; worker-src blob:"
+                csp = csp.replace("script-src 'unsafe-inline'", "script-src 'unsafe-inline' 'wasm-unsafe-eval'") + "; worker-src blob:"
             self.send_header("Content-Security-Policy", csp)
             self.send_header("Referrer-Policy", "no-referrer")
             if reference:
