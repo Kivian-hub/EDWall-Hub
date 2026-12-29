@@ -149,6 +149,11 @@
   const add = (state,input) => addMany(state,[input]);
   // A concurrent decision never silently overwrites another review.
   // Keep both histories until an engineer explicitly removes a branch.
+  // PDF offsets are anchors for reopening marks, including hand-drawn boxes.
+  // Keep typed references such as grid coordinates visible.
+  const displayLocator=row=>row.origin==="mention"&&row.page&&/^\d+$/.test(row.locator)&&
+    /^(?:checked:)?(?:review-)?pdf:/.test(row.id)?"":row.locator;
+  const displayRevision=e=>e.revision===e.sha256?.slice(0,12)?"":e.revision;
   function rows(state) {
     validate(state);
     const tips = new Map(), roots = new Map(), count = new Map();
@@ -778,7 +783,7 @@
       p.delivery?tr("Check readiness","Проверьте готовность"):tr("No delivery record","Нет записи о передаче")]);
     for(const reason of p.issues)line("⚠",[reason[Number(ru)]]);
     for(const e of p.links){
-      const node=line(e.number,[e.revision||e.sha256?.slice(0,10),e.number!==e.document?e.document:"",e.page?tr("p. ","стр. ")+e.page:"",
+      const node=line(e.number,[displayRevision(e)||tr("Unnumbered revision","Редакция без номера"),e.number!==e.document?e.document:"",e.page?tr("p. ","стр. ")+e.page:"",
         e.historic?tr("Earlier revision","Предыдущая ревизия"):"",e.note]);
       if(go.pdf&&e.page)action(node,tr("Open page","Открыть страницу"),()=>go.pdf(e));
     }
@@ -789,7 +794,7 @@
     history.append(summary);
     for(const e of p.history){
       const row=document.createElement("p");
-      row.textContent=[e.document,e.revision,e.module,e.at,e.author,actions[e.action]?.[Number(ru)],e.note].filter(Boolean).join(" · ");
+      row.textContent=[e.document,displayRevision(e),e.module,e.at,e.author,actions[e.action]?.[Number(ru)],e.note].filter(Boolean).join(" · ");
       history.append(row);
     }
     target.append(history);
@@ -965,8 +970,8 @@
       const file = field("file"), author = field("text","",true), note = field("textarea","",false,4096);
       file.onchange = () => { if (file.files[0]) name.value = file.files[0].name; };
       if (row) {
-        info(form,[["project",state.project],["tag",row.tag],["document",row.document],["revision",row.revision],["page",row.page],
-          ["locator",row.locator],["fragment",row.fragment],["SHA-256",row.sha256]]);
+        info(form,[["project",state.project],["tag",row.tag],["document",row.document],["revision",displayRevision(row)],["page",row.page],
+          ["locator",displayLocator(row)],["fragment",row.fragment],["SHA-256",row.sha256]]);
         form.append(el("p",t("decisionHint")));
       } else {
         fields.append(label(t("project"),project),label(t("tagList"),tags),label(t("document"),name),
@@ -1013,8 +1018,8 @@
       passport.append(summary,body);
       passport.ontoggle=()=>{if(passport.open)passports.showDossier(body,getPassports().get(row.tag),localLanguage(),go);};
       item.append(passport);
-      const meta = [row.revision ? t("revision") + " " + row.revision : "",row.page ? t("page") + " " + row.page : "",
-        row.locator,row.module,row.author].filter(Boolean);
+      const meta = [displayRevision(row) ? t("revision") + " " + displayRevision(row) : "",row.page ? t("page") + " " + row.page : "",
+        displayLocator(row),row.module,row.author].filter(Boolean);
       item.append(el("small",meta.join(" · ")));
       if (row.conflict) item.append(el("p",t("conflictHelp"),"warn"));
       if (row.fragment) item.append(el("p",row.fragment));
@@ -1112,8 +1117,14 @@
       if(timeline.editions.size){
         const ru=options.language?.()==="ru",pick=el("select");
         pick.append(new Option(ru?"Последние редакции":"Latest revisions",""),new Option(ru?"Все редакции":"All revisions","*"));
+        pick.setAttribute("aria-label",ru?"Редакция документа":"Document revision");
+        const titles=new Map();
         for(const [id,e] of timeline.editions){
-          pick.append(new Option([e.number,e.revision,e.sha256.slice(0,10),e.at?.slice(0,10)].filter(Boolean).join(" · "),id));
+          const title=[e.number,displayRevision(e)||(ru?"Без номера":"Unnumbered"),e.document!==e.number?e.document:"",
+            new Date(e.at).toLocaleString(ru?"ru-RU":"en-GB")].filter(Boolean).join(" · ");
+          const num=(titles.get(title)||0)+1;
+          titles.set(title,num);
+          pick.append(new Option(num===1?title:title+(ru?" · Вариант ":" · Variant ")+num,id));
         }
         if(issueFilter!=="*"&&!timeline.editions.has(issueFilter))issueFilter="";
         pick.value=issueFilter;
