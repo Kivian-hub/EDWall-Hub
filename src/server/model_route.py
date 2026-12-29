@@ -1,4 +1,4 @@
-"""Minimal EW-02 Standard→3D training route for the Hub Server HTTP/UI."""
+"""Standard→3D training route for the Hub Server HTTP/UI."""
 from __future__ import annotations
 
 import json

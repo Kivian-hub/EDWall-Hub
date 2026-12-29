@@ -58,7 +58,7 @@ def render_hub(project, modules, server=None, *, applications=None):
         "FIXTURE": inline_script(json.dumps(project, ensure_ascii=False)),
         "STRINGS": inline_script(SOURCE.joinpath("strings.js").read_text(encoding="utf-8")),
         "DOCUMENTS": "\n".join(inline_script(SOURCE.joinpath(name).read_text(encoding="utf-8"))
-                               for name in ("document-register.js", "pdf-reader.js", "pdf-review.js")),
+                               for name in ("document-register.js", "pdf-reader.js", "offline-ocr.js", "pdf-review.js")),
         "PROJECT": inline_script(SOURCE.joinpath("project.js").read_text(encoding="utf-8")),
         "RECEIVE": inline_script(SOURCE.joinpath("receive.js").read_text(encoding="utf-8")) if server is None else "",
         "LOCAL_JOURNAL": SOURCE.joinpath("local_journal.html").read_text(encoding="utf-8") if server is None else "",
@@ -78,7 +78,7 @@ def render_hub(project, modules, server=None, *, applications=None):
             inline_script(ROOT.joinpath("src/server", name).read_text(encoding="utf-8"))
             for name in ("transfer-map.js", "baselines.js", "navigation.js", "registered-receipts.js",
                          "registered-deliveries.js",
-                         "task-list.js", "support.js", "workspace.js", "ew02.js", "ew04.js")
+                         "task-list.js", "support.js", "workspace.js", "model_route.js", "exchange_status.js")
         ),
     }
     page = SOURCE.joinpath("hub.html").read_text(encoding="utf-8")

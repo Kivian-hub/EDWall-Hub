@@ -68,9 +68,9 @@ jobs:
           $inputDir = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'applications')
           $versions = @{
             'Standard' = 'v2026.12.29.2'
-            'Handover' = 'v2026.12.29.3'
-            '3D' = 'v2026.12.29.3'
-            'Audit' = 'v2026.12.29.3'
+            'Handover' = 'v2026.12.29.6'
+            '3D' = 'v2026.12.29.6'
+            'Audit' = 'v2026.12.29.6'
           }
           foreach ($product in $versions.Keys) {
             $version = $versions[$product]

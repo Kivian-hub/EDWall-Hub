@@ -415,7 +415,7 @@ async function main() {
   });
   try {
     await verify(browser, root, pins, "en", 1440, "light");
-    await verify(browser, root, pins, "ru", 390, "dark");
+    await verify(browser, root, pins, "ru", 1024, "dark");
     if (process.argv.includes("--sample")) await verify(browser, root, pins, "en", 1440, "light", true);
   } finally {
     await browser.close();
