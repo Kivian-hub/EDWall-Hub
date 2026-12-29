@@ -2,8 +2,8 @@
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
   "version": "0.3.5",
-  "generatedAt": "2026-12-29T07:56:55.336401+00:00",
-  "baseCommit": "e9c846ebdd55ba025fdd2ab90080d18017f13a0a",
+  "generatedAt": "2026-12-29T08:01:16.676703+00:00",
+  "baseCommit": "81c7b38047be416549370796a7b1ad06952e1e04",
   "scope": "Source inventory for Hub and its examples. This inventory is not a certified SPDX or CycloneDX document.",
   "applicationLicense": {
     "name": "Apache-2.0",
@@ -66,7 +66,7 @@
   },
   "fileInventory": {
     "count": 199,
-    "aggregateSha256": "a124104e0d87df3c8816985f1b089a9fbd95bc265fd08c5805bead6c9567100c",
+    "aggregateSha256": "6572ab517d07350646475d34173af03f5b929bfa12e60f73da4d2c4ec2b43a07",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -706,8 +706,8 @@
       },
       {
         "path": "scripts/prepare_suite.py",
-        "bytes": 2068,
-        "sha256": "fcdcd42ae0ba852ad1e2832389ee9754a2df747a37502ffaa9ffc3ab0819278f"
+        "bytes": 2678,
+        "sha256": "9e75225fd6f81b3c05c3368e0a36dc42f9d0d0bdec53f56833e9afec9f2451b9"
       },
       {
         "path": "scripts/secrets_scan.py",
@@ -716,8 +716,8 @@
       },
       {
         "path": "scripts/suite_inventory.cjs",
-        "bytes": 2895,
-        "sha256": "62d05606db2fa2e8c86cc04dc272a935f517710bde6084c31191a666da97d804"
+        "bytes": 3141,
+        "sha256": "40660b6faa081cce275ba35754e1fe42d1fc487afd7f6f2dad9b6aee103dcddb"
       },
       {
         "path": "scripts/test_local_records.cjs",
