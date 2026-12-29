@@ -27,7 +27,7 @@ The four applications also work independently. Each keeps its own engineering re
 | --- | --- |
 | Define the properties a supplier must provide | [Standard](https://github.com/Kivian-hub/EDWall-Standard) |
 | Find a valve in a model and open the original spreadsheet | [3D](https://github.com/Kivian-hub/EDWall-3D) |
-| Check incoming data against the published project standard | [Audit](https://github.com/Kivian-hub/EDWall-Audit) |
+| Check equipment tag names and properties against the project standard | [Audit](https://github.com/Kivian-hub/EDWall-Audit) |
 | Check an equipment passport before delivery | [Handover](https://github.com/Kivian-hub/EDWall-Handover) |
 
 ## Track a delivery
@@ -66,7 +66,7 @@ EDWall помогает собрать сведения об оборудова�
 | Задача | Приложение |
 | --- | --- |
 | Определить, какие характеристики нужны от поставщиков и на какой стадии | [Standard](https://github.com/Kivian-hub/EDWall-Standard#russian) |
-| Проверить поступившие данные по стандарту проекта и вернуть замечания | [Audit](https://github.com/Kivian-hub/EDWall-Audit#русский) |
+| Проверить имена тегов и характеристики оборудования по стандарту проекта и вернуть замечания | [Audit](https://github.com/Kivian-hub/EDWall-Audit#русский) |
 | Сопоставить записи с объектами модели и открыть документацию | [3D](https://github.com/Kivian-hub/EDWall-3D/blob/main/README.ru.md) |
 | Подготовить паспорта, проверить комплектность и собрать выдачу заказчику | [Handover](https://github.com/Kivian-hub/EDWall-Handover#русский) |
 

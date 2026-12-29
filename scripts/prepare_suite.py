@@ -16,9 +16,9 @@ ARCHIVES = {
 }
 CURRENT_ARCHIVES = {
     "Handover": "2f6cf08fc91a7d987bc8ae7872acbc1cf8e0a8c6856266e3972a7a3df0547608",
-    "Standard": "c1cd6b55eb76f124bd234ce98f4d36684afdc2dbaa6dd8c9ee0a834b9ff6840f",
+    "Standard": "21945366581abe01c507b3c8442289642e8b27555460216c4afc6ec4f697a368",
     "3D": "2ca61162834d5f37ee301cd6ac35bcc403f220ed8811cbe574586ac422a4fa69",
-    "Audit": "57d7394c0c4625e7758572448cb6ab4a2268fc62e36c14a0d6975019c50a2c1b"
+    "Audit": "4bb8a4ec003fa355fb359296b3d9e5133d9172b8f62ba7f1f17638480e10d3ad"
 }
 
 
@@ -28,7 +28,7 @@ def build(source, target):
     digests = {name: hashlib.sha256((source / f"EDWall-{name}-Portable.zip").read_bytes()).hexdigest()
                for name in PINS}
     if digests not in (ARCHIVES, CURRENT_ARCHIVES):
-        raise ValueError("Supply a complete set of verified Portable archives from the same release")
+        raise ValueError("Supply the complete set of Portable archives listed for this suite")
     for name in PINS:
         archive = source / f"EDWall-{name}-Portable.zip"
         if hashlib.sha256(archive.read_bytes()).hexdigest() != digests[name]:
