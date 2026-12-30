@@ -53,7 +53,7 @@ jobs:
       - name: Scan tracked files and git history for committed secrets
         run: python -B scripts/secrets_scan.py --history
 
-  portable-suite:
+  portable-versions:
     name: Portable suite (${{ matrix.suite }})
     strategy:
       fail-fast: false
@@ -98,3 +98,14 @@ jobs:
         run: node scripts/check_pdf_review.cjs
       - name: Run offline Edge scenario and check receipts
         run: node scripts/check_portable_suite.cjs "$env:RUNNER_TEMP/suite" --sample
+
+  portable-suite:
+    needs: portable-versions
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every Portable version to pass
+        env:
+          RESULT: ${{ needs.portable-versions.result }}
+        run: test "$RESULT" = success
