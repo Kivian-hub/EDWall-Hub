@@ -103,7 +103,9 @@ def validate_editions(items):
     require(isinstance(items,list) and len(items)<=150000)
     seen=set()
     for item in items:
-        require(isinstance(item,dict) and item.keys()=={"document","revision","sha256","publication","at","author","number"})
+        require(isinstance(item,dict) and item.keys()-{"sequence"}=={"document","revision","sha256","publication","at","author","number"})
+        if "sequence" in item:
+            require(isinstance(item["sequence"], str) and re.fullmatch(r"[1-9][0-9]{0,8}", item["sequence"]))
         for k,v in item.items():
             require(isinstance(v,str) and len(v.encode("utf-16-le"))<=1024 and
                     (k=="revision" or v.strip()) and not re.search(r"[\x00-\x1f\x7f-\x9f]",v))
@@ -211,6 +213,8 @@ class Project:
                 seq INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT NOT NULL, recorded TEXT NOT NULL,
                 digest TEXT NOT NULL, payload TEXT NOT NULL, approved TEXT)""")
             db.execute("CREATE INDEX IF NOT EXISTS source_versions ON versions(source,seq)")
+            from . import audit_history
+            audit_history.initialize(db)
             db.execute("CREATE TABLE IF NOT EXISTS peers(module TEXT PRIMARY KEY, last TEXT, received TEXT, conflict INTEGER)")
             db.execute("CREATE TABLE IF NOT EXISTS receipts(module TEXT, source TEXT, seq INTEGER, stamp TEXT, PRIMARY KEY(module,source,seq))")
             db.execute("CREATE TABLE IF NOT EXISTS readers(user TEXT PRIMARY KEY)")
@@ -241,7 +245,8 @@ class Project:
             body = request.rfile.read(length)
             require(len(body) == length)
             data = json.loads(body.decode("utf8"), object_pairs_hook=unique)
-            result = self.sync(module, data)
+            from .project_transfer import exchange
+            result = exchange(self, module, data)
             if hasattr(self,"destinations"):
                 result["projects"]=self.destinations(module)
         except Conflict:
@@ -263,37 +268,23 @@ class Project:
         require(type(data["base"]) is int and data["base"] >= 0 and isinstance(data["seen"],dict))
         require(all(k in READS[module] and type(v) is int and v >= 0 for k,v in data["seen"].items()))
         item = data["publish"]
-        if module=="Audit" and isinstance(item,dict) and "append" in item:
-            require(item.keys()=={"append","events","editions"} and item["append"]==data["base"])
-            with closing(self.db()) as db:
-                row=db.execute("SELECT payload FROM versions WHERE seq=? AND source='Audit'",(data["base"],)).fetchone()
-            if not row:
-                raise Conflict()
-            state=json.loads(row[0])
-            for k in ("events","editions"):
-                require(isinstance(item[k],list))
-                if item[k]:
-                    state.setdefault(k,[]).extend(item[k])
-            item=state
-        if item is not None:
-            approved = validate_source(module, item, self.config["project"])
+        from . import audit_history
+        if item is not None and module != "Audit":
+            validate_source(module, item, self.config["project"])
             raw = encode(item)
             token = digest(raw)
         with closing(self.db()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             prior = db.execute("SELECT seq,digest FROM versions WHERE source=? ORDER BY seq DESC LIMIT 1",(module,)).fetchone()
             seq, known = prior or (0,None)
-            if item is not None and known != token:
+            stamp = datetime.now(timezone.utc).isoformat()
+            if item is not None and module == "Audit":
+                seq = audit_history.publish(db, self.config["project"], item, data["base"], seq, stamp)
+            elif item is not None and known != token:
                 if data["base"] != seq:
                     raise Conflict()
-                if module == "Audit" and seq:
-                    old = json.loads(db.execute("SELECT payload FROM versions WHERE seq=?",(seq,)).fetchone()[0])
-                    if any(item.get(k,[])[:len(old.get(k,[]))] != old.get(k,[]) for k in ("events","editions")):
-                        raise Conflict()
-                seq = db.execute("INSERT INTO versions(source,recorded,digest,payload,approved) VALUES(?,?,?,?,?)",
-                                 (module,datetime.now(timezone.utc).isoformat(),token,raw,
-                                  encode(approved) if module=="Audit" else None)).lastrowid
-            stamp=datetime.now(timezone.utc).isoformat()
+                seq = db.execute("INSERT INTO versions(source,recorded,digest,payload) VALUES(?,?,?,?)",
+                                 (module, stamp, token, raw)).lastrowid
             for source,version in data["seen"].items():
                 if version:
                     require(db.execute("SELECT 1 FROM versions WHERE source=? AND seq=?",(source,version)).fetchone())
@@ -301,17 +292,15 @@ class Project:
             db.execute("INSERT OR REPLACE INTO peers VALUES(?,?,?,0)",(module,stamp,encode(data["seen"])))
             incoming = {}
             for source in READS[module]:
-                col = "approved" if module == "Handover" and source == "Audit" else "payload"
-                row = db.execute(f"SELECT seq,recorded,{col} FROM versions WHERE source=? AND seq>? ORDER BY seq DESC LIMIT 1",
-                                 (source, data["seen"].get(source,0))).fetchone()
+                since = data["seen"].get(source, 0)
+                row = db.execute("SELECT seq,recorded FROM versions WHERE source=? AND seq>? ORDER BY seq DESC LIMIT 1",
+                                 (source, since)).fetchone()
                 if row:
-                    entry=json.loads(row[2])
-                    since=data["seen"].get(source,0)
-                    if source=="Audit" and since and data.get("incremental"):
-                        old=json.loads(db.execute(f"SELECT {col} FROM versions WHERE seq=? AND source=?",(since,source)).fetchone()[0])
-                        if all(entry.get(k,[])[:len(old.get(k,[]))]==old.get(k,[]) for k in ("events","editions")):
-                            entry=dict(append=since,events=entry["events"][len(old["events"]):],
-                                       editions=entry.get("editions",[])[len(old.get("editions",[])):])
+                    if source == "Audit":
+                        ancestor = since if data.get("incremental") else 0
+                        entry = audit_history.receive(db, row[0], ancestor, module == "Handover")
+                    else:
+                        entry = json.loads(db.execute("SELECT payload FROM versions WHERE seq=?", (row[0],)).fetchone()[0])
                     incoming[source] = dict(version=row[0], at=row[1], data=entry)
             return dict(version=seq, incoming=incoming, installation=self.config["installation"])
 
@@ -330,7 +319,8 @@ class Project:
                 row = db.execute("SELECT seq,recorded,payload FROM versions WHERE source=? ORDER BY seq DESC LIMIT 1",
                                  (source,)).fetchone()
                 if row:
-                    item = json.loads(row[2])
+                    from . import audit_history
+                    item = audit_history.read(db, row[0]) if source == "Audit" else json.loads(row[2])
                     item.pop("workbook",None)
                     result["sources"][source] = dict(version=row[0],at=row[1],data=item)
             result["history"] = db.execute("SELECT source,seq,recorded FROM versions ORDER BY seq DESC LIMIT 50").fetchall()
@@ -499,76 +489,14 @@ def configured(organization, port):
 
 
 
-def preserve(target,folders,project):
-    """Take a cold copy of a project's private data. All services must be stopped."""
-    from shutil import copyfile
-    import hashlib
-    require(set(folders)==set(MODULES)|{"Hub"} and name(project))
-    roots={key:Path(v).resolve(strict=True) for key,v in folders.items()}
-    target=Path(target).resolve()
-    for key,root in roots.items():
-        require(root.is_dir() and root!=target and root not in target.parents)
-        require(all(other!=root and root not in other.parents for k,other in roots.items() if k!=key))
-    def inventory():
-        result={}
-        for module,root in roots.items():
-            for file in sorted(root.rglob("*")):
-                require(not file.is_symlink() and not getattr(file,"is_junction",lambda:False)())
-                if file.is_dir():
-                    continue
-                require(file.is_file() and file.resolve().is_relative_to(root))
-                if file.name=="connection.json":
-                    data=json.loads(file.read_bytes())
-                    require(data["project"]==project and data["module"]==module)
-                key=module+"/"+file.relative_to(root).as_posix()
-                with file.open("rb") as stream:
-                    result[key]=hashlib.file_digest(stream,"sha256").hexdigest()
-        return result
-    manifest=inventory()
-    target.mkdir(mode=0o700)
-    for path,checksum in manifest.items():
-        module,relative=path.split("/",1)
-        dest=target/path
-        dest.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
-        copyfile(roots[module]/relative,dest)
-        with dest.open("rb") as stream:
-            require(hashlib.file_digest(stream,"sha256").hexdigest()==checksum)
-    require(inventory()==manifest)
-    (target/"manifest.json").write_text(encode(dict(project=project,files=manifest)),encoding="utf8")
-    return len(manifest)
+def preserve(target, folders, project, scope=None, installation=None):
+    from .project_copy import preserve as write_copy
+    return write_copy(target, folders, project, scope, installation)
 
 
-def recover(source,target,project):
-    """Validate every entry, then restore to an unused directory only."""
-    import hashlib
-    from shutil import copyfile
-    source=Path(source).resolve(strict=True)
-    target=Path(target).resolve()
-    require(not target.exists() and source not in target.parents)
-    manifest=json.loads((source/"manifest.json").read_bytes(),object_pairs_hook=unique)
-    require(manifest["project"]==project and isinstance(manifest["files"],dict))
-    files=manifest["files"]
-    for path,checksum in files.items():
-        parts=path.split("/")
-        require(len(parts)>1 and parts[0] in set(MODULES)|{"Hub"} and
-                all(p not in ("",".","..") and not any(c in p for c in ":\\") for p in parts))
-        item=source/path
-        require(item.resolve(strict=True).is_relative_to(source) and item.is_file())
-        with item.open("rb") as stream:
-            require(hashlib.file_digest(stream,"sha256").hexdigest()==checksum)
-    temp=target.with_name(target.name+"-"+secrets.token_hex(8))
-    temp.mkdir(mode=0o700)
-    for module in (*MODULES,"Hub"):
-        (temp/module).mkdir(mode=0o700)
-    for path,checksum in files.items():
-        dest=temp/path
-        dest.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
-        copyfile(source/path,dest)
-        with dest.open("rb") as stream:
-            require(hashlib.file_digest(stream,"sha256").hexdigest()==checksum)
-    temp.rename(target)
-    return len(files)
-
+def recover(source, target, project, scope=None, installation=None, *, legacy=False):
+    from .project_copy import recover as read_copy
+    return read_copy(source, target, project, scope, installation, legacy=legacy)
 
 
 if __name__ == "__main__":
@@ -580,15 +508,28 @@ if __name__ == "__main__":
     parser.add_argument("--organization")
     parser.add_argument("--standard", help="Exact Standard project key")
     parser.add_argument("--model", help="Exact 3D workspace ID. Omit only for the default workspace.")
+    parser.add_argument("--installation", help="Expected installation ID, required for legacy recovery")
+    parser.add_argument("--legacy", action="store_true", help="Permit a previously unversioned cold copy after binding checks")
     modes=parser.add_mutually_exclusive_group()
     modes.add_argument("--backup",type=Path,help="JSON file mapping the five services to stopped, project-specific data directories")
     modes.add_argument("--restore",type=Path,help="Private backup directory to validate and restore into a new folder")
+    modes.add_argument("--export-history", type=Path, help="Source Hub project.sqlite3 to export as a legacy snapshot database")
     options=vars(parser.parse_args())
+    history = options.pop("export_history")
     backup=options.pop("backup")
     restore=options.pop("restore")
-    if backup:
-        preserve(options["folder"],json.loads(backup.read_bytes(),object_pairs_hook=unique),options["project"])
+    installation = options.pop("installation")
+    legacy = options.pop("legacy")
+    if legacy and not restore:
+        parser.error("--legacy requires --restore.")
+    if history:
+        from .audit_history import export_snapshots
+        if not installation:
+            parser.error("--export-history requires --installation.")
+        export_snapshots(history.resolve(strict=True), options["folder"], options["project"], options["scope"], installation)
+    elif backup:
+        preserve(options["folder"],json.loads(backup.read_bytes(),object_pairs_hook=unique),options["project"],options["scope"],installation)
     elif restore:
-        recover(restore,options["folder"],options["project"])
+        recover(restore,options["folder"],options["project"],options["scope"],installation,legacy=legacy)
     else:
         provision(**options)

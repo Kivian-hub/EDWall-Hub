@@ -27,10 +27,10 @@ PRIOR_ARCHIVES = {
     "Audit": "16d2490bb30ff24cbe59dc99e3ffb987d6e88619c29751da2d7831b19ba8cc5a"
 }
 CANDIDATE_ARCHIVES = {
-    "Standard": "148f45a6baca44976d6bf823f6e671c297df36323f5b7f8b0d15564e1fa0e206",
-    "Handover": "802faf26db88fed3a7d2b41b5227c874c4f68404cb0bb1a9df18f0ce232a5c88",
-    "3D": "47ebe860639aada6e149ad69b2f4156ca3f99c642ce66510da1e9cc59d803251",
-    "Audit": "82714970ccf263222eae341bd615ff5ad65c6f4537cf6e8ce71344f641cfda83"
+    "Standard": "d77dfdf76d991b793d9b7d65fee17f671cd6fd4b22a7d6f8aa5dfc47392e1b02",
+    "Handover": "a6685be49053f5898a501b0c0e9b1463aca3672566b6bb207a96fac514e65c1f",
+    "3D": "44b8eeb8a2adfd1c5bd4d313175b4f280ebc6acd47d2d6f90d685c1f996417da",
+    "Audit": "bb86814e2f37567c62e1ab540d1a43f894ead7b02332445eef1ffeaa18bae5df"
 }
 
 

@@ -22,23 +22,61 @@
   }
   const editionFields=["document","revision","sha256","publication","at","author","number"];
   const editionKey=e=>JSON.stringify([e.document,e.revision,e.sha256,e.publication]);
-  const canonical=e=>Object.fromEntries(editionFields.map(k=>[k,e[k]]));
+  const canonical=e=>({...Object.fromEntries(editionFields.map(k=>[k,e[k]])),...("sequence" in e?{sequence:e.sequence}:{})});
   const packet = (project,events,editions=[]) => ({schema,project,events,...(editions.length?{editions}: {})});
   function editionIndex(list){
     check(Array.isArray(list)&&list.length<=limit);
     const map=new Map();
     for(const entry of list){
-      exact(entry,editionFields);
+      exact(entry,"sequence" in entry?[...editionFields,"sequence"]:editionFields);
+      if("sequence" in entry)check(typeof entry.sequence==="string"&&/^[1-9][0-9]{0,8}$/.test(entry.sequence));
       for(const key of editionFields)text(entry[key],512,key==="revision");
       check(/^[a-f0-9]{64}$/.test(entry.sha256)&&Number.isFinite(Date.parse(entry.at)));
       const id=editionKey(entry),prior=map.get(id);
-      check(!prior||editionFields.every(k=>prior[k]===entry[k]),"duplicate");
+      check(!prior||entry.sequence===prior.sequence&&editionFields.every(k=>prior[k]===entry[k]),"duplicate");
       map.set(id,entry);
     }
     return map;
   }
   // Review decisions only change their own link. Editions with zero matches
   // are recorded separately, so no link has to be fabricated or removed.
+  // A bracketed project code survives display-name changes. Legacy
+  // projects retain their exact name as a separate, non-interchangeable key.
+  function projectIdentity(name){
+    const match=/^\[([A-Za-z0-9][A-Za-z0-9_.-]{0,63})\] +\S/u.exec(text(name));
+    return match ? "["+match[1]+"]" : name;
+  }
+  function sameProject(a,b){
+    if(a===b)return true;
+    return /^\[[^\]]+\] +\S/.test(a)&&/^\[[^\]]+\] +\S/.test(b)&&projectIdentity(a)===projectIdentity(b);
+  }
+  const revisionCode=e=>e.revision===e.sha256?.slice(0,12)?"":e.revision;
+  const numberOrder={compare(a,b){
+    const parts=s=>s.toLowerCase().match(/[0-9]+|[^0-9]+/g)||[];
+    const left=parts(a),right=parts(b);
+    for(let i=0;i<Math.min(left.length,right.length);i++){
+      const x=left[i],y=right[i];
+      if(x===y)continue;
+      const n=/^[0-9]/.test(x),m=/^[0-9]/.test(y);
+      if(n!==m)return n?-1:1;
+      if(!n)return x<y?-1:1;
+      const p=x.replace(/^0+/,""),q=y.replace(/^0+/,"");
+      if(p!==q)return p.length-q.length||(p<q?-1:1);
+    }
+    return left.length-right.length;
+  }};
+  function compareEditions(a,b,byDate=false){
+    const order=Number(a.sequence||0)-Number(b.sequence||0);
+    if(order)return order;
+    if(!byDate){
+      const result=numberOrder.compare(revisionCode(a)||"",revisionCode(b)||"");
+      if(result)return result;
+    }
+    const elapsed=(Date.parse(a.at)||0)-(Date.parse(b.at)||0);
+    if(elapsed)return elapsed;
+    const left=editionKey(a),right=editionKey(b);
+    return left===right?0:left<right?-1:1;
+  }
   function chronology(state){
     const editions=editionIndex(state.editions||[]), current=new Map(), byId=new Map();
     for(const e of state.events){
@@ -50,17 +88,24 @@
       if(!editions.has(id))editions.set(id,{...e,publication,number:e.document});
       byId.set(e.id,id);
     }
-    function compare(a,b){
-      const av=a.revision===a.sha256.slice(0,12)?"":a.revision;
-      const bv=b.revision===b.sha256.slice(0,12)?"":b.revision;
-      if(av&&bv&&av!==bv)return av.localeCompare(bv,"en",{numeric:true});
-      return (Date.parse(a.at)||0)-(Date.parse(b.at)||0);
+    // Choose one ordering policy per document, even for mixed numbering.
+    const dated=new Set(),issues=new Map(),warnings=new Set();
+    for(const e of editions.values()){
+      if(!revisionCode(e))dated.add(e.number);
+      const list=issues.get(e.number)||[];
+      list.push(e);
+      issues.set(e.number,list);
     }
-    for(const [id,e] of editions){
-      const old=current.get(e.number);
-      if(!old||compare(e,editions.get(old))>0)current.set(e.number,id);
+    for(const [number,list] of issues){
+      const byDate=dated.has(number);
+      list.sort((a,b)=>compareEditions(b,a,byDate));
+      const first=list[0],second=list[1];
+      if(second&&first.sequence===second.sequence&&
+         (byDate||!!first.sequence||!numberOrder.compare(revisionCode(first),revisionCode(second))))
+        warnings.add(number);
+      current.set(number,editionKey(first));
     }
-    return {editions,byId,current};
+    return {editions,byId,current,warnings};
   }
 
   const empty = project => packet(text(project),[]);
@@ -122,7 +167,7 @@
   }
   function merge(a,b) {
     validate(b);
-    check(a.project === b.project,"project");
+    check(sameProject(a.project,b.project),"project");
     const result=append(a,b.events);
     const combined=editionIndex([...(a.editions||[]),...(b.editions||[])]);
     return packet(a.project,result.events,[...combined.values()]);
@@ -242,14 +287,14 @@
         cell+='"';i++;
       }
       row.push(cell.startsWith("'")?cell.slice(1):cell);
-      check(row.length<=enHead.length&&cell.length<=8193);
+      check(row.length<=enHead.length+3&&cell.length<=8193);
       if(text[i]===separator){i++;continue;}
       if(i<text.length){
         if(text[i]==="\r")i++;
         check(text[i++]==="\n");
       }
       data.push(row);row=[];
-      check(data.length<=limit+1,"limit");
+      check(data.length<=2*limit+1,"limit");
     }
     check(!row.length);return data;
   }
@@ -409,6 +454,10 @@
     }
     return records;
   }
+  function exchangeHead(ru){
+    const header=ru?ruHead:enHead;
+    return [...header.slice(0,-1),...(ru?["Код проекта","Версия формата","Порядок выпуска"]:["Project ID","Format version","Issue order"]),header.at(-1)];
+  }
   async function readTransfer(file) {
     const bytes=new Uint8Array(await file.arrayBuffer());
     const text=()=>new TextDecoder("utf-8",{fatal:true}).decode(bytes);
@@ -418,14 +467,19 @@
     const rows=/\.xlsx$/i.test(file.name)?await excelRows(bytes):csvRows(text());
     check(rows.length>=2&&rows.length<=2*limit+1);
     const header=rows.shift(),ru=header[0]===ruHead[0];
-    check(JSON.stringify(header)===JSON.stringify(ru?ruHead:enHead));
+    const modern=header.length===enHead.length+3;
+    check(JSON.stringify(header)===JSON.stringify(modern?exchangeHead(ru):ru?ruHead:enHead));
     const project=rows[0][0],checksum=rows[0].at(-1);
     const editions=[];
     const events=rows.map(row=>{
+      if(modern){
+        check(row[16]===projectIdentity(project)&&row[17]==="2","project");
+        check(!row[18]||row[7]===(ru?"Редакция":"Revision"));
+      }
       if(row[7]===(ru?"Редакция":"Revision")){
         check(row.length===header.length&&row[0]===project&&row.at(-1)===checksum&&row[11]==="Audit"&&
           [1,4,6,8,12,15].every(i=>row[i]===""));
-        editions.push({document:row[2],revision:row[3],sha256:row[13],publication:row[14],at:row[10],author:row[9],number:row[5]});
+        editions.push({document:row[2],revision:row[3],sha256:row[13],publication:row[14],at:row[10],author:row[9],number:row[5],...(modern&&row[18]?{sequence:row[18]}:{})});
         return null;
       }
       check(row.length===header.length&&row[0]===project&&row.at(-1)===checksum);
@@ -444,7 +498,7 @@
     return {registry:result,sha256:checksum};
   }
   function excelTable(rows,ru){
-    const sheets=[[ru?"Связи":"Links",[21,23,36,17,11,18,45,20,36,18,29,15,17,30,28,28,30],rows]];
+    const sheets=[[ru?"Связи":"Links",[21,23,36,17,11,18,45,20,36,18,29,15,17,30,28,28,25,15,18,30],rows]];
     const ok=check;
     const xml=v=>String(v??"").replace(/_x[0-9a-f]{4}_/gi,m=>"_x005F_"+m.slice(1))
       .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll("\r","&#13;");
@@ -511,10 +565,10 @@
     check(["csv","xlsx"].includes(format)&&(state.events.length||state.editions?.length));
     const data=packet(state.project,state.events.map(row=>Object.fromEntries(columns.map(key=>[key,row[key]]))),state.editions?.map(canonical));
     const checksum=await digest(data);
-    const rows=[ru?ruHead:enHead,...data.events.map(row=>[state.project,...columns.map(k=>
-      k==="action"||k==="origin"?labelFor(row[k],ru):String(row[k]??"")),checksum])];
+    const rows=[exchangeHead(ru),...data.events.map(row=>[state.project,...columns.map(k=>
+      k==="action"||k==="origin"?labelFor(row[k],ru):String(row[k]??"")),projectIdentity(state.project),"2","",checksum])];
     for(const e of data.editions||[])rows.push([state.project,"",e.document,e.revision,"",e.number,"",
-      ru?"Редакция":"Revision","",e.author,e.at,"Audit","",e.sha256,e.publication,"",checksum]);
+      ru?"Редакция":"Revision","",e.author,e.at,"Audit","",e.sha256,e.publication,"",projectIdentity(state.project),"2",e.sequence||"",checksum]);
     const sep=ru?";":",";
     const file=format==="xlsx"?excelTable(rows,ru):new Blob(["\uFEFF",rows.map(row=>
       row.map(v=>'"'+quoteCell(v).replaceAll('"','""')+'"').join(sep)+"\r\n").join("")],{type:"text/csv;charset=utf-8"});
@@ -1071,16 +1125,21 @@
       if(module==="Handover")check(forHandover(incoming).events.length===incoming.events.length,"invalid");
       fresh(token);
       const next = state ? merge(state,incoming) : incoming;
+      const targetProject=state?.project;
+      const legacy=projectIdentity(incoming.project)===incoming.project;
       if (next.events.length === state?.events.length&&next.editions?.length===state?.editions?.length) return announce("same");
       top(t("importLabel"));
       content.append(el("p",t("review")));
+      if(legacy)content.append(el("p",localLanguage()?
+        "У файла нет отдельного кода проекта. Проверьте полное название и подтвердите привязку перед загрузкой.":
+        "This file uses the project name only. Verify the full name and confirm the destination before importing.","warn"));
       const added=next.events.length-(state?.events.length||0);
       const revisions=(next.editions?.length||0)-(state?.editions?.length||0);
       const preview=localLanguage()?["Новые записи","Новые ревизии","Конфликты"]:["New records","New revisions","Conflicts"];
       content.append(el("p",preview[0]+" · "+added+"    "+preview[1]+" · "+revisions+"    "+preview[2]+" · "+
         rows(next).filter(r=>r.conflict).length));
       info(content,[["project",incoming.project],["events",incoming.events.length],["SHA-256",body.sha256]]);
-      content.append(group(button(t("load"),() => run(tk => update(next,tk)),"primary"),button(t("cancel"),list)));
+      content.append(group(button(t("load"),() => run(tk => {check(targetProject===get()?.project,"changed");return update(next,tk);}),"primary"),button(t("cancel"),list)));
     }
     function list() {
       announce("");
@@ -1106,6 +1165,13 @@
         toolbar.append(format,button(t("save"),() => run(token=>download(token,format.value))));
       }
       if (state) content.append(el("strong",t("project") + " · " + state.project));
+      if(!options.connected){
+        const ru=localLanguage();
+        const hint=el("details");
+        hint.append(el("summary",ru?"Код проекта для обмена":"Project ID for exchange"),
+          el("p",ru?"Задайте одинаковый уникальный код в начале названия во всех приложениях, например [N-01] Станция. При переименовании сохраняйте код. Без кода сверяется полное название, используйте уникальные названия.":"Start the project name with the same unique code in all applications, for example [N-01] Station. Keep the code when renaming. Without a code use a unique exact name."));
+        content.append(hint);
+      }
       content.append(toolbar);
       cached=null;
       if(state)passports.catalogPanel(content,getPassports,localLanguage(),go);
@@ -1118,9 +1184,12 @@
         const ru=options.language?.()==="ru",pick=el("select");
         pick.append(new Option(ru?"Последние редакции":"Latest revisions",""),new Option(ru?"Все редакции":"All revisions","*"));
         pick.setAttribute("aria-label",ru?"Редакция документа":"Document revision");
+        if(timeline.warnings.size){
+          content.append(el("p",(ru?"Проверьте порядок выпуска в Audit. При неоднозначной нумерации учитывается дата. ":"Check issue order in Audit. Ambiguous revision numbers use the date. ")+[...timeline.warnings].join(", "),"warn"));
+        }
         const titles=new Map();
         for(const [id,e] of timeline.editions){
-          const title=[e.number,displayRevision(e)||(ru?"Без номера":"Unnumbered"),e.document!==e.number?e.document:"",
+          const title=[e.number,e.sequence?(ru?"Выпуск ":"Issue ")+e.sequence:"",displayRevision(e)||(ru?"Без номера":"Unnumbered"),e.document!==e.number?e.document:"",
             new Date(e.at).toLocaleString(ru?"ru-RU":"en-GB")].filter(Boolean).join(" · ");
           const num=(titles.get(title)||0)+1;
           titles.set(title,num);
@@ -1206,5 +1275,5 @@
     }
     return {show,refresh,destroy};
   }
-  global.EDWallLinks = Object.freeze({...passports,projectPicker,empty,validate,merge,select,forHandover,rows,add,addMany,decide,history,seal,open,readTransfer,exchangeFile,formatPicker,mount});
+  global.EDWallLinks = Object.freeze({...passports,projectPicker,compareEditions,projectIdentity,sameProject,empty,validate,merge,select,forHandover,rows,add,addMany,decide,history,seal,open,readTransfer,exchangeFile,formatPicker,mount});
 })(globalThis);

@@ -1191,23 +1191,61 @@ function portableExchange(route) {
   }
   const editionFields=["document","revision","sha256","publication","at","author","number"];
   const editionKey=e=>JSON.stringify([e.document,e.revision,e.sha256,e.publication]);
-  const canonical=e=>Object.fromEntries(editionFields.map(k=>[k,e[k]]));
+  const canonical=e=>({...Object.fromEntries(editionFields.map(k=>[k,e[k]])),...("sequence" in e?{sequence:e.sequence}:{})});
   const packet = (project,events,editions=[]) => ({schema,project,events,...(editions.length?{editions}: {})});
   function editionIndex(list){
     check(Array.isArray(list)&&list.length<=limit);
     const map=new Map();
     for(const entry of list){
-      exact(entry,editionFields);
+      exact(entry,"sequence" in entry?[...editionFields,"sequence"]:editionFields);
+      if("sequence" in entry)check(typeof entry.sequence==="string"&&/^[1-9][0-9]{0,8}$/.test(entry.sequence));
       for(const key of editionFields)text(entry[key],512,key==="revision");
       check(/^[a-f0-9]{64}$/.test(entry.sha256)&&Number.isFinite(Date.parse(entry.at)));
       const id=editionKey(entry),prior=map.get(id);
-      check(!prior||editionFields.every(k=>prior[k]===entry[k]),"duplicate");
+      check(!prior||entry.sequence===prior.sequence&&editionFields.every(k=>prior[k]===entry[k]),"duplicate");
       map.set(id,entry);
     }
     return map;
   }
   // Review decisions only change their own link. Editions with zero matches
   // are recorded separately, so no link has to be fabricated or removed.
+  // A bracketed project code survives display-name changes. Legacy
+  // projects retain their exact name as a separate, non-interchangeable key.
+  function projectIdentity(name){
+    const match=/^\[([A-Za-z0-9][A-Za-z0-9_.-]{0,63})\] +\S/u.exec(text(name));
+    return match ? "["+match[1]+"]" : name;
+  }
+  function sameProject(a,b){
+    if(a===b)return true;
+    return /^\[[^\]]+\] +\S/.test(a)&&/^\[[^\]]+\] +\S/.test(b)&&projectIdentity(a)===projectIdentity(b);
+  }
+  const revisionCode=e=>e.revision===e.sha256?.slice(0,12)?"":e.revision;
+  const numberOrder={compare(a,b){
+    const parts=s=>s.toLowerCase().match(/[0-9]+|[^0-9]+/g)||[];
+    const left=parts(a),right=parts(b);
+    for(let i=0;i<Math.min(left.length,right.length);i++){
+      const x=left[i],y=right[i];
+      if(x===y)continue;
+      const n=/^[0-9]/.test(x),m=/^[0-9]/.test(y);
+      if(n!==m)return n?-1:1;
+      if(!n)return x<y?-1:1;
+      const p=x.replace(/^0+/,""),q=y.replace(/^0+/,"");
+      if(p!==q)return p.length-q.length||(p<q?-1:1);
+    }
+    return left.length-right.length;
+  }};
+  function compareEditions(a,b,byDate=false){
+    const order=Number(a.sequence||0)-Number(b.sequence||0);
+    if(order)return order;
+    if(!byDate){
+      const result=numberOrder.compare(revisionCode(a)||"",revisionCode(b)||"");
+      if(result)return result;
+    }
+    const elapsed=(Date.parse(a.at)||0)-(Date.parse(b.at)||0);
+    if(elapsed)return elapsed;
+    const left=editionKey(a),right=editionKey(b);
+    return left===right?0:left<right?-1:1;
+  }
   function chronology(state){
     const editions=editionIndex(state.editions||[]), current=new Map(), byId=new Map();
     for(const e of state.events){
@@ -1219,17 +1257,24 @@ function portableExchange(route) {
       if(!editions.has(id))editions.set(id,{...e,publication,number:e.document});
       byId.set(e.id,id);
     }
-    function compare(a,b){
-      const av=a.revision===a.sha256.slice(0,12)?"":a.revision;
-      const bv=b.revision===b.sha256.slice(0,12)?"":b.revision;
-      if(av&&bv&&av!==bv)return av.localeCompare(bv,"en",{numeric:true});
-      return (Date.parse(a.at)||0)-(Date.parse(b.at)||0);
+    // Choose one ordering policy per document, even for mixed numbering.
+    const dated=new Set(),issues=new Map(),warnings=new Set();
+    for(const e of editions.values()){
+      if(!revisionCode(e))dated.add(e.number);
+      const list=issues.get(e.number)||[];
+      list.push(e);
+      issues.set(e.number,list);
     }
-    for(const [id,e] of editions){
-      const old=current.get(e.number);
-      if(!old||compare(e,editions.get(old))>0)current.set(e.number,id);
+    for(const [number,list] of issues){
+      const byDate=dated.has(number);
+      list.sort((a,b)=>compareEditions(b,a,byDate));
+      const first=list[0],second=list[1];
+      if(second&&first.sequence===second.sequence&&
+         (byDate||!!first.sequence||!numberOrder.compare(revisionCode(first),revisionCode(second))))
+        warnings.add(number);
+      current.set(number,editionKey(first));
     }
-    return {editions,byId,current};
+    return {editions,byId,current,warnings};
   }
 
   const empty = project => packet(text(project),[]);
@@ -1291,7 +1336,7 @@ function portableExchange(route) {
   }
   function merge(a,b) {
     validate(b);
-    check(a.project === b.project,"project");
+    check(sameProject(a.project,b.project),"project");
     const result=append(a,b.events);
     const combined=editionIndex([...(a.editions||[]),...(b.editions||[])]);
     return packet(a.project,result.events,[...combined.values()]);
@@ -1411,14 +1456,14 @@ function portableExchange(route) {
         cell+='"';i++;
       }
       row.push(cell.startsWith("'")?cell.slice(1):cell);
-      check(row.length<=enHead.length&&cell.length<=8193);
+      check(row.length<=enHead.length+3&&cell.length<=8193);
       if(text[i]===separator){i++;continue;}
       if(i<text.length){
         if(text[i]==="\r")i++;
         check(text[i++]==="\n");
       }
       data.push(row);row=[];
-      check(data.length<=limit+1,"limit");
+      check(data.length<=2*limit+1,"limit");
     }
     check(!row.length);return data;
   }
@@ -1578,6 +1623,10 @@ function portableExchange(route) {
     }
     return records;
   }
+  function exchangeHead(ru){
+    const header=ru?ruHead:enHead;
+    return [...header.slice(0,-1),...(ru?["Код проекта","Версия формата","Порядок выпуска"]:["Project ID","Format version","Issue order"]),header.at(-1)];
+  }
   async function readTransfer(file) {
     const bytes=new Uint8Array(await file.arrayBuffer());
     const text=()=>new TextDecoder("utf-8",{fatal:true}).decode(bytes);
@@ -1587,14 +1636,19 @@ function portableExchange(route) {
     const rows=/\.xlsx$/i.test(file.name)?await excelRows(bytes):csvRows(text());
     check(rows.length>=2&&rows.length<=2*limit+1);
     const header=rows.shift(),ru=header[0]===ruHead[0];
-    check(JSON.stringify(header)===JSON.stringify(ru?ruHead:enHead));
+    const modern=header.length===enHead.length+3;
+    check(JSON.stringify(header)===JSON.stringify(modern?exchangeHead(ru):ru?ruHead:enHead));
     const project=rows[0][0],checksum=rows[0].at(-1);
     const editions=[];
     const events=rows.map(row=>{
+      if(modern){
+        check(row[16]===projectIdentity(project)&&row[17]==="2","project");
+        check(!row[18]||row[7]===(ru?"Редакция":"Revision"));
+      }
       if(row[7]===(ru?"Редакция":"Revision")){
         check(row.length===header.length&&row[0]===project&&row.at(-1)===checksum&&row[11]==="Audit"&&
           [1,4,6,8,12,15].every(i=>row[i]===""));
-        editions.push({document:row[2],revision:row[3],sha256:row[13],publication:row[14],at:row[10],author:row[9],number:row[5]});
+        editions.push({document:row[2],revision:row[3],sha256:row[13],publication:row[14],at:row[10],author:row[9],number:row[5],...(modern&&row[18]?{sequence:row[18]}:{})});
         return null;
       }
       check(row.length===header.length&&row[0]===project&&row.at(-1)===checksum);
@@ -1613,7 +1667,7 @@ function portableExchange(route) {
     return {registry:result,sha256:checksum};
   }
   function excelTable(rows,ru){
-    const sheets=[[ru?"Связи":"Links",[21,23,36,17,11,18,45,20,36,18,29,15,17,30,28,28,30],rows]];
+    const sheets=[[ru?"Связи":"Links",[21,23,36,17,11,18,45,20,36,18,29,15,17,30,28,28,25,15,18,30],rows]];
     const ok=check;
     const xml=v=>String(v??"").replace(/_x[0-9a-f]{4}_/gi,m=>"_x005F_"+m.slice(1))
       .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll("\r","&#13;");
@@ -1680,10 +1734,10 @@ function portableExchange(route) {
     check(["csv","xlsx"].includes(format)&&(state.events.length||state.editions?.length));
     const data=packet(state.project,state.events.map(row=>Object.fromEntries(columns.map(key=>[key,row[key]]))),state.editions?.map(canonical));
     const checksum=await digest(data);
-    const rows=[ru?ruHead:enHead,...data.events.map(row=>[state.project,...columns.map(k=>
-      k==="action"||k==="origin"?labelFor(row[k],ru):String(row[k]??"")),checksum])];
+    const rows=[exchangeHead(ru),...data.events.map(row=>[state.project,...columns.map(k=>
+      k==="action"||k==="origin"?labelFor(row[k],ru):String(row[k]??"")),projectIdentity(state.project),"2","",checksum])];
     for(const e of data.editions||[])rows.push([state.project,"",e.document,e.revision,"",e.number,"",
-      ru?"Редакция":"Revision","",e.author,e.at,"Audit","",e.sha256,e.publication,"",checksum]);
+      ru?"Редакция":"Revision","",e.author,e.at,"Audit","",e.sha256,e.publication,"",projectIdentity(state.project),"2",e.sequence||"",checksum]);
     const sep=ru?";":",";
     const file=format==="xlsx"?excelTable(rows,ru):new Blob(["\uFEFF",rows.map(row=>
       row.map(v=>'"'+quoteCell(v).replaceAll('"','""')+'"').join(sep)+"\r\n").join("")],{type:"text/csv;charset=utf-8"});
@@ -2240,16 +2294,21 @@ function portableExchange(route) {
       if(module==="Handover")check(forHandover(incoming).events.length===incoming.events.length,"invalid");
       fresh(token);
       const next = state ? merge(state,incoming) : incoming;
+      const targetProject=state?.project;
+      const legacy=projectIdentity(incoming.project)===incoming.project;
       if (next.events.length === state?.events.length&&next.editions?.length===state?.editions?.length) return announce("same");
       top(t("importLabel"));
       content.append(el("p",t("review")));
+      if(legacy)content.append(el("p",localLanguage()?
+        "У файла нет отдельного кода проекта. Проверьте полное название и подтвердите привязку перед загрузкой.":
+        "This file uses the project name only. Verify the full name and confirm the destination before importing.","warn"));
       const added=next.events.length-(state?.events.length||0);
       const revisions=(next.editions?.length||0)-(state?.editions?.length||0);
       const preview=localLanguage()?["Новые записи","Новые ревизии","Конфликты"]:["New records","New revisions","Conflicts"];
       content.append(el("p",preview[0]+" · "+added+"    "+preview[1]+" · "+revisions+"    "+preview[2]+" · "+
         rows(next).filter(r=>r.conflict).length));
       info(content,[["project",incoming.project],["events",incoming.events.length],["SHA-256",body.sha256]]);
-      content.append(group(button(t("load"),() => run(tk => update(next,tk)),"primary"),button(t("cancel"),list)));
+      content.append(group(button(t("load"),() => run(tk => {check(targetProject===get()?.project,"changed");return update(next,tk);}),"primary"),button(t("cancel"),list)));
     }
     function list() {
       announce("");
@@ -2275,6 +2334,13 @@ function portableExchange(route) {
         toolbar.append(format,button(t("save"),() => run(token=>download(token,format.value))));
       }
       if (state) content.append(el("strong",t("project") + " · " + state.project));
+      if(!options.connected){
+        const ru=localLanguage();
+        const hint=el("details");
+        hint.append(el("summary",ru?"Код проекта для обмена":"Project ID for exchange"),
+          el("p",ru?"Задайте одинаковый уникальный код в начале названия во всех приложениях, например [N-01] Станция. При переименовании сохраняйте код. Без кода сверяется полное название, используйте уникальные названия.":"Start the project name with the same unique code in all applications, for example [N-01] Station. Keep the code when renaming. Without a code use a unique exact name."));
+        content.append(hint);
+      }
       content.append(toolbar);
       cached=null;
       if(state)passports.catalogPanel(content,getPassports,localLanguage(),go);
@@ -2287,9 +2353,12 @@ function portableExchange(route) {
         const ru=options.language?.()==="ru",pick=el("select");
         pick.append(new Option(ru?"Последние редакции":"Latest revisions",""),new Option(ru?"Все редакции":"All revisions","*"));
         pick.setAttribute("aria-label",ru?"Редакция документа":"Document revision");
+        if(timeline.warnings.size){
+          content.append(el("p",(ru?"Проверьте порядок выпуска в Audit. При неоднозначной нумерации учитывается дата. ":"Check issue order in Audit. Ambiguous revision numbers use the date. ")+[...timeline.warnings].join(", "),"warn"));
+        }
         const titles=new Map();
         for(const [id,e] of timeline.editions){
-          const title=[e.number,displayRevision(e)||(ru?"Без номера":"Unnumbered"),e.document!==e.number?e.document:"",
+          const title=[e.number,e.sequence?(ru?"Выпуск ":"Issue ")+e.sequence:"",displayRevision(e)||(ru?"Без номера":"Unnumbered"),e.document!==e.number?e.document:"",
             new Date(e.at).toLocaleString(ru?"ru-RU":"en-GB")].filter(Boolean).join(" · ");
           const num=(titles.get(title)||0)+1;
           titles.set(title,num);
@@ -2375,7 +2444,7 @@ function portableExchange(route) {
     }
     return {show,refresh,destroy};
   }
-  global.EDWallLinks = Object.freeze({...passports,projectPicker,empty,validate,merge,select,forHandover,rows,add,addMany,decide,history,seal,open,readTransfer,exchangeFile,formatPicker,mount});
+  global.EDWallLinks = Object.freeze({...passports,projectPicker,compareEditions,projectIdentity,sameProject,empty,validate,merge,select,forHandover,rows,add,addMany,decide,history,seal,open,readTransfer,exchangeFile,formatPicker,mount});
 })(globalThis);
 
 /**
@@ -2870,14 +2939,26 @@ IN THE SOFTWARE.
     rect[0]+rect[2]<=1.00001 && rect[1]+rect[3]<=1.00001;
   function validateInspection(d) {
     const a=d.inspection;
-    ok(exact(a,["reviewer","comment","at","seen","ocr","masks","rules",...("number" in a?["number","issue"]:[])]));
+    ok(exact(a,["reviewer","comment","at","seen","ocr","masks","rules",...("number" in a?["number","issue"]:[]),...("sequence" in a?["sequence"]:[]),...("extraction" in a?["extraction"]:[])]));
+    if("sequence" in a)ok(typeof a.sequence==="string"&&(!a.sequence||/^[1-9][0-9]{0,8}$/.test(a.sequence)),"orderError");
     if("number" in a)ok(field(a.number)&&field(a.issue,512,true)&&!/[\t\r\n]/.test(a.issue+a.number));
     ok(field(a.reviewer,512,true) && field(a.comment,4096,true) &&
       (a.at==="" || (field(a.at,64)&&Number.isFinite(Date.parse(a.at)))) &&
       pageSet(a.seen,d) && pageSet(a.ocr,d));
     ok(Array.isArray(a.rules) && a.rules.length<=5000 && a.rules.every(c=>
       exact(c,["id","code","name","expression","case_sensitive"])&&Object.values(c).every(v=>field(v))&&compile(c)));
-    ok(Array.isArray(a.masks)&&a.masks.length<=200 && a.masks.every(s=>!!compile(learnedRef(s))));
+    ok(Array.isArray(a.masks)&&a.masks.length<=150000 && a.masks.every(s=>!!compile(learnedRef(s))));
+    if("extraction" in a){
+      ok(exact(a.extraction,["applied","pending","skipped"]));
+      const distinct=new Set();
+      for(const list of Object.values(a.extraction)){
+        ok(Array.isArray(list)&&list.length<=150000);
+        for(const expr of list){
+          ok(field(expr,240)&&!distinct.has(expr));
+          distinct.add(expr);
+        }
+      }
+    }
     if(a.at) ok(a.reviewer.trim() && a.seen.length===d.pages && d.items.every(resolved),"unfinished");
   }
   function resolved(row) {
@@ -2934,9 +3015,53 @@ IN THE SOFTWARE.
       r.kind==="exact"&&!r.alternative&&!(r.recognition&&(r.recognition.joined||r.recognition.score!==null&&r.recognition.score<70))&&!finalDecision(r)&&r.classes.some(c=>c.id!=="candidate"&&conforms(r.tag,c)) ?
       {...r,reviews:[...r.reviews,{action:"confirm",author,note,at,suggestion:""}]}:r)});
   }
-  function masksOf(report,standard) {
-    return [...new Set((report?.documents||[]).filter(d=>d.standard.package===standard.package)
-      .flatMap(d=>d.inspection?.masks||[]))].slice(0,200);
+  // Additional patterns are extraction hints, never a Standard approval.
+  // Folder and interactive review use the same selection and ordering.
+  function extractionPlan(project,standard,history=[],masks=[]){
+    const checked=new Set(masks),drafts=new Set();
+    for(const source of history){
+      if(source.project!==project || source.origin!=="Audit" ||
+          source.standard?.project!==standard.project ||
+          source.standard.package!==standard.package ||
+          source.standard.revision!==standard.revision)continue;
+      const target=source.checked?checked:drafts;
+      for(const expression of source.masks)target.add(expression);
+    }
+    const applied=[],skipped=[],pending=[...drafts].filter(s=>!checked.has(s)).sort();
+    const batches=[],ordered=[...checked].sort();
+    ok(ordered.length+pending.length<=150000,"limit");
+    for(let i=0;i<ordered.length;i+=200){
+      const batch=[];
+      for(const expression of ordered.slice(i,i+200)){
+        ok(field(expression,240),"badMask");
+        const machine=compile(learnedRef(expression));
+        if(!machine){skipped.push(expression);continue;}
+        applied.push(expression);
+        batch.push({expression,machine});
+      }
+      if(batch.length)batches.push(batch);
+    }
+    return {batches,usage:{applied,pending,skipped}};
+  }
+  function maskHistory(report){
+    return (report?.documents||[]).filter(d=>d.inspection?.masks.length).map(d=>({
+      project:report.project,origin:d.origin,standard:d.standard,masks:d.inspection.masks,checked:!!d.inspection.at
+    }));
+  }
+  function maskGroups(a){
+    const {applied=[],pending=[],skipped=[]}=a?.extraction||{};
+    return [["patternsUsed",applied],["patternsPending",pending],["patternsSkipped",skipped],
+      [a?.at?"patternsSaved":"patternsDraft",a?.masks||[]]].filter(([,list])=>list.length);
+  }
+  function renderMaskGroups(box,a,t,el){
+    for(const [code,patterns] of maskGroups(a)){
+      const details=el("details");
+      details.append(el("summary",t(code)+" · "+patterns.length));
+      details.ontoggle=()=>{
+        if(details.open && details.childElementCount===1)details.append(el("p",patterns.join(" · ")));
+      };
+      box.append(details);
+    }
   }
   function unionRect(a,b){
     const x=Math.min(a[0],b[0]),y=Math.min(a[1],b[1]);
@@ -3039,10 +3164,10 @@ IN THE SOFTWARE.
       return c === upper ? mapped : mapped.toLowerCase();
     });
   }
-  async function inspectPDF({name,revision="",bytes,standard,project,origin="Audit",masks=[]}) {
+  async function inspectPDF({name,revision="",bytes,standard,project,origin="Audit",masks=[],history=[]}) {
     const sha256=await hash(bytes);
     const locations=await recognize(bytes,await global.EDWallReadPDF(bytes));
-    return scan({name,revision,sha256,locations,project,origin,standard,masks});
+    return scan({name,revision,sha256,locations,project,origin,standard,masks,history});
   }
   // Self-contained Open XML workbook. All user input is inline text, never a formula.
   function workbook(doc,project,ru) {
@@ -3051,6 +3176,7 @@ IN THE SOFTWARE.
       [tr("Summary","Сводка"),[30,92],[
         [tr("Tag review","Нормоконтроль тегов"),docTitle(doc)],
         [tr("Project","Проект"),project],[tr("Revision","Редакция"),issue(doc)],
+        ...(a?.sequence?[[word(ru,"order"),a.sequence]]:[]),
         ["SHA-256",doc.sha256],["Standard",doc.standard.revision],
         [tr("Status","Статус"),word(ru,a?.at?"checked":"working")],
         [word(ru,"author"),a?.reviewer],[tr("Checked on","Дата проверки"),a?.at],
@@ -3061,7 +3187,7 @@ IN THE SOFTWARE.
         [word(ru,"documentNote"),a?.comment],["OCR",a?.ocr.join(", ")],
         [tr("Unreadable pages","Нечитаемые страницы"),doc.unreadable.join(", ")],
         ...doc.unsupported.map(s=>[tr("Check rule manually","Проверить правило вручную"),s]),
-        ...(a?.masks||[]).map(s=>[word(ru,"mask"),s])
+        ...maskGroups(a).flatMap(([code,list])=>list.map(s=>[word(ru,code),s]))
       ]],
       [tr("Findings","Все находки"),[9,12,23,24,36,25,36,25,24,45,23,29,57],[
         ru?["№","Страница","Тег","Источник","Проверка","Класс","Маска","Решение","Предложение","Замечание","Проверяющий","Дата","Фрагмент"]:
@@ -3177,6 +3303,7 @@ IN THE SOFTWARE.
     sheet();
     const a=doc.inspection;
     await line(docTitle(doc)+"   "+issue(doc),true);
+    if(a?.sequence)await line(word(ru,"order")+" · "+a.sequence);
     await line(tr("Project","Проект")+" · "+project+"   /   Standard "+doc.standard.revision);
     await line("SHA-256 · "+doc.sha256);
     await line([a?.at?tr("Checked","Проверен"):tr("In progress","В работе"),a?.reviewer,a?.at || new Date().toISOString()].filter(Boolean).join(" · "));
@@ -3187,6 +3314,10 @@ IN THE SOFTWARE.
     if(a?.ocr.length)await line(tr("OCR pages","Страницы с распознаванием")+" · "+a.ocr.join(", "));
     if(doc.unreadable.length)await line(tr("Pages without readable text","Страницы без читаемого текста")+" · "+doc.unreadable.join(", "));
     if(doc.unsupported.length)await line(tr("Check rules manually","Правила для ручной проверки")+" · "+doc.unsupported.join(", "));
+    for(const [code,patterns] of maskGroups(a)){
+      await line(word(ru,code)+" · "+patterns.length,true);
+      for(const pattern of patterns)await line(pattern);
+    }
     for(const [i,row] of doc.items.entries()){
       if(y>1500){await flush();sheet();}
       y+=17;ctx.fillStyle="#cadad3";ctx.fillRect(64,y-11,1112,2);y+=24;
@@ -3224,7 +3355,7 @@ IN THE SOFTWARE.
     append("trailer\n<< /Size "+offsets.length+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n");
     return new Blob(parts,{type:"application/pdf"});
   }
-  function scan({name,revision="",sha256,locations,project,standard,origin="Audit",masks=[]}) {
+  function scan({name,revision="",sha256,locations,project,standard,origin="Audit",masks=[],history=[]}) {
     const profile=prepare(standard);
     ok(Array.isArray(locations) && locations.length && locations.length<=500,"limit");
     const result=blank(project || profile.standard.project);
@@ -3232,7 +3363,8 @@ IN THE SOFTWARE.
       pages:locations.length,unreadable:[],unsupported:profile.unsupported,items:[]};
     doc.inspection={reviewer:"",comment:"",at:"",seen:[],ocr:[],masks:[],
       rules:profile.supported.map(entry=>entry.ref)};
-    const extra=masks.map(expression=>({expression,machine:compile(learnedRef(expression))})).filter(r=>r.machine);
+    const {batches,usage}=extractionPlan(result.project,profile.standard,history,masks);
+    if(Object.values(usage).some(list=>list.length))doc.inspection.extraction=usage;
     const cache=new Map();
     let budget=85000000, length=0;
     function classify(tag) {
@@ -3251,9 +3383,12 @@ IN THE SOFTWARE.
         if(edits<best){candidates.length=0;best=edits;}
         candidates.push(ref);
       }
-      if(!candidates.length)for(const rule of extra) {
-        budget-=rule.machine.max*word.length;ok(budget>=0,"complex");
-        if(distance(word,rule.machine,0)===0){candidates.push(learnedRef(rule.expression));best=1;break;}
+      // Classify each token once, even when several batches match the same position.
+      if(!candidates.length) search: for(const batch of batches)for(const {machine,expression} of batch){
+        if(word.length<machine.min || word.length>machine.max)continue;
+        if(!machine.sequence[0].optional && !machine.sequence[0].re.test(word[0]))continue;
+        budget-=machine.max*word.length;ok(budget>=0,"complex");
+        if(distance(word,machine,0)===0){candidates.push(learnedRef(expression));best=1;break search;}
       }
       const value=candidates.length ? {kind:best===0 ? "exact":"near",classes:candidates} : null;
       cache.set(tag,value);
@@ -3593,10 +3728,37 @@ function columnLabel(index) {
     }
     return diff;
   }
+  function edition(d){
+    return {document:d.name,revision:issue(d),sha256:d.sha256,publication:d.standard.package,
+      at:d.inspection.at,author:d.inspection.reviewer,number:docNumber(d),
+      ...(d.inspection.sequence?{sequence:d.inspection.sequence}:{})};
+  }
+  function comparePrior(a,b,byDate){
+    const sequence=Number(a.sequence||0)-Number(b.sequence||0);
+    if(sequence)return sequence;
+    if(!byDate){
+      const parts=entry=>entry.revision.toLowerCase().match(/[0-9]+|[^0-9]+/g)||[];
+      const left=parts(a),right=parts(b);
+      for(let i=0;i<Math.min(left.length,right.length);i++){
+        const x=left[i],y=right[i],nx=/^[0-9]/.test(x),ny=/^[0-9]/.test(y);
+        if(nx!==ny)return nx?-1:1;
+        const l=nx?BigInt(x):x,r=ny?BigInt(y):y;
+        if(l!==r)return l<r?-1:1;
+      }
+      if(left.length!==right.length)return left.length-right.length;
+    }
+    const id=e=>JSON.stringify([e.document,e.revision,e.sha256,e.publication]);
+    return Date.parse(a.at)-Date.parse(b.at)||(id(a)===id(b)?0:id(a)<id(b)?-1:1);
+  }
   function priorReview(state,doc){
-    return state.documents.filter(other=>docNumber(other)===docNumber(doc)&&key(other)!==key(doc)&&other.inspection?.at&&
-      (!doc.inspection?.at||Date.parse(other.inspection.at)<Date.parse(doc.inspection.at)))
-      .sort((a,b)=>Date.parse(b.inspection.at)-Date.parse(a.inspection.at))[0];
+    const others=state.documents.filter(other=>docNumber(other)===docNumber(doc)&&
+      key(other)!==key(doc)&&other.inspection?.at);
+    const current=doc.inspection?.at?edition(doc):null;
+    const entries=others.map(d=>({doc:d,entry:edition(d)}));
+    const byDate=[...entries.map(row=>row.entry),current].some(e=>e&&(!e.revision||e.revision===e.sha256.slice(0,12)));
+    const compare=global.EDWallLinks?.compareEditions||comparePrior;
+    return entries.filter(({entry})=>!current||compare(entry,current,byDate)<0)
+      .sort((a,b)=>compare(b.entry,a.entry,byDate))[0]?.doc;
   }
   function revisionLinks(state,doc,prior){
     const L=global.EDWallLinks;
@@ -3632,9 +3794,7 @@ function columnLabel(index) {
         prior=next;
       }
     }
-    const editions=report.documents.filter(d=>d.inspection?.at&&d.origin==="Audit").map(d=>({
-      document:d.name,revision:issue(d),sha256:d.sha256,publication:d.standard.package,
-      at:d.inspection.at,author:d.inspection.reviewer,number:docNumber(d)}));
+    const editions=report.documents.filter(d=>d.inspection?.at&&d.origin==="Audit").map(edition);
     if(editions.length)state.editions=editions;
     return L.validate(state);
   }
@@ -3729,7 +3889,13 @@ function columnLabel(index) {
     maskHelp:["Verify the spelling and extraction pattern. The pattern finds similar labels in this publication and cannot override Standard.",
       "Сверьте текст и маску извлечения. Маска помогает находить похожие обозначения в этой публикации. Правила Standard остаются в силе."],
     badMask:["Check the pattern against the selected text.","Проверьте соответствие маски выделенному тексту."],
-    learned:["Saved extraction patterns","Сохранённые маски извлечения"],
+    order:["Issue order","Порядок выпуска"],
+    orderError:["Use a positive whole number up to nine digits or leave the order blank.","Введите целое положительное число до девяти цифр или оставьте порядок пустым."],
+    patternsUsed:["Additional patterns used","Применённые дополнительные маски"],
+    patternsPending:["Not used · awaiting document review","Не применены · ожидают проверки документа"],
+    patternsSkipped:["Not used · unsupported pattern","Не применены · неподдерживаемые маски"],
+    patternsDraft:["Draft patterns for this document","Черновые маски этого документа"],
+    patternsSaved:["Patterns saved for subsequent checks","Маски для следующих проверок"],
     pagesLeft:["Review every page, including scans.","Просмотрите и отметьте все страницы, включая сканы."],
     unfinished:["Record a decision and comment for every unresolved tag.","Примите решение и запишите замечание для каждого необработанного тега."],
     describe:["Describe your manual check in the document comment.","Опишите ручную проверку в комментарии к документу."],
@@ -3785,11 +3951,7 @@ function columnLabel(index) {
     matches:["Exact","Точные"],deviations:["Review spelling","Проверить написание"],unmatched:["No tags found for these masks","Тегов по этим маскам не найдено"]
   };
   function word(ru,key){return (wording[key]||wording.invalid)[ru?1:0];}
-  function mount(opts) {
-    let registerFormat="json";
-    const displayProject=s=>/^[a-f0-9]{32,64}$/i.test(s) ? (ru()?"По идентификатору публикации":"Publication identifier") : s;
-    const ru=()=>opts.language?.()==="ru",t=k=>word(ru(),k);
-    const readOnly=()=>typeof opts.readOnly==="function" ? opts.readOnly() : !!opts.readOnly;
+  function reviewSurface(opts,t){
     const el=(name,text,cls)=>{
       const e=document.createElement(name);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;
     };
@@ -3902,6 +4064,146 @@ function columnLabel(index) {
     status.setAttribute("role","status");
     dialog.append(header,status,content,footer);
     shadow.append(dialog);document.body.append(shell);
+    return {el,button,bar,shell,shadow,dialog,header,status,content,footer};
+  }
+
+  async function collect(handle,prefix,files,depth=0) {
+    ok(depth<40 && files.length<=2000,"limit");
+    for await (const entry of handle.values()){
+      ok(files.length<2000,"limit");
+      const name=prefix+entry.name;
+      if(entry.kind==="directory")await collect(entry,name+"/",files,depth+1);
+      else if(/\.pdf$/i.test(name))files.push({name,handle:entry});
+    }
+  }
+
+  function pageControls({current,opts,readOnly,el,t,task,ui,bar,change,preview,list,content},
+                        doc,page,canvas,sheet,controls) {
+    const state=current(),index=state.documents.indexOf(doc);
+    const a=doc.inspection;
+    const edit=opts.module==="Audit" && a && !a.at && !readOnly();
+    const go=n=>preview(doc,null,n);
+    const entry=el("input");
+    entry.type="number";entry.min=1;entry.max=doc.pages;entry.value=page;entry.style.width="78px";
+    entry.setAttribute("aria-label",t("page"));
+    entry.onchange=task(()=>entry.value && entry.reportValidity() && go(+entry.value));
+    const back=ui("Previous page","Предыдущая страница",()=>go(page-1));
+    const next=ui("Next page","Следующая страница",()=>go(page+1));
+    back.disabled=page===1;next.disabled=page===doc.pages;
+    const nav=bar(back,entry,el("span"," / "+doc.pages),next);
+    if(edit) {
+      const seen=a.seen.includes(page);
+      const confirm=ui("Page reviewed","Страница просмотрена",async()=>{
+        await change(state,()=>update(state,index,{seen:[...new Set([...a.seen,page])]}));
+        const saved=current().documents[index];
+        const missing=Array.from({length:doc.pages},(_,i)=>i+1).find(n=>!saved.inspection.seen.includes(n));
+        if(missing)await preview(saved,null,missing);else list();
+      },"active");
+      if(seen)confirm.textContent="✓ "+t("seen");
+      nav.append(confirm);
+    }
+    if(a?.ocr.includes(page))nav.append(el("strong","OCR"));
+    content.insertBefore(nav,sheet);
+    const help=el("p",t("legend"));content.insertBefore(help,sheet);
+    if(!edit)return;
+    const tray=el("div");content.insertBefore(tray,sheet);
+    let drawing=false,origin,rect;
+    const mark=el("div",null,"frame");mark.hidden=true;
+    const frame=el("div",null,"surface");
+    sheet.replaceChildren(frame);frame.append(canvas,mark);
+    const toggle=ui("Draw a box","Обвести тег",async()=>{
+      drawing=!drawing;
+      canvas.style.touchAction=drawing?"none":"auto";canvas.style.cursor=drawing?"crosshair":"";
+      toggle.textContent=drawing?t("cancelDraw"):t("draw");
+      tray.replaceChildren(el("p",drawing?t("drawHelp"):""));mark.hidden=true;
+    });
+    controls.append(toggle);
+    const coord=e=>{
+      const b=canvas.getBoundingClientRect(),bound=v=>Math.max(0,Math.min(1,v));
+      return [bound((e.clientX-b.left)/b.width),bound((e.clientY-b.top)/b.height)];
+    };
+    canvas.onpointerdown=e=>{
+      if(!drawing || e.button!==0)return;
+      origin=coord(e);canvas.setPointerCapture(e.pointerId);e.preventDefault();
+    };
+    function move(e){
+      if(!origin)return;
+      const [x,y]=coord(e);
+      rect=[Math.min(origin[0],x),Math.min(origin[1],y),Math.abs(x-origin[0]),Math.abs(y-origin[1])];
+      mark.hidden=false;
+      ["left","top","width","height"].forEach((name,i)=>mark.style[name]=(rect[i]*100)+"%");
+    }
+    canvas.onpointermove=move;
+    canvas.onpointercancel=()=>{origin=null;mark.hidden=true;};
+    canvas.onpointerup=e=>{
+      if(!origin)return;
+      move(e);origin=null;
+      if(rect[2]*canvas.width<5 || rect[3]*canvas.height<4){mark.hidden=true;return;}
+      drawing=false;canvas.style.cursor="";canvas.style.touchAction="auto";toggle.textContent=t("draw");
+      const text=el("input"),mask=el("input");
+      text.placeholder=t("tag");text.maxLength=128;text.setAttribute("aria-label",t("tag"));
+      mask.placeholder=t("mask");mask.maxLength=240;mask.setAttribute("aria-label",t("mask"));
+      text.oninput=()=>{mask.value="^"+pattern(text.value.trim())+"$";};
+      const save=ui("Add to report","Добавить в отчёт",async()=>{
+        await change(state,()=>manual(state,index,page,rect,text.value.trim(),mask.value.trim()));
+        const saved=current().documents[index];
+        await preview(saved,saved.items.at(-1));
+      },"active");
+      tray.replaceChildren(el("p",t("maskHelp")),bar(text,mask,save));
+      text.focus();
+      const clip=document.createElement("canvas");
+      clip.width=Math.ceil(rect[2]*canvas.width);clip.height=Math.ceil(rect[3]*canvas.height);
+      clip.getContext("2d").drawImage(canvas,-rect[0]*canvas.width,-rect[1]*canvas.height);
+      global.EDWallOCR?.(clip,{single:true,language:"eng+rus"}).then(words=>{
+        if(!text.value && text.isConnected){text.value=latinTag(words.map(w=>w.text).join("").trim());text.oninput();}
+      }).catch(()=>{});
+    };
+  }
+
+  function showDecisionForm({snapshot,el,t,content,dialog,button,list,opts,readOnly,reviewer,task,submitRecord},d,i){
+    const doc=snapshot.documents[d],item=doc.items[i];
+    const form=el("form");
+    function field(name,type,cap) {
+      const label=el("label",t(name)),input=el(type);
+      input.maxLength=cap;label.append(input);form.append(label);
+      return input;
+    }
+    content.replaceChildren(button("back",list),el("h3",item.tag+" · "+doc.name+" · "+t("page")+" "+item.page),
+      el("p",t(item.kind),item.kind==="near"?"warn":"ok"),el("p",item.fragment));
+    for (const c of item.classes)content.append(el("p",c.code+" · "+c.name+" · "+c.expression));
+    for(const r of item.reviews)content.append(el("h3",t(r.action)+" · "+r.author+" · "+r.at),el("p",[r.note,r.suggestion].filter(Boolean).join(" → ")));
+    if(opts.module==="Audit" && !readOnly() && !doc.inspection?.at){
+      const action=field("review","select",0);
+      for(const code of ["comment","correct","confirm","reject"]){
+        if(code==="confirm"&&item.kind!=="exact")continue;
+        const option=el("option",t(code));option.value=code;action.append(option);
+      }
+      const author=field("author","input",512),note=field("comment","textarea",4096),suggestion=field("suggestion","input",128);
+      author.value=opts.user||reviewer||doc.inspection?.reviewer||"";author.readOnly=!!opts.user;
+      author.required=note.required=true;
+      suggestion.parentElement.hidden=true;
+      action.onchange=()=>{suggestion.required=action.value==="correct";suggestion.parentElement.hidden=!suggestion.required;};
+      const submit=el("button",t("save"),"active");submit.type="submit";form.append(submit);
+      form.onsubmit=e=>{
+        e.preventDefault();
+        task(async()=>{
+          const record={action:action.value,at:new Date().toISOString(),author:author.value.trim(),
+            note:note.value.trim(),suggestion:suggestion.required?suggestion.value.trim():""};
+          await submitRecord(record);
+          list();
+        })();
+      };
+      content.append(form);
+    }else content.append(el("p",doc.inspection?.at?t("checked"):t("openAudit")));
+    dialog.scrollTop=0;
+  }
+
+  function mount(opts) {
+    let registerFormat="json";
+    const displayProject=s=>/^[a-f0-9]{32,64}$/i.test(s) ? (ru()?"По идентификатору публикации":"Publication identifier") : s;
+    const ru=()=>opts.language?.()==="ru",t=k=>word(ru(),k);
+    const readOnly=()=>typeof opts.readOnly==="function" ? opts.readOnly() : !!opts.readOnly;
+    const {el,button,bar,shell,shadow,dialog,header,status,content,footer}=reviewSurface(opts,t);
     let loaded=null,report=null,version=0,queue=Promise.resolve(),folder=null,timer=null,next=0,minutes=15;
     let query="",filter="all",start=0,issues=[],lastCount=0,viewing=false,generation=0;
     const pending=new Map(),originals=new Map(),known=new Map();
@@ -3982,7 +4284,7 @@ function columnLabel(index) {
       if(existing){cache(existing,src);pending.delete(signature);label();return current();}
       if(!src.locations?.length)src.locations=await (opts.extract || global.EDWallReadPDF)(src.bytes);
       src.locations=await recognize(src.bytes,src.locations,(i,n)=>announce(t("ocr")+" "+i+" / "+n));
-      src.masks=masksOf(current(),standard);
+      src.history=maskHistory(current());
       fresh(token);
       const nextReport=scan({...src,origin:opts.module,project:app() || current()?.project || standard.project,standard:data});
       await store(combine(current(),nextReport),token);
@@ -4024,15 +4326,6 @@ function columnLabel(index) {
     }
     function stop(){
       clearTimeout(timer);timer=null;next=0;
-    }
-    async function collect(handle,prefix,files,depth=0) {
-      ok(depth<40 && files.length<=2000,"limit");
-      for await (const entry of handle.values()){
-        ok(files.length<2000,"limit");
-        const name=prefix+entry.name;
-        if(entry.kind==="directory")await collect(entry,name+"/",files,depth+1);
-        else if(/\.pdf$/i.test(name))files.push({name,handle:entry});
-      }
     }
     function checkFolder() {
       const dir=folder;
@@ -4136,7 +4429,8 @@ function columnLabel(index) {
     const selectedIndex=s=>Math.max(0,s.documents.findIndex(d=>key(d)===selectedDoc));
     function revisionLabel(doc){
       const value=issue(doc);
-      return value&&value!==doc.sha256.slice(0,12)?tr("Revision ","Редакция ")+value:tr("Unnumbered revision","Редакция без номера");
+      const label=value&&value!==doc.sha256.slice(0,12)?tr("Revision ","Редакция ")+value:tr("Unnumbered revision","Редакция без номера");
+      return doc.inspection?.sequence?label+" · "+t("order")+" "+doc.inspection.sequence:label;
     }
     function docTools(state){
       const index=selectedIndex(state), doc=state.documents[index], a=doc.inspection;
@@ -4185,14 +4479,20 @@ function columnLabel(index) {
         box.append(el("p",t("seen")+" "+a.seen.length+" / "+doc.pages+"     ·     "+t("status")+" "+pending+
           (a.ocr.length?"     ·     OCR "+a.ocr.join(", "):"")));
         if(a.ocr.length)box.append(el("p",t("ocrHelp")));
-        if(a.masks.length)box.append(el("p",t("learned")+" "+a.masks.join(" · ")));
+        renderMaskGroups(box,a,t,el);
       }
       const actions=bar(ui("Review pages","Просмотреть страницы",()=>preview(doc,null,
         Array.from({length:doc.pages},(_,i)=>i+1).find(n=>!a?.seen.includes(n))||1),"active"));
       box.append(actions);
-      const number=el("input"),revision=el("input");
+      const number=el("input"),revision=el("input"),sequence=el("input");
       number.value=docNumber(doc);revision.value=issue(doc);
-      const identification=()=>({number:number.value.trim()||doc.name,issue:revision.value.trim()});
+      sequence.value=a?.sequence||"";sequence.inputMode="numeric";
+      sequence.placeholder=tr("Automatic","Автоматически");
+      const identification=()=>{
+        const order=sequence.value.trim();
+        ok(!order||/^[1-9][0-9]{0,8}$/.test(order),"orderError");
+        return {number:number.value.trim()||doc.name,issue:revision.value.trim(),sequence:order};
+      };
       const fields=()=>({...identification(),reviewer:opts.user || reviewer.trim(),comment:dirtyComment?.doc===key(doc)?dirtyComment.value:a?.comment||""});
       const withFields=()=>a&&!a.at?{...doc,inspection:{...a,...fields()}}:doc;
       if(a && audit && !a.at){
@@ -4211,13 +4511,14 @@ function columnLabel(index) {
           return accept(update(state,index,fields()),index,who,tr("Matches Standard","Соответствует Standard"));
         })));
         const identity=bar();
-        for(const [input,title] of [[number,tr("Document number","Номер документа")],[revision,tr("Document revision","Ревизия документа")]]){
+        for(const [input,title] of [[number,tr("Document number","Номер документа")],[revision,tr("Document revision","Ревизия документа")],[sequence,t("order")]]){
           const label=el("label",title+" ");
-          input.maxLength=512;input.setAttribute("aria-label",title);
+          input.maxLength=input===sequence?9:512;input.setAttribute("aria-label",title);
           label.append(input);identity.append(label);
         }
         identity.append(ui("Save revision","Сохранить ревизию",persist));
-        box.append(identity);
+        box.append(identity,el("small",tr("A higher order takes priority. Leave blank for automatic ordering.",
+          "Больший номер имеет приоритет. Оставьте поле пустым для автоматического выбора.")));
         box.append(bar(author,comment,ui("Save note","Сохранить комментарий",persist)));
       }else if(a){
         box.append(el("p",[a.reviewer,a.at,a.comment].filter(Boolean).join(" · ")));
@@ -4273,130 +4574,21 @@ function columnLabel(index) {
       }
       box.append(delivery);content.append(box);
     }
-    function navigation(doc,item,page,canvas,sheet,controls) {
-      const state=current(),index=state.documents.indexOf(doc);
-      const a=doc.inspection;
-      const edit=opts.module==="Audit" && a && !a.at && !readOnly();
-      const go=n=>preview(doc,null,n);
-      const entry=el("input");
-      entry.type="number";entry.min=1;entry.max=doc.pages;entry.value=page;entry.style.width="78px";
-      entry.setAttribute("aria-label",t("page"));
-      entry.onchange=task(()=>entry.value && entry.reportValidity() && go(+entry.value));
-      const back=ui("Previous page","Предыдущая страница",()=>go(page-1));
-      const next=ui("Next page","Следующая страница",()=>go(page+1));
-      back.disabled=page===1;next.disabled=page===doc.pages;
-      const nav=bar(back,entry,el("span"," / "+doc.pages),next);
-      if(edit) {
-        const seen=a.seen.includes(page);
-        const confirm=ui("Page reviewed","Страница просмотрена",async()=>{
-          await change(state,()=>update(state,index,{seen:[...new Set([...a.seen,page])]}));
-          const saved=current().documents[index];
-          const missing=Array.from({length:doc.pages},(_,i)=>i+1).find(n=>!saved.inspection.seen.includes(n));
-          if(missing)await preview(saved,null,missing);else list();
-        },"active");
-        if(seen)confirm.textContent="✓ "+t("seen");
-        nav.append(confirm);
-      }
-      if(a?.ocr.includes(page))nav.append(el("strong","OCR"));
-      content.insertBefore(nav,sheet);
-      const help=el("p",t("legend"));content.insertBefore(help,sheet);
-      if(!edit)return;
-      const tray=el("div");content.insertBefore(tray,sheet);
-      let drawing=false,origin,rect;
-      const mark=el("div",null,"frame");mark.hidden=true;
-      const frame=el("div",null,"surface");
-      sheet.replaceChildren(frame);frame.append(canvas,mark);
-      const toggle=ui("Draw a box","Обвести тег",async()=>{
-        drawing=!drawing;
-        canvas.style.touchAction=drawing?"none":"auto";canvas.style.cursor=drawing?"crosshair":"";
-        toggle.textContent=drawing?t("cancelDraw"):t("draw");
-        tray.replaceChildren(el("p",drawing?t("drawHelp"):""));mark.hidden=true;
-      });
-      controls.append(toggle);
-      const coord=e=>{
-        const b=canvas.getBoundingClientRect(),bound=v=>Math.max(0,Math.min(1,v));
-        return [bound((e.clientX-b.left)/b.width),bound((e.clientY-b.top)/b.height)];
-      };
-      canvas.onpointerdown=e=>{
-        if(!drawing || e.button!==0)return;
-        origin=coord(e);canvas.setPointerCapture(e.pointerId);e.preventDefault();
-      };
-      function move(e){
-        if(!origin)return;
-        const [x,y]=coord(e);
-        rect=[Math.min(origin[0],x),Math.min(origin[1],y),Math.abs(x-origin[0]),Math.abs(y-origin[1])];
-        mark.hidden=false;
-        ["left","top","width","height"].forEach((name,i)=>mark.style[name]=(rect[i]*100)+"%");
-      }
-      canvas.onpointermove=move;
-      canvas.onpointercancel=()=>{origin=null;mark.hidden=true;};
-      canvas.onpointerup=e=>{
-        if(!origin)return;
-        move(e);origin=null;
-        if(rect[2]*canvas.width<5 || rect[3]*canvas.height<4){mark.hidden=true;return;}
-        drawing=false;canvas.style.cursor="";canvas.style.touchAction="auto";toggle.textContent=t("draw");
-        const text=el("input"),mask=el("input");
-        text.placeholder=t("tag");text.maxLength=128;text.setAttribute("aria-label",t("tag"));
-        mask.placeholder=t("mask");mask.maxLength=240;mask.setAttribute("aria-label",t("mask"));
-        text.oninput=()=>{mask.value="^"+pattern(text.value.trim())+"$";};
-        const save=ui("Add to report","Добавить в отчёт",async()=>{
-          await change(state,()=>manual(state,index,page,rect,text.value.trim(),mask.value.trim()));
-          const saved=current().documents[index];
-          await preview(saved,saved.items.at(-1));
-        },"active");
-        tray.replaceChildren(el("p",t("maskHelp")),bar(text,mask,save));
-        text.focus();
-        const clip=document.createElement("canvas");
-        clip.width=Math.ceil(rect[2]*canvas.width);clip.height=Math.ceil(rect[3]*canvas.height);
-        clip.getContext("2d").drawImage(canvas,-rect[0]*canvas.width,-rect[1]*canvas.height);
-        global.EDWallOCR?.(clip,{single:true,language:"eng+rus"}).then(words=>{
-          if(!text.value && text.isConnected){text.value=latinTag(words.map(w=>w.text).join("").trim());text.oninput();}
-        }).catch(()=>{});
-      };
+    function navigation(doc,item,page,canvas,sheet,controls){
+      pageControls({current,opts,readOnly,el,t,task,ui,bar,change,preview,list,content},doc,page,canvas,sheet,controls);
     }
     function reviewForm(d,i){
       viewing=true;
       const snapshot=current();
-      const doc=snapshot.documents[d],item=doc.items[i];
-      const form=el("form");
-      function field(name,type,cap) {
-        const label=el("label",t(name)),input=el(type);
-        input.maxLength=cap;label.append(input);form.append(label);
-        return input;
+      async function submitRecord(record){
+        await enqueue(async token=>{
+          ok(JSON.stringify(snapshot)===JSON.stringify(current()),"changed");
+          reviewer=record.author;
+          const reviewed=review(snapshot,d,i,record);
+          await store(snapshot.documents[d].inspection?update(reviewed,d,{reviewer}):reviewed,token);
+        });
       }
-      content.replaceChildren(button("back",list),el("h3",item.tag+" · "+doc.name+" · "+t("page")+" "+item.page),
-        el("p",t(item.kind),item.kind==="near"?"warn":"ok"),el("p",item.fragment));
-      for (const c of item.classes)content.append(el("p",c.code+" · "+c.name+" · "+c.expression));
-      for(const r of item.reviews)content.append(el("h3",t(r.action)+" · "+r.author+" · "+r.at),el("p",[r.note,r.suggestion].filter(Boolean).join(" → ")));
-      if(opts.module==="Audit" && !readOnly() && !doc.inspection?.at){
-        const action=field("review","select",0);
-        for(const code of ["comment","correct","confirm","reject"]){
-          if(code==="confirm"&&item.kind!=="exact")continue;
-          const option=el("option",t(code));option.value=code;action.append(option);
-        }
-        const author=field("author","input",512),note=field("comment","textarea",4096),suggestion=field("suggestion","input",128);
-        author.value=opts.user||reviewer||doc.inspection?.reviewer||"";author.readOnly=!!opts.user;
-        author.required=note.required=true;
-        suggestion.parentElement.hidden=true;
-        action.onchange=()=>{suggestion.required=action.value==="correct";suggestion.parentElement.hidden=!suggestion.required;};
-        const submit=el("button",t("save"),"active");submit.type="submit";form.append(submit);
-        form.onsubmit=e=>{
-          e.preventDefault();
-          task(async()=>{
-            const record={action:action.value,at:new Date().toISOString(),author:author.value.trim(),
-              note:note.value.trim(),suggestion:suggestion.required?suggestion.value.trim():""};
-            await enqueue(async token=>{
-              ok(JSON.stringify(snapshot)===JSON.stringify(current()),"changed");
-              reviewer=record.author;
-              const reviewed=review(snapshot,d,i,record);
-              await store(doc.inspection?update(reviewed,d,{reviewer}):reviewed,token);
-            });
-            list();
-          })();
-        };
-        content.append(form);
-      }else content.append(el("p",doc.inspection?.at?t("checked"):t("openAudit")));
-      dialog.scrollTop=0;
+      showDecisionForm({snapshot,el,t,content,dialog,button,list,opts,readOnly,reviewer,task,submitRecord},d,i);
     }
     async function preview(doc,item,page=item?.page||1){
       const token=epoch(),turn=++generation;
@@ -4649,7 +4841,7 @@ function columnLabel(index) {
       report=next;label();
     },applyStandard,clear,current,checkFolder,scan:src=>enqueue(token=>ingest(src,token))};
   }
-  global.EDWallPDF=Object.freeze({wordBox,recognize,revisionDiff,revisionLinks,scan,prepare,validate,combine,review,pack,unpack,toLinks,checkedRegistry,inspectPDF,manual,update,accept,attachment,workbook,publication,csv,mount});
+  global.EDWallPDF=Object.freeze({priorReview,maskHistory,wordBox,recognize,revisionDiff,revisionLinks,scan,prepare,validate,combine,review,pack,unpack,toLinks,checkedRegistry,inspectPDF,manual,update,accept,attachment,workbook,publication,csv,mount});
 })(globalThis);
 
 const moduleIds = new Set(["Standard", "Audit", "3D", "Handover"]);

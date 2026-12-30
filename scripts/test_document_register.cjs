@@ -62,3 +62,36 @@ run().then(() => console.log("PDF review and document register checks passed."))
   console.error(error);
   process.exitCode = 1;
 });
+
+// Exercise the same drawing in every input order, including a revision with no tags.
+function testRevisionOrder(L) {
+  const project = "[N-01] Station";
+  const orders = [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+  for (const indices of orders) {
+    for (const numbered of [false, true]) {
+      const editions = indices.map(i => ({
+        document:"Sheet"+i+".pdf", revision:["A9","A10","A11"][i], number:"D-100",
+        publication:"a".repeat(64), at:"2030-01-01T00:00:00Z", author:"Engineer",
+        sha256:String(i+1).repeat(64), ...(numbered ? {sequence:String(3-i)} : {})
+      }));
+      const events = editions.map(({document,revision,sha256,at,publication}) => ({
+        id:"review-pdf:"+JSON.stringify(["Audit",sha256,document,revision,publication,1,27]),
+        parent:"", tag:"P-101", document, revision, origin:"mention", module:"Audit",
+        sha256, page:1, locator:"27", fragment:"P-101", author:"", at, note:"", action:"found"
+      }));
+      const packet = {...L.empty(project), editions, events};
+      const state = L.merge(L.empty("[N-01] Renamed"),packet);
+      const current = L.rows(state).filter(row => !row.historic);
+      assert.equal(current.length,1);
+      assert.equal(current[0].revision,numbered ? "A9" : "A11");
+      const unchanged = L.empty("[N-02] Station");
+      assert.throws(() => L.merge(unchanged,packet));
+      assert.equal(unchanged.events.length,0);
+      const older = events.filter(e => e.revision!==current[0].revision);
+      const rows = L.rows(L.merge(L.empty(project),{...packet,events:older}));
+      assert.equal(rows.length,2);
+      assert(rows.every(row => row.historic));
+    }
+  }
+}
+testRevisionOrder(L);
