@@ -3469,7 +3469,6 @@ IN THE SOFTWARE.
     return validate(result);
   }
 
-
 "use strict";
 
 const sheetNS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -3702,7 +3701,6 @@ function columnLabel(index) {
     return label;
 }
 
-
   const docNumber=d=>d.inspection?.number||d.name;
   const issue=d=>d.inspection?.issue??d.revision;
   const docTitle=d=>[docNumber(d)!==d.name?docNumber(d):"",d.name].filter(Boolean).join(" · ");
@@ -3877,7 +3875,6 @@ function columnLabel(index) {
     const quote=v=>'"'+String(v).replace(/^(?=\s*[=+\-@])/, "'").replaceAll('"','""')+'"';
     return "\uFEFF"+rows.map(r=>Array.from({length:16},(_,i)=>quote(r[i]??"")).join(",")).join("\r\n");
   }
-
 
   const wording={
     working:["In progress","В работе"],checked:["Checked","Проверен"],
@@ -4198,6 +4195,118 @@ function columnLabel(index) {
     dialog.scrollTop=0;
   }
 
+  async function readSource(input) {
+    const src={...input};
+    if(src.file) {
+      ok(src.file.size<=128*1024*1024,"limit");
+      src.bytes=await src.file.arrayBuffer();
+    }
+    if(src.bytes) {
+      src.bytes=new Uint8Array(src.bytes);
+      ok(src.bytes.length<=128*1024*1024,"limit");
+      const digest=await hash(src.bytes);
+      ok(!src.sha256 || src.sha256===digest,"digest");
+      src.sha256=digest;
+    }
+    ok(digest(src.sha256));
+    return src;
+  }
+
+  function markPage(ctx,canvas,doc,item,page,marks,text) {
+    const onPage=doc.items.filter(row=>row.page===page&&!row.box);
+    const targets=[];
+    let cursor=0;
+    for(const m of marks){
+      while(cursor<onPage.length && onPage[cursor].offset+onPage[cursor].tag.length<=m.at)cursor++;
+      for(let i=cursor;i<onPage.length && onPage[i].offset<m.at+m.length;i++){
+        const r=onPage[i],end=r.offset+r.tag.length;
+        if(end<=m.at || text.slice(r.offset,end)!==r.tag)continue;
+        const x=Math.max(0,r.offset-m.at),len=Math.min(m.length,end-m.at)-x;
+        // Use proportional advances calibrated to the PDF run width.
+        // This also works for rotated labels and multi-run matches.
+        ctx.font="100px Arial, sans-serif";
+        const line=text.slice(m.at,m.at+m.length);
+        const total=ctx.measureText(line).width;
+        const pos=k=>total?ctx.measureText(line.slice(0,k)).width*m.width/total:k*m.width/m.length;
+        const left=pos(x),width=Math.max(3,pos(x+len)-left);
+        const top=-m.height*m.ascent;
+        ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m.angle);
+        ctx.fillStyle=r===item?"#ffbd0080":r.kind==="exact"?"#26b78c52":"#ef695857";
+        ctx.fillRect(left-1,top-1,width+2,m.height+2);
+        if(r===item){
+          ctx.strokeStyle="#a04004";ctx.lineWidth=2;ctx.strokeRect(left-2,top-2,width+4,m.height+4);
+          targets.push({x:m.x+(left+width/2)*Math.cos(m.angle),y:m.y+(left+width/2)*Math.sin(m.angle)});
+        }
+        ctx.restore();
+      }
+    }
+    for(const r of doc.items.filter(r=>r.page===page&&r.box)) {
+      const [x,y,w,h]=r.box.map((v,i)=>v*(i%2?canvas.height:canvas.width));
+      ctx.fillStyle=r===item?"#ffbd0080":r.kind==="exact"?"#26b78c52":"#ef695857";
+      ctx.fillRect(x,y,w,h);
+      ctx.strokeStyle=r===item?"#a04004":r.kind==="exact"?"#136545":"#b44331";
+      ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);
+      if(r===item)targets.push({x:x+w/2,y:y+h/2});
+    }
+    if(!item)targets.push({x:0,y:0});
+    ok(targets.length,"changed");
+    return targets;
+  }
+
+  function reportDownloads({tr,bar,ui,download,ru},doc,withFields,project) {
+    const exportName=doc.name.split(/[\\/]/).pop().replace(/\.pdf$/i,"").replace(/[<>:"|?*]/g,"_").slice(0,80)+tr(" - tag review"," - проверка тегов");
+    return bar(ui("Download report (PDF)","Скачать отчёт (PDF)",async()=>{
+      const body=await attachment(withFields(),project(),ru());
+      download(exportName+".pdf",body);
+    }),ui("Download report (Excel)","Скачать отчёт (Excel)",()=>{
+      download(exportName+".xlsx",workbook(withFields(),project(),ru()));
+    }));
+  }
+
+  function reviewRow({el,t,tr,bar,button,task,preview,reviewForm},doc,row,d,i) {
+    const article=el("article",null,row.kind),name=el("div"),rule=el("details");
+    const location=[t("page")+" "+row.page,doc.name,doc.revision].filter(Boolean).join(" · ");
+    const where=el("p",location,"where");where.title=location;
+    name.append(el("strong",row.tag));
+    if(row.alternative)name.append(el("span",tr("Check against OCR","Сверить с OCR")+" · "+row.alternative,"method"));
+    if(row.method)name.append(el("span",row.method==="ocr"?"OCR":t("manual"),"method"));
+    if(row.recognition){
+      const r=row.recognition;
+      name.append(el("span",[r.score!==null?r.score+"%":"",r.turn?r.turn+"°":"",
+        r.joined?tr("Joined","Составной"):"",r.hybrid?tr("Image only","Только на изображении"):"",
+        r.score!==null&&r.score<70?tr("Check reading","Проверьте чтение"):""].filter(Boolean).join(" · "),"method"));
+    }
+    name.append(where);
+    const summary=el("summary",row.kind==="near"?tr("Check spelling","Проверить написание"):t("exact"),row.kind==="near"?"warn":"ok");
+    summary.title=t(row.kind);
+    rule.append(summary);
+    if(row.kind==="near")rule.append(el("p",t("near"),"warn"));
+    rule.append(el("span",row.classes.map(c=>c.code).join(" · ")));
+    for(const c of row.classes)rule.append(el("p",c.code+" · "+c.name+" · "+c.expression));
+    const last=row.reviews.at(-1),decision=last?el("details",null,"decision"):el("span",t("status"),"pending");
+    if(last){
+      const verdict=last.action==="confirm"?tr("Accepted","Принят"):last.action==="reject"?tr("Rejected","Отклонён"):
+        last.action==="correct"?tr("Correction","Исправление"):t("comment");
+      decision.append(el("summary",verdict,last.action==="confirm"?"ok":"warn"),
+        el("p",t(last.action)+" · "+last.author),el("p",last.note));
+      if(last.suggestion)decision.append(el("p","→ "+last.suggestion));
+    }
+    article.append(name,rule,decision,bar(button("view",task(()=>preview(doc,row))),button("review",()=>reviewForm(d,i))));
+    return article;
+  }
+
+  function matchingRows(rows,filter,query) {
+    const value=query.toLowerCase(),matches=text=>text.toLowerCase().includes(value);
+    if(filter==="all" && !value)return rows;
+    return rows.filter(({doc,row})=>{
+      if(filter==="status" || filter==="reviewed"){
+        if(resolved(row)!==(filter==="reviewed"))return false;
+      } else if(filter!=="all" && row.kind!==filter)return false;
+      return !value || matches(doc.name) || matches(row.tag) ||
+        row.classes.some(c=>matches(c.code)||matches(c.name));
+    });
+  }
+
   function mount(opts) {
     let registerFormat="json";
     const displayProject=s=>/^[a-f0-9]{32,64}$/i.test(s) ? (ru()?"По идентификатору публикации":"Publication identifier") : s;
@@ -4244,30 +4353,19 @@ function columnLabel(index) {
       await opts.set?.(validate(nextReport));fresh(token);report=nextReport;label();
     }
     function cache(doc,src) {
-      if(src.bytes || src.file) {
-        originals.set(doc.sha256,src.file || src.bytes);
-        let size=0;
-        for(const [digest,value] of [...originals].reverse()){
-          if(!(value instanceof Blob))size+=value.byteLength;
-          if(size>192*1024*1024)originals.delete(digest);
-        }
+      if(!src.bytes && !src.file)return;
+      originals.set(doc.sha256,src.file || src.bytes);
+      let size=0;
+      for(const [digest,value] of [...originals].reverse()){
+        if(!(value instanceof Blob))size+=value.byteLength;
+        if(size>192*1024*1024)originals.delete(digest);
       }
     }
     async function ingest(input,token,profile) {
       fresh(token);ok(!readOnly(),"changed");
-      const src={...input};
-      if(src.file) {
-        ok(src.file.size<=128*1024*1024,"limit");
-        src.bytes=new Uint8Array(await src.file.arrayBuffer());
-      }
-      if(src.bytes) {
-        src.bytes=new Uint8Array(src.bytes);
-        ok(src.bytes.length<=128*1024*1024,"limit");
-        const digest=await hash(src.bytes);
-        ok(!src.sha256 || src.sha256===digest,"digest");
-        src.sha256=digest;
-      }
-      ok(digest(src.sha256));
+      return processSource(await readSource(input),token,profile);
+    }
+    async function processSource(src,token,profile) {
       const signature=JSON.stringify([src.name,src.revision || "",src.sha256]);
       const data=profile || await normalize();
       fresh(token);
@@ -4280,7 +4378,8 @@ function columnLabel(index) {
         return current();
       }
       const standard=prepare(data).standard;
-      const existing=current()?.documents.find(d=>key(d)===key({...src,revision:String(src.revision||""),standard}));
+      const identity=key({...src,revision:String(src.revision||""),standard});
+      const existing=current()?.documents.find(d=>key(d)===identity);
       if(existing){cache(existing,src);pending.delete(signature);label();return current();}
       if(!src.locations?.length)src.locations=await (opts.extract || global.EDWallReadPDF)(src.bytes);
       src.locations=await recognize(src.bytes,src.locations,(i,n)=>announce(t("ocr")+" "+i+" / "+n));
@@ -4294,22 +4393,25 @@ function columnLabel(index) {
       return current();
     }
 
-
-    async function processBatch(inputs,token,data) {
+    async function processBatch(inputs,token,data,dir=null) {
       fresh(token);
+      const publication=dir && (data?.ClassRules || data?.masks) ? prepare(data).standard.package:"";
       issues=[];lastCount=0;
       for(const src of inputs){
         fresh(token);
+        if(dir)ok(dir===folder,"changed");
         try {
-          await ingest(src,token,data);lastCount++;
+          if(dir)await processEntry(src,token,data,publication);
+          else await ingest(src,token,data);
+          lastCount++;
         } catch(error) {
           fresh(token);issues.push(src.name+" · "+errorText(error));
         }
-        if(dialog.open)announce(t("reading")+" "+lastCount+" / "+inputs.length);
+        if(!dir && dialog.open)announce(t("reading")+" "+lastCount+" / "+inputs.length);
       }
-      label();
+      fresh(token);label();
       if(dialog.open && !viewing)list();
-      return current();
+      return dir?lastCount:current();
     }
     function applyStandard(data) {
       return enqueue(async token=>{
@@ -4327,6 +4429,17 @@ function columnLabel(index) {
     function stop(){
       clearTimeout(timer);timer=null;next=0;
     }
+    async function processEntry({handle,name},token,data,publication) {
+      // Compare content even when a replacement keeps the old size and timestamp.
+      const src=await readSource({file:await handle.getFile(),name,revision:""});
+      fresh(token);
+      const signature=src.sha256+":"+publication;
+      if(known.get(name)===signature)return;
+      ok(!readOnly(),"changed");
+      delete src.file; // Keep the exact bytes even if the file is replaced.
+      await processSource(src,token,data);
+      known.set(name,signature);
+    }
     function checkFolder() {
       const dir=folder;
       return enqueue(async token=>{
@@ -4334,29 +4447,7 @@ function columnLabel(index) {
         const files=[];
         await collect(dir,dir.name+"/",files);
         fresh(token);ok(dir===folder,"changed");
-        const data=await normalize();
-        const publication=data && (data.ClassRules || data.masks) ? prepare(data).standard.package:"";
-        lastCount=0;issues=[];
-        for (const entry of files){
-          fresh(token);ok(dir===folder,"changed");
-          try {
-            const file=await entry.handle.getFile();
-            // Read the content, not just the timestamp. A replaced drawing
-            // can keep both the old length and modification time.
-            ok(file.size<=128*1024*1024,"limit");
-            const bytes=new Uint8Array(await file.arrayBuffer());
-            const sha256=await hash(bytes);
-            fresh(token);
-            if(known.get(entry.name)!==sha256+":"+publication) {
-              await ingest({name:entry.name,sha256,revision:"",bytes},token,data);
-              known.set(entry.name,sha256+":"+publication);
-            }
-            lastCount++;
-          }catch(e){fresh(token);issues.push(entry.name+" · "+errorText(e));}
-        }
-        fresh(token);label();
-        if(dialog.open && !viewing)list();
-        return lastCount;
+        return processBatch(files,token,await normalize(),dir);
       });
     }
     function schedule(){
@@ -4523,13 +4614,7 @@ function columnLabel(index) {
       }else if(a){
         box.append(el("p",[a.reviewer,a.at,a.comment].filter(Boolean).join(" · ")));
       }
-      const exportName=doc.name.split(/[\\/]/).pop().replace(/\.pdf$/i,"").replace(/[<>:"|?*]/g,"_").slice(0,80)+tr(" - tag review"," - проверка тегов");
-      const delivery=bar(ui("Download report (PDF)","Скачать отчёт (PDF)",async()=>{
-        const body=await attachment(withFields(),displayProject(state.project),ru());
-        download(exportName+".pdf",body);
-      }),ui("Download report (Excel)","Скачать отчёт (Excel)",()=>{
-        download(exportName+".xlsx",workbook(withFields(),displayProject(state.project),ru()));
-      }));
+      const delivery=reportDownloads({tr,bar,ui,download,ru},doc,withFields,()=>displayProject(state.project));
       if(a && audit && !a.at){
         delivery.append(ui("Mark as checked","Проверен",async()=>{
           const info=fields();
@@ -4622,43 +4707,7 @@ function columnLabel(index) {
       ctx.getImageData(0,0,1,1);
       image.close();
       const sheet=el("div",null,"sheet");sheet.tabIndex=0;sheet.append(canvas);
-      const onPage=doc.items.filter(row=>row.page===page&&!row.box);
-      const targets=[];
-      let cursor=0;
-      for(const m of marks){
-        while(cursor<onPage.length && onPage[cursor].offset+onPage[cursor].tag.length<=m.at)cursor++;
-        for(let i=cursor;i<onPage.length && onPage[i].offset<m.at+m.length;i++){
-          const r=onPage[i],end=r.offset+r.tag.length;
-          if(end<=m.at || text.slice(r.offset,end)!==r.tag)continue;
-          const x=Math.max(0,r.offset-m.at),len=Math.min(m.length,end-m.at)-x;
-          // Use proportional advances calibrated to the PDF run width.
-          // This also works for rotated labels and multi-run matches.
-          ctx.font="100px Arial, sans-serif";
-          const line=text.slice(m.at,m.at+m.length);
-          const total=ctx.measureText(line).width;
-          const pos=k=>total?ctx.measureText(line.slice(0,k)).width*m.width/total:k*m.width/m.length;
-          const left=pos(x),width=Math.max(3,pos(x+len)-left);
-          const top=-m.height*m.ascent;
-          ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m.angle);
-          ctx.fillStyle=r===item?"#ffbd0080":r.kind==="exact"?"#26b78c52":"#ef695857";
-          ctx.fillRect(left-1,top-1,width+2,m.height+2);
-          if(r===item){
-            ctx.strokeStyle="#a04004";ctx.lineWidth=2;ctx.strokeRect(left-2,top-2,width+4,m.height+4);
-            targets.push({x:m.x+(left+width/2)*Math.cos(m.angle),y:m.y+(left+width/2)*Math.sin(m.angle)});
-          }
-          ctx.restore();
-        }
-      }
-      for(const r of doc.items.filter(r=>r.page===page&&r.box)) {
-        const [x,y,w,h]=r.box.map((v,i)=>v*(i%2?canvas.height:canvas.width));
-        ctx.fillStyle=r===item?"#ffbd0080":r.kind==="exact"?"#26b78c52":"#ef695857";
-        ctx.fillRect(x,y,w,h);
-        ctx.strokeStyle=r===item?"#a04004":r.kind==="exact"?"#136545":"#b44331";
-        ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);
-        if(r===item)targets.push({x:x+w/2,y:y+h/2});
-      }
-      if(!item)targets.push({x:0,y:0});
-      ok(targets.length,"changed");
+      const targets=markPage(ctx,canvas,doc,item,page,marks,text);
       canvas.setAttribute("aria-label",item?.fragment||doc.name);
       const focus=()=>{const hit=targets[0];sheet.scrollLeft=hit.x*canvas.clientWidth/canvas.width-sheet.clientWidth/2;
         sheet.scrollTop=hit.y*canvas.clientHeight/canvas.height-sheet.clientHeight/2;};
@@ -4668,7 +4717,6 @@ function columnLabel(index) {
       navigation(doc,item,page,canvas,sheet,controls);
       announce("");focus();
     }
-
 
     function list(){
       generation++;viewing=false;dialog.scrollTop=0;
@@ -4728,7 +4776,7 @@ function columnLabel(index) {
       content.append(actions);
       const documents=el("details");
       documents.append(el("summary",t("document")+" · "+state.documents.length));
-      let count=0,near=0;
+      let near=0;
       const all=[];
       state.documents.forEach((doc,d)=>{
         const warnings=[];
@@ -4738,7 +4786,7 @@ function columnLabel(index) {
         const stats=[docTitle(doc),revisionLabel(doc),"Standard "+doc.standard.revision,
           doc.items.length || (warnings.length?"—":t("unmatched"))];
         documents.append(el("p",stats.filter(Boolean).join(" · ")));
-        if(!selectedDoc||key(doc)===selectedDoc)doc.items.forEach((row,i)=>{all.push({doc,row,d,i});count++;if(row.kind==="near")near++;});
+        if(!selectedDoc||key(doc)===selectedDoc)doc.items.forEach((row,i)=>{all.push({doc,row,d,i});if(row.kind==="near")near++;});
       });
       const input=el("input");input.type="search";input.placeholder=t("filter");input.value=query;
       input.setAttribute("aria-label",t("filter"));
@@ -4760,54 +4808,18 @@ function columnLabel(index) {
       side.append(inspector);
       if(tools.children.length)side.append(files);
       side.append(...other,actions,documents);
-      const legend=el("strong",tr("Exact","Точные")+" · "+(count-near)+"    "+tr("Review","Проверить")+" · "+near);
+      const legend=el("strong",tr("Exact","Точные")+" · "+(all.length-near)+"    "+tr("Review","Проверить")+" · "+near);
       controls.append(bar(legend,input,chooseStatus,pager),columns);
       work.append(controls,entries);desk.append(side,work);content.replaceChildren(desk);
 
-      function draw() {
-        const value=query.toLowerCase();
-        const found=all.filter(({doc,row})=>{
-          const decided=resolved(row);
-          return (filter==="all" || row.kind===filter || (filter==="status" && !decided) ||
-            (filter==="reviewed" && decided)) && (!value || [doc.name,row.tag,...row.classes.flatMap(c=>[c.code,c.name])]
-              .some(v=>v.toLowerCase().includes(value)));
-        });
+      function draw(found=matchingRows(all,filter,query)) {
         if(start>=found.length)start=0;
         pager.replaceChildren(el("small",found.length?(start+1)+"–"+Math.min(start+25,found.length)+" / "+found.length:t("empty")));
-        if(start>0)pager.append(button("back",()=>{start-=25;draw();}));
-        if(start+25<found.length)pager.append(button("more",()=>{start+=25;draw();}));
+        if(start>0)pager.append(button("back",()=>{start-=25;draw(found);}));
+        if(start+25<found.length)pager.append(button("more",()=>{start+=25;draw(found);}));
         work.scrollTop=0;entries.replaceChildren();
         for(const {doc,row,d,i} of found.slice(start,start+25)) {
-          const article=el("article",null,row.kind),name=el("div"),rule=el("details");
-          const location=[t("page")+" "+row.page,doc.name,doc.revision].filter(Boolean).join(" · ");
-          const where=el("p",location,"where");where.title=location;
-          name.append(el("strong",row.tag));
-          if(row.alternative)name.append(el("span",tr("Check against OCR","Сверить с OCR")+" · "+row.alternative,"method"));
-          if(row.method)name.append(el("span",row.method==="ocr"?"OCR":t("manual"),"method"));
-          if(row.recognition){
-            const r=row.recognition;
-            name.append(el("span",[r.score!==null?r.score+"%":"",r.turn?r.turn+"°":"",
-              r.joined?tr("Joined","Составной"):"",r.hybrid?tr("Image only","Только на изображении"):"",
-              r.score!==null&&r.score<70?tr("Check reading","Проверьте чтение"):""].filter(Boolean).join(" · "),"method"));
-          }
-          name.append(where);
-          const summary=el("summary",row.kind==="near"?tr("Check spelling","Проверить написание"):t("exact"),row.kind==="near"?"warn":"ok");
-          summary.title=t(row.kind);
-          rule.append(summary);
-          if(row.kind==="near")rule.append(el("p",t("near"),"warn"));
-          rule.append(el("span",row.classes.map(c=>c.code).join(" · ")));
-          for(const c of row.classes)rule.append(el("p",c.code+" · "+c.name+" · "+c.expression));
-          const last=row.reviews.at(-1),decision=last?el("details",null,"decision"):el("span",t("status"),"pending");
-          if(last){
-            const verdict=last.action==="confirm"?tr("Accepted","Принят"):last.action==="reject"?tr("Rejected","Отклонён"):
-              last.action==="correct"?tr("Correction","Исправление"):t("comment");
-            decision.append(el("summary",verdict,last.action==="confirm"?"ok":"warn"),
-              el("p",t(last.action)+" · "+last.author),el("p",last.note));
-            if(last.suggestion)decision.append(el("p","→ "+last.suggestion));
-          }
-          article.append(name,rule,decision,bar(button("view",task(()=>preview(doc,row))),button("review",()=>reviewForm(d,i))));
-          entries.append(article);
-
+          entries.append(reviewRow({el,t,tr,bar,button,task,preview,reviewForm},doc,row,d,i));
         }
       }
       input.oninput=()=>{query=input.value;start=0;draw();};

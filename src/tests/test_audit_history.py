@@ -99,3 +99,55 @@ def test_invalid_engineer_order(tmp_path, order):
     with pytest.raises(ValueError):
         sync(project, publish=dict(schema=SCHEMA, project="Station", events=[],
                                    editions=[dict(edition(1), sequence=order)]))
+
+
+@pytest.mark.parametrize("approved", [False, True])
+def test_read_only_requested_checkpoint_projection(tmp_path, approved):
+    project = setup_project(tmp_path / "test")
+    record = dict(schema=SCHEMA, project="Station", events=[], editions=[edition(1)])
+    seq = sync(project, publish=record)["version"]
+    reads = []
+
+    def observe(action, table, column, *unused):
+        if action == sqlite3.SQLITE_READ and table == "versions":
+            reads.append(column)
+        return sqlite3.SQLITE_OK
+
+    with closing(project.db()) as db:
+        db.set_authorizer(observe)
+        assert audit_history.read(db, seq, approved) == record
+    assert ("approved" in reads) == approved
+    assert ("payload" in reads) != approved
+
+
+def test_snapshot_and_delta_keep_separate_replay_and_storage_digests(tmp_path, monkeypatch):
+    project = setup_project(tmp_path / "test")
+    original = audit_history.audit
+    calls = []
+
+    def observed(data, key):
+        calls.append(key)
+        return original(data, key)
+
+    monkeypatch.setattr(audit_history, "audit", observed)
+    # Full snapshot, patch expanded to a snapshot, full input reduced to a
+    # patch, and an unchanged wire patch between checkpoints.
+    entries = [edition(i) for i in range(1, 7)]
+    packets = [
+        dict(schema=SCHEMA, project="Station", events=[], editions=entries[:2]),
+        dict(append=1, events=[], editions=entries[2:4]),
+        dict(schema=SCHEMA, project="Station", events=[], editions=entries[:5]),
+        dict(append=3, events=[], editions=entries[5:]),
+    ]
+    for base, packet in enumerate(packets):
+        assert sync(project, base=base, publish=packet)["version"] == base + 1
+    assert len(calls) == 3
+    with closing(project.db()) as db:
+        rows = db.execute("""SELECT digest,payload,replay FROM versions
+                             JOIN audit_heads USING(seq) ORDER BY seq""").fetchall()
+        assert len(rows) == len(packets)
+        for (stored, raw, replay), packet in zip(rows, packets):
+            assert stored == digest(raw)
+            assert replay == digest(encode(packet))
+        assert audit_history.read(db, 4)["editions"] == entries
+    assert sync(project, base=3, publish=packets[-1])["version"] == 4
