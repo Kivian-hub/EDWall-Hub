@@ -26,11 +26,17 @@ PRIOR_ARCHIVES = {
     "3D": "1b40b6eda1c67554770debb3a084fd8a54051872ccf51a33a273dfc3c7947fa9",
     "Audit": "16d2490bb30ff24cbe59dc99e3ffb987d6e88619c29751da2d7831b19ba8cc5a"
 }
-CANDIDATE_ARCHIVES = {
+RELEASE_20261230_1 = {
     "Standard": "d77dfdf76d991b793d9b7d65fee17f671cd6fd4b22a7d6f8aa5dfc47392e1b02",
     "Handover": "a6685be49053f5898a501b0c0e9b1463aca3672566b6bb207a96fac514e65c1f",
     "3D": "44b8eeb8a2adfd1c5bd4d313175b4f280ebc6acd47d2d6f90d685c1f996417da",
     "Audit": "bb86814e2f37567c62e1ab540d1a43f894ead7b02332445eef1ffeaa18bae5df"
+}
+CANDIDATE_ARCHIVES = {
+    "Standard": "9f2f877ddaf0e31ba14853ab840a1c08ffccc06b0d390cfed2b93792f9bb3071",
+    "Handover": "b8dea7c765ba47ba19cdcfb8043096dac8a0866608c8c0076c7bd0bac4a1374a",
+    "3D": "85821ae45fa5073582743f75a7a741b7ea42e387987126fe7395ea760b121db3",
+    "Audit": "3920825fba32d5fdf1bf095a989b6d3f9930a2f28ec793c5a698dfa281289a80"
 }
 
 
@@ -39,7 +45,7 @@ def build(source, target):
     entries = {}
     digests = {name: hashlib.sha256((source / f"EDWall-{name}-Portable.zip").read_bytes()).hexdigest()
                for name in PINS}
-    if digests not in (ARCHIVES, CURRENT_ARCHIVES, PRIOR_ARCHIVES, CANDIDATE_ARCHIVES):
+    if digests not in (ARCHIVES, CURRENT_ARCHIVES, PRIOR_ARCHIVES, RELEASE_20261230_1, CANDIDATE_ARCHIVES):
         raise ValueError("Supply the complete set of Portable archives listed for this suite")
     for name in PINS:
         archive = source / f"EDWall-{name}-Portable.zip"

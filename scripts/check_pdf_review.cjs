@@ -69,6 +69,13 @@ async function run() {
       window.scheduled = () => !!trigger;
       const standard = {Manifest:{project_id:"North",revision:2,package_id:"Publication"},
         Classes:[{id:"pump",name:"Pump"}], ClassRules:[{class_id:"pump",expression:"^P-[0-9]{3}$"}]};
+      window.testStandard = standard;
+      const digest = crypto.subtle.digest.bind(crypto.subtle);
+      window.fileHashes = 0;
+      crypto.subtle.digest = (algorithm, data) => {
+        if (data.byteLength === first.length && new Uint8Array(data.buffer ?? data)[0] === 37) fileHashes++;
+        return digest(algorithm, data);
+      };
       window.panel = EDWallPDF.mount({module:"Audit",standard:() => standard});
       panel.show();
     },[drawing("P-101"),drawing("P-103")]);
@@ -79,16 +86,19 @@ async function run() {
     const docs = () => page.evaluate(() => panel.current().documents);
     const before = await docs();
     assert.equal(before.length,2);
+    assert.equal(await page.evaluate(() => fileHashes), 2, "hash each folder input once");
     assert.equal(before[0].name,"Drawings/Area/Sheet.PDF");
     assert.deepEqual(before[0].items.map(i => i.kind),["exact","near"]);
     await page.evaluate(() => panel.checkFolder());
     assert.deepEqual(await docs(),before);
+    assert.equal(await page.evaluate(() => fileHashes), 4, "verify unchanged files on every scan");
     await dialog.locator("input[type=number]").fill("2");
     await button("Start schedule").click();
     await page.evaluate(() => replaceSheet());
     const after = await docs();
     assert.deepEqual(after.slice(0,2),before);
     assert.equal(after.length,3);
+    assert.equal(await page.evaluate(() => fileHashes), 6, "do not hash a replacement twice");
     assert.notEqual(after[2].sha256,before[1].sha256);
     assert.equal(after[2].items[0].tag,"P-103");
     await button("Stop schedule").click();
@@ -104,6 +114,43 @@ async function run() {
       return {marks,ink};
     });
     assert(pixels.marks>100 && pixels.ink>100,JSON.stringify(pixels));
+    await page.evaluate(() => {
+      panel.destroy();
+      window.panel = EDWallPDF.mount({module:"Audit"});
+      const tags = Array.from({length:55}, (_, i) => "P-" + (100 + i)).join(" ");
+      panel.load(EDWallPDF.scan({name:"Batch.pdf", sha256:"a".repeat(64), standard:testStandard,
+        locations:[{page:1,text:tags}]}));
+      panel.show();
+    });
+    const rows = dialog.locator("article");
+    assert.equal(await rows.count(), 25);
+    await button("Next").click();
+    assert.equal(await rows.first().locator("strong").textContent(), "P-125");
+    await button("Next").click();
+    assert.equal(await rows.count(), 5);
+    const search = dialog.locator("input[type=search]");
+    await search.fill("p-11");
+    assert.equal(await rows.count(), 10);
+    await search.fill("PUMP");
+    assert.equal(await rows.count(), 25);
+    const status = dialog.locator(".filters select");
+    await status.selectOption("reviewed");
+    assert.equal(await rows.count(), 0);
+    await status.selectOption("status");
+    assert.equal(await rows.count(), 25);
+    await status.selectOption("near");
+    assert.equal(await rows.count(), 0);
+    await status.selectOption("exact");
+    assert.equal(await rows.count(), 25);
+    await page.evaluate(async () => {
+      try {
+        await panel.scan({name:"Invalid.pdf",bytes:new Uint8Array([1,2,3]),sha256:"b".repeat(64)});
+      } catch (error) {
+        if (error.message === "digest") return;
+        throw error;
+      }
+      throw new Error("Changed source was accepted");
+    });
     assert.deepEqual(errors,[]);
     console.log("PDF folder, revised sheet and rendered highlight verified.",pixels);
   } finally {

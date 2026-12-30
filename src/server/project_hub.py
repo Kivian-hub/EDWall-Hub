@@ -2,6 +2,7 @@
 import argparse
 import base64
 from contextlib import closing
+from .document_editions import check_editions
 from datetime import datetime, timezone
 from hashlib import sha256
 import hmac
@@ -100,20 +101,7 @@ def validate(row, previous):
 
 
 def validate_editions(items):
-    require(isinstance(items,list) and len(items)<=150000)
-    seen=set()
-    for item in items:
-        require(isinstance(item,dict) and item.keys()-{"sequence"}=={"document","revision","sha256","publication","at","author","number"})
-        if "sequence" in item:
-            require(isinstance(item["sequence"], str) and re.fullmatch(r"[1-9][0-9]{0,8}", item["sequence"]))
-        for k,v in item.items():
-            require(isinstance(v,str) and len(v.encode("utf-16-le"))<=1024 and
-                    (k=="revision" or v.strip()) and not re.search(r"[\x00-\x1f\x7f-\x9f]",v))
-        require(re.fullmatch("[a-f0-9]{64}",item["sha256"]))
-        datetime.fromisoformat(item["at"].replace("Z","+00:00"))
-        key=tuple(item[k] for k in ("document","revision","sha256","publication"))
-        require(key not in seen)
-        seen.add(key)
+    check_editions(items, require)
 
 
 def audit(data, project):
@@ -260,6 +248,13 @@ class Project:
             return request.error(503,"workspace_unavailable")
         request.reply(200, encode(result))
 
+    @staticmethod
+    def _latest(db, source, since=0):
+        # Audit uses checkpoint replay. Do not transfer its large payload twice.
+        return db.execute("""SELECT seq, recorded, CASE WHEN source != 'Audit' THEN payload END
+                             FROM versions WHERE source=? AND seq>? ORDER BY seq DESC LIMIT 1""",
+                          (source, since)).fetchone()
+
     def sync(self, module, data):
         require(module in MODULES and isinstance(data,dict))
         require(data.keys()-{"incremental"} == {"installation","project","scope","base","seen","publish"})
@@ -293,14 +288,13 @@ class Project:
             incoming = {}
             for source in READS[module]:
                 since = data["seen"].get(source, 0)
-                row = db.execute("SELECT seq,recorded FROM versions WHERE source=? AND seq>? ORDER BY seq DESC LIMIT 1",
-                                 (source, since)).fetchone()
+                row = self._latest(db, source, since)
                 if row:
                     if source == "Audit":
                         ancestor = since if data.get("incremental") else 0
                         entry = audit_history.receive(db, row[0], ancestor, module == "Handover")
                     else:
-                        entry = json.loads(db.execute("SELECT payload FROM versions WHERE seq=?", (row[0],)).fetchone()[0])
+                        entry = json.loads(row[2])
                     incoming[source] = dict(version=row[0], at=row[1], data=entry)
             return dict(version=seq, incoming=incoming, installation=self.config["installation"])
 
@@ -316,8 +310,7 @@ class Project:
                 return result
             result["sources"] = {}
             for source in MODULES:
-                row = db.execute("SELECT seq,recorded,payload FROM versions WHERE source=? ORDER BY seq DESC LIMIT 1",
-                                 (source,)).fetchone()
+                row = self._latest(db, source)
                 if row:
                     from . import audit_history
                     item = audit_history.read(db, row[0]) if source == "Audit" else json.loads(row[2])

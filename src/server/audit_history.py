@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 import json
 import sqlite3
 
+from .document_editions import edition_key
 from .project_hub import Conflict, audit, digest, encode, require, validate, validate_editions
 
 
@@ -33,25 +34,33 @@ def _extend(state, delta):
     return state
 
 
+def _replay(db, state, last, seq):
+    """Apply only a contiguous chain, for both full reads and incremental deliveries."""
+    for key, raw in db.execute("""SELECT seq,payload FROM versions
+            WHERE source='Audit' AND seq>? AND seq<=? ORDER BY seq""", (last, seq)):
+        change = json.loads(raw)
+        require(change["append"] == last)
+        _extend(state, change)
+        last = key
+    require(last == seq)
+
+
 def read(db, seq, approved=False):
     """Reconstruct one committed version, including legacy rows without an index."""
     head = _head(db, seq)
     checkpoint = head[0] if head else seq
-    row = db.execute("SELECT payload,approved FROM versions WHERE source='Audit' AND seq=?",
+    # A checkpoint can contain two large JSON projections. Read only the one
+    # needed here. Deltas must always replay against the full checkpoint.
+    direct = approved and checkpoint == seq
+    column = "approved" if direct else "payload"
+    row = db.execute(f"SELECT {column} FROM versions WHERE source='Audit' AND seq=?",
                      (checkpoint,)).fetchone()
     require(row)
-    if approved and checkpoint == seq:
-        return json.loads(row[1])
     state = json.loads(row[0])
-    last = checkpoint
-    if last != seq:
-        for key, raw in db.execute("""SELECT seq,payload FROM versions
-                WHERE source='Audit' AND seq>? AND seq<=? ORDER BY seq""", (last, seq)):
-            change = json.loads(raw)
-            require(change["append"] == last)
-            _extend(state, change)
-            last = key
-        require(last == seq)
+    if direct:
+        return state
+    if checkpoint != seq:
+        _replay(db, state, checkpoint, seq)
     if head:
         require(len(state["events"]) == head[2] and len(state.get("editions", [])) == head[3])
     return audit(state, state["project"]) if approved else state
@@ -75,14 +84,7 @@ def receive(db, seq, since, approved):
         head = _head(db, seq)
         if head and since >= head[0]:
             patch = {"append": since, "events": [], "editions": []}
-            last = since
-            for key, raw in db.execute("""SELECT seq,payload FROM versions
-                    WHERE source='Audit' AND seq>? AND seq<=? ORDER BY seq""", (since, seq)):
-                change = json.loads(raw)
-                require(change["append"] == last)
-                _extend(patch, change)
-                last = key
-            require(last == seq)
+            _replay(db, patch, since, seq)
             return patch
     state = read(db, seq, approved)
     if since:
@@ -106,9 +108,9 @@ def _index(db, data):
             validate(row, parents)
             require(row["module"] == "Audit" and (row["parent"] or not row["id"].startswith("pdf:")))
             db.execute("INSERT INTO audit_events VALUES(?,?)", (row["id"], encode(row)))
-        for edition in data.get("editions", []):
-            key = [edition[k] for k in ("document", "revision", "sha256", "publication")]
-            db.execute("INSERT INTO audit_editions VALUES(?)", (encode(key),))
+        if data.get("editions"):
+            db.executemany("INSERT INTO audit_editions VALUES(?)",
+                           ((encode(edition_key(item)),) for item in data.get("editions", [])))
     except sqlite3.IntegrityError:
         raise ValueError("Duplicate Audit entry.") from None
 
@@ -137,8 +139,9 @@ def publish(db, project, data, base, seq, recorded):
         if not seq:
             raise Conflict()
     else:
-        audit(data, project)
-    token = digest(encode(data))
+        approved = audit(data, project)
+    raw = encode(data)
+    token = digest(raw)
     head = _seed(db, seq) if seq else (0, 0, 0, 0, "")
     checkpoint, size, events, editions, previous = head
     if seq and previous == token:
@@ -163,14 +166,21 @@ def publish(db, project, data, base, seq, recorded):
     _index(db, change)
     # Total rows over all new snapshots are bounded by twice the latest row count.
     snapshot = not seq or events + editions >= 2 * size
+    # Replay uses the submitted digest. Storage may use a different representation.
+    stored_digest = token
+    accepted = None
     if snapshot:
-        state = _extend(read(db, seq), change) if patch else data
-        raw = encode(state)
-        accepted = encode(audit(state, project))
-    else:
-        raw, accepted = encode(change), None
+        if patch:
+            state = _extend(read(db, seq), change)
+            raw = encode(state)
+            stored_digest = digest(raw)
+            approved = audit(state, project)
+        accepted = encode(approved)
+    elif not patch:
+        raw = encode(change)
+        stored_digest = digest(raw)
     version = db.execute("""INSERT INTO versions(source,recorded,digest,payload,approved)
-        VALUES('Audit',?,?,?,?)""", (recorded, digest(raw), raw, accepted)).lastrowid
+        VALUES('Audit',?,?,?,?)""", (recorded, stored_digest, raw, accepted)).lastrowid
     if snapshot:
         checkpoint, size = version, events + editions
     db.execute("INSERT INTO audit_heads VALUES(?,?,?,?,?,?)",
