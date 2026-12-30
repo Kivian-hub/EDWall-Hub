@@ -2,8 +2,8 @@
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
   "version": "0.3.5",
-  "generatedAt": "2026-12-29T15:03:43.956088+00:00",
-  "baseCommit": "ba8441ba5f1f5b7d4e5f70e2dcb31401c4ac1462",
+  "generatedAt": "2026-12-30T06:29:02.845786+00:00",
+  "baseCommit": "5dcc4d79f6b94971b561a38a231118a78bd7cc00",
   "scope": "Source inventory for Hub and its examples. This inventory is not a certified SPDX or CycloneDX document.",
   "applicationLicense": {
     "name": "Apache-2.0",
@@ -80,8 +80,8 @@
     ]
   },
   "fileInventory": {
-    "count": 206,
-    "aggregateSha256": "b9f661a277f53bb52408d75dab21b1a5e755c8c32ff55fa1635f31d07e9cfdd9",
+    "count": 212,
+    "aggregateSha256": "b135e8249d5e1ca6e3cb496546f1357e6fd0a6ddbe024e06d2abda39dbdc43a4",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -166,8 +166,8 @@
       },
       {
         "path": "README.md",
-        "bytes": 23651,
-        "sha256": "db08ba947f43faa957fee89184563bca357c54fac476d769cf1820b4fe268f9a"
+        "bytes": 27636,
+        "sha256": "a21ed68d7f54dd4fd2218d8f7db3235d94f0a78d5dd3aed945a1b501152d38c4"
       },
       {
         "path": "SECURITY.md",
@@ -671,8 +671,8 @@
       },
       {
         "path": "portable/EDWall.html",
-        "bytes": 6072105,
-        "sha256": "dac6e23d4f25e852f60f143a0e66270a95d71b68b19af85eff432986638dda2a"
+        "bytes": 6083174,
+        "sha256": "41ead0dfb51f1edcfa5f305c768b62d26bbf38e7c781e5f4f1cecfc38b735ff4"
       },
       {
         "path": "portable/Standard.html",
@@ -722,7 +722,7 @@
       {
         "path": "scripts/prepare_suite.py",
         "bytes": 3405,
-        "sha256": "0ff62cdc5b97cec396bdeb043553ab84508933144ad43926b8ed8c09aae9e5d9"
+        "sha256": "a3a962c094799303bf120b5a4ee8d9a587891318f5b4b820870721237c667ff4"
       },
       {
         "path": "scripts/secrets_scan.py",
@@ -731,13 +731,13 @@
       },
       {
         "path": "scripts/suite_inventory.cjs",
-        "bytes": 4289,
-        "sha256": "6044dcc33a0ded1a452b70d735697589d866b6baa0d4f089f983534be371f397"
+        "bytes": 4535,
+        "sha256": "bd4f4cbd5b6e400f18c6dc4fa9e7e3ceeb57e1514212ea75ccf2efa6a917f6af"
       },
       {
         "path": "scripts/test_document_register.cjs",
-        "bytes": 3387,
-        "sha256": "837ff6b39b015a4585d533a01954c902786dd5fb5f12dda7d60217701ed30547"
+        "bytes": 5075,
+        "sha256": "86565b9eef959496edd20aadd5fdda6fea628b7b845fbc498abc1ba76c4649c5"
       },
       {
         "path": "scripts/test_local_records.cjs",
@@ -801,8 +801,8 @@
       },
       {
         "path": "src/portable/document-register.js",
-        "bytes": 68571,
-        "sha256": "86c9a80a2b2f60fb0ffc3fb4688e3f0cedaf043207d35ae4f96ef6fef379b948"
+        "bytes": 73114,
+        "sha256": "3172c9d3bb5ce9e3bc90c4ddb0da10a53fd5b4d559df697616216d5b36e8bfc3"
       },
       {
         "path": "src/portable/exchange.js",
@@ -866,8 +866,8 @@
       },
       {
         "path": "src/portable/pdf-review.js",
-        "bytes": 116462,
-        "sha256": "db156296b75e44ef2a3e82ce4efc8e9350db19f8ca9d22673ede3d51c08a6f6a"
+        "bytes": 122988,
+        "sha256": "de4c7e61c3c751e5abe366793496b6cc2ac96049a97173aa5cbdd52c07ebc691"
       },
       {
         "path": "src/portable/portable-releases.json",
@@ -898,6 +898,11 @@
         "path": "src/server/__main__.py",
         "bytes": 40976,
         "sha256": "dfdff2a116b670e20c803072b8eaa3d2c24c5ac51c5db3943c81e37e36fcf32a"
+      },
+      {
+        "path": "src/server/audit_history.py",
+        "bytes": 8664,
+        "sha256": "58841ca7cac656997e609a91e36139e716d1df3cd73305ebbfcca1044e95ad79"
       },
       {
         "path": "src/server/baselines.js",
@@ -960,9 +965,19 @@
         "sha256": "080759862a0d772d8fd8d7d0b0e234ede0ca29ae2aedab79312f3d2d718da7dc"
       },
       {
+        "path": "src/server/project_copy.py",
+        "bytes": 9965,
+        "sha256": "d19ce459b756d4bfd5c9b5e6dba15762388c4d5a112cd9a45230e629f132a5ca"
+      },
+      {
         "path": "src/server/project_hub.py",
-        "bytes": 30220,
-        "sha256": "1266bfc00619a3ccbd69081a28c54cc9acef87cc830f43c224684aeb6aaabb8f"
+        "bytes": 27414,
+        "sha256": "345c2e81da140a6b0e354b8b9ce0f328c99af983095a94be29810c899f6102e3"
+      },
+      {
+        "path": "src/server/project_transfer.py",
+        "bytes": 3680,
+        "sha256": "308dddf0ce76d097e02309a6a81673b3afa39f3df601e5601ea760990dbc57bb"
       },
       {
         "path": "src/server/registered-deliveries.js",
@@ -1105,9 +1120,24 @@
         "sha256": "21edd4cdcad670e47818f0d00d6974df74e6ec221e87b5f93e8b066f385fd1ae"
       },
       {
+        "path": "src/tests/test_audit_history.py",
+        "bytes": 5796,
+        "sha256": "1d7b5f6bfab4a4579d8a713b833304ff7cd1b89831b20638484fc1d6bfa78fdd"
+      },
+      {
+        "path": "src/tests/test_project_copy.py",
+        "bytes": 7060,
+        "sha256": "efe231e336eabcd5c5800dd0cd290499ca02163ae86cc702af4021a865673b5e"
+      },
+      {
         "path": "src/tests/test_project_hub.py",
         "bytes": 4672,
         "sha256": "9d99b9a52f729bea7403eda07e9430b1f166b9daeede018b98955a135961043b"
+      },
+      {
+        "path": "src/tests/test_project_transfer.py",
+        "bytes": 2150,
+        "sha256": "65569ce1ea3fbb3ca123467c0831c5d3914d2790e57584a5b4f8a18dd8980717"
       },
       {
         "path": "src/tests/test_sbom_inventory.py",
