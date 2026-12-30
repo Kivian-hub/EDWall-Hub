@@ -2,8 +2,8 @@
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
   "version": "0.3.5",
-  "generatedAt": "2026-12-30T06:26:22.527928+00:00",
-  "baseCommit": "f3924081de917c06951105b459ac54235f67c7d4",
+  "generatedAt": "2026-12-30T06:29:02.845786+00:00",
+  "baseCommit": "5dcc4d79f6b94971b561a38a231118a78bd7cc00",
   "scope": "Source inventory for Hub and its examples. This inventory is not a certified SPDX or CycloneDX document.",
   "applicationLicense": {
     "name": "Apache-2.0",
@@ -81,7 +81,7 @@
   },
   "fileInventory": {
     "count": 212,
-    "aggregateSha256": "d4c6104eda49af2cb657106f75ceb107c376e91f28aa6d8a1255607a09e96287",
+    "aggregateSha256": "b135e8249d5e1ca6e3cb496546f1357e6fd0a6ddbe024e06d2abda39dbdc43a4",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -731,8 +731,8 @@
       },
       {
         "path": "scripts/suite_inventory.cjs",
-        "bytes": 4453,
-        "sha256": "6a5694e16cb7f08e33ee5bdf0bafbb0f8c6da1bd31534c1cdd2cd20b33933315"
+        "bytes": 4535,
+        "sha256": "bd4f4cbd5b6e400f18c6dc4fa9e7e3ceeb57e1514212ea75ccf2efa6a917f6af"
       },
       {
         "path": "scripts/test_document_register.cjs",
