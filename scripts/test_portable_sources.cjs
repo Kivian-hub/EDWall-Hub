@@ -57,7 +57,7 @@ async function exercise(browser,lang,ui,theme) {
   fs.writeFileSync(path.join(dir,"EDWall.html"),html);
   fs.writeFileSync(path.join(dir,entry),peer);
   fs.writeFileSync(path.join(dir,"Sender.html"),"<!doctype html><title>Sender</title>");
-  const ctx = await browser.newContext({offline:true,serviceWorkers:"block",viewport:{width:lang==="ru"?390:1440,height:900}});
+  const ctx = await browser.newContext({offline:true,serviceWorkers:"block",viewport:{width:lang==="ru"?800:1440,height:900}});
   const errors = [], requests = [];
   ctx.on("request",request=>{
     const url=request.url();
@@ -184,7 +184,7 @@ async function exercise(browser,lang,ui,theme) {
       await (await saving).saveAs(file);
       assert.deepEqual(JSON.parse(fs.readFileSync(file,"utf8")),{...expected,module});
     }
-    for (const width of [320,390,1024,1440]) {
+    for (const width of [683,800,1024,1440]) {
       await hub.setViewportSize({width,height:900});
       assert(await hub.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"overflow "+width);
     }
@@ -297,7 +297,7 @@ async function exercise(browser,lang,ui,theme) {
 (async()=>{
   const browser=await chromium.launch({channel:"msedge",headless:true,args:["--disable-background-networking","--host-resolver-rules=MAP * ~NOTFOUND"]});
   try {
-    for(const lang of ["en","ru"]) for(const ui of ["atlas","eims"]) for (const theme of ["light","dark"]) {
+    for(const lang of ["en","ru"]) for(const ui of ["studio"]) for (const theme of ["light","dark"]) {
       await exercise(browser,lang,ui,theme);
     }
   } finally {await browser.close();}

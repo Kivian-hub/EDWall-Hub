@@ -90,8 +90,8 @@ async function verify(browser, ui, theme, width) {
   fs.mkdirSync(output);
   const browser = await chromium.launch({channel:"msedge",headless:true,args:["--disable-background-networking"]});
   try {
-    for (const [ui,theme,width] of [["atlas","dark",320],["atlas","light",1440],
-                                     ["eims","dark",390],["eims","light",768]]) await verify(browser,ui,theme,width);
+    for (const [ui,theme,width] of [["studio","dark",683],["studio","light",1440],
+                                     ["studio","dark",800],["studio","light",768]]) await verify(browser,ui,theme,width);
     assert.equal(checks.length,24);
     assert.deepEqual(errors,[]);
     console.log(checks.length,"local notes reviewed and saved, no external requests");

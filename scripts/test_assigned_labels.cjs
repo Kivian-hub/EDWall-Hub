@@ -1,0 +1,28 @@
+"use strict";
+const fs=require("node:fs"),assert=require("node:assert/strict"),vm=require("node:vm");
+const js=fs.readFileSync(require.resolve("../src/server/assigned.js"),"utf8");
+for (const lang of ["ru","en"]) {
+  const t=(en,ru)=>lang==="ru"?ru:en;
+  const fieldLabel=vm.runInNewContext(js.slice(js.indexOf("function fieldLabel"),js.indexOf("function trainingBuilds"))+"\nfieldLabel",{t});
+  assert.equal(fieldLabel("DN"),t("Nominal diameter (DN)","Номинальный диаметр (DN)"));
+  assert.equal(fieldLabel("checkId"),t("Check number","Номер проверки"));
+  const {displayValue}=vm.runInNewContext(js.slice(js.indexOf("function employeeTitle"),js.indexOf("function labels()"))+
+    "\n({displayValue})",{document:{documentElement:{lang}},t});
+  assert.equal(displayValue("version","Build-A"),t("Original version","Исходная версия"));
+  assert.equal(displayValue("version","Build-B"),t("New version","Новая версия"));
+  assert.equal(displayValue("file","restore-tests/"+"a".repeat(64)+"/Config.csv"),t("Restored settings","Восстановленные настройки")+" · Config.csv");
+  assert.equal(displayValue("file","drawings/Config.csv"),"drawings/Config.csv");
+  assert.equal(displayValue("owner","R01-CV"),t("Designer","Проектировщик")+" · CV");
+  assert.equal(displayValue("recipient","NPS-R19"),t("Construction contractor","Подрядчик по строительно-монтажным работам")+" · NPS");
+  assert.equal(displayValue("registry","DocDoc"),t("Document links","Связи между документами"));
+  for (const code of ["TagProps","DocTag","EqProps","TagTag"]) {
+    assert.notEqual(displayValue("registry",code),code);
+    assert.equal(displayValue("document",code),code);
+  }
+  assert.notEqual(displayValue("service","Contracts"),"Contracts");
+  assert.equal(displayValue("comment","Contracts"),"Contracts");
+  for(const key of ["tag","serial","comment","document","revision","id","service"])
+    for(const item of ["R01","R01-CV","registryOnly","matched","fulfilled","toString"])assert.equal(displayValue(key,item),item);
+  for(const item of ["registryOnly","modelOnly"])assert.notEqual(displayValue("direction",item),item);
+  for(const item of ["parsed","matched","findings","repeat","new","clear","fulfilled","review"])assert.notEqual(displayValue("state",item),item);
+}

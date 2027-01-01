@@ -12,9 +12,6 @@
 <header><div class="frame toolbar">
   <div class="brand"><strong>EDWall</strong><i>Hub</i></div>
   <div class="settings">
-      <label class="interface-choice"><span id="ui-label">Interface</span>
-        <select id="interface"><option value="atlas">Atlas</option><option value="eims">EIMS</option></select>
-      </label>
       <select id="theme" aria-label="Theme"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select>
     <label for="language" id="language-label" class="sr">Language</label>
     <select id="language"><option value="en">EN</option><option value="ru">RU</option></select>
@@ -53,7 +50,6 @@ function resumeWorkspace() {
     if (value && value.length <= 1024) context.set(key, value);
   }
   context.set("lang", get("language").value);
-  context.set("ui", get("interface").value);
   context.set("theme", prefs.mode);
   try {
     const report = /^#(?:report=[a-f0-9]{64}&ref|view)=[a-f0-9]{64}$/.test(location.hash) ? location.hash : "";
@@ -91,6 +87,9 @@ get("signin").addEventListener("submit", async (event) => {
       body: JSON.stringify({user: get("user").value, password: get("password").value})
     });
     if (response.ok) resumeWorkspace();
+    else if (response.status === 429) get("message").textContent = get("language").value === "ru"
+      ? "Слишком много попыток входа. Повторите через минуту."
+      : "Too many sign-in attempts. Try again in a minute.";
     else get("message").textContent = labels[get("language").value][5];
   } catch {
     get("message").textContent = labels[get("language").value][6];

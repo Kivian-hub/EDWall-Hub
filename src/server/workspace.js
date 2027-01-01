@@ -134,7 +134,10 @@ function renderShared() {
         }else if(values.action==="backup"){
           notice.textContent=tr("Hub backup","Копия Hub")+" · "+reply.filename+" · SHA-256 "+reply.sha256;
         }else switchTo(reply.id);
-      }catch{notice.textContent=tr("Check the project, user and connection settings.","Проверьте проект, пользователя и настройки подключения.");}
+      }catch{notice.textContent=values.action==="endpoint"
+        ? tr("Use a local address or an HTTPS service approved by the administrator.",
+             "Укажите локальный адрес или HTTPS-адрес службы, разрешённой администратором.")
+        : tr("Check the project, user and connection settings.","Проверьте проект, пользователя и настройки подключения.");}
     }
     actions.append(control(tr("Back up Hub","Создать копию Hub"),()=>manage({action:"backup"})));
     if(hubData.readers){

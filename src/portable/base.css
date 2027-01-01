@@ -1,4 +1,4 @@
-/* EDWall • Атлас 1.0 | portable copy · UTF-8 */
+/* Shared document controls, layout and fallback colours. */
 :root{
  color-scheme:light;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Courier New",monospace;
  --step:4px;--gutter:clamp(24px,4.3vw,80px);--gap:clamp(25px,3vw,56px);

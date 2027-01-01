@@ -51,6 +51,7 @@ def page(office):
     template = (base / "supply_portal.html").read_text("utf-8")
     return (template.replace("@@PROJECT@@", office.project)
             .replace("@@ONBOARD@@", "yes" if office.setup else "no")
+            .replace("@@APPEARANCE@@", (base.parent / "portable" / "appearance.js").read_text("utf-8"))
             .replace("@@APP@@", (base / "supply_portal.js").read_text("utf-8")))
 
 

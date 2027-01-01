@@ -7,7 +7,7 @@ If unavailable, use Check a folder copy and select it again after changes.
 Only the selected files can be verified. The browser hides their full path.
 If a file is missing or differs, extract this kit again into a new folder.
 
-Choose Atlas or EIMS in Interface. Auto follows the device theme.
+Spatial Studio opens automatically. Auto follows the device theme.
 Use Ctrl+K or Command+K to jump to project search.
 
 Direct transfers
@@ -45,7 +45,7 @@ Opening a new tab starts a separate session. Return to tab requests focus for
 the last tab of that application opened by Hub. Switch tabs manually if an
 application opened the tab or the browser does not change focus.
 
-Hub passes the interface, language and current theme to the applications. Save context creates a
+Hub passes the language and current theme to the applications. Save context creates a
 local reference to your project and selection. Keep saved files private. Hub
 catalog JSON must be UTF-8, up to 32 MiB, with at most 100,000 records, 1,000
 routes and 240 characters per text field. Keep imported project files for reuse.

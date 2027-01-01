@@ -1,6 +1,10 @@
 """Run the synthetic Hub Server workspace on the local machine."""
 
 import argparse
+from base64 import b64encode
+from html import escape
+from functools import lru_cache
+from hashlib import sha256
 import getpass
 import errno
 import json
@@ -14,10 +18,13 @@ from http import HTTPStatus
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Lock, Thread
+from threading import BoundedSemaphore, Lock, Thread
+
+from server.login_limits import LoginLimits
 from urllib.parse import parse_qs, quote, urlsplit
 
-from portable.build import MODULES, ROOT, render_hub, render_module, style, appearance
+from portable.build import MODULES, ROOT, STATIC_SCRIPTS, render_hub, render_module, style, appearance, workspace_style
+from portable.build import SOURCE as PORTABLE
 from server.model_route import Ew02Error, Ew02Routes
 from server.exchange_status import Ew04Routes
 from server.intake import IntakeStore
@@ -35,8 +42,53 @@ SESSION_AGE = 8 * 60 * 60
 MAX_SESSIONS = 1024
 
 
+@lru_cache(maxsize=len(STATIC_SCRIPTS) + 1)
+def static_asset(path):
+    """No workspace, identity or session state may enter this cache."""
+    if path == "/assets/workspace.css":
+        data, mime = workspace_style().encode(), "text/css"
+    elif path in {"/assets/" + name for name in STATIC_SCRIPTS}:
+        data, mime = (PORTABLE / path.rsplit("/", 1)[1]).read_bytes(), "text/javascript"
+    else:
+        raise ValueError("Unknown static resource")
+    return data, mime, '"' + sha256(data).hexdigest() + '"'
+
+
+def assignment_page(user, role):
+    parts = ("assigned.js", "visuals.js", "dispatch.js", "report_links.js", "supply_ui.js")
+    content = "\n".join(SOURCE.joinpath(item).read_text(encoding="utf-8") for item in parts)
+    prefs = appearance()
+    digest = b64encode(sha256((prefs + "\n" + content).encode()).digest()).decode("ascii")
+    page = SOURCE.joinpath("assigned.html").read_text(encoding="utf-8")
+    page = page.replace("@@STYLE@@", style()).replace("@@APPEARANCE@@", prefs)
+    page = page.replace("@@SCRIPT@@", content).replace("@@ROLE@@", escape(role))
+    return page.replace("@@ACCOUNT@@", escape(user)), "sha256-" + digest
+
+
 class HubServer(ThreadingHTTPServer):
     allow_reuse_address = not hasattr(socket, "SO_EXCLUSIVEADDRUSE")
+
+    daemon_threads = True
+
+    def process_request(self, request, client_address):
+        if not self._slots.acquire(blocking=False):
+            try:
+                request.settimeout(1)
+                request.sendall(b"HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nRetry-After: 1\r\nContent-Length: 0\r\n\r\n")
+            finally:
+                self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self._slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._slots.release()
 
     def server_bind(self):
         if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
@@ -51,6 +103,8 @@ class HubServer(ThreadingHTTPServer):
 
     def __init__(self, store, port, *, organization=None, **options):
         # Bind before any persistent state is created. Keep the socket until shutdown.
+        self._slots = BoundedSemaphore(64)
+        self.login_limits = LoginLimits()
         super().__init__(("127.0.0.1", port), Handler)
         try:
             if isinstance(store, Path):
@@ -226,7 +280,7 @@ class Handler(BaseHTTPRequestHandler):
         # URLs may carry context identifiers. Keep them out of access logs.
         return
 
-    def reply(self, status, data, content_type="application/json; charset=utf-8", cookie=None, *, pdf_worker=False):
+    def reply(self, status, data, content_type="application/json; charset=utf-8", cookie=None, *, pdf_worker=False, script_digest=None):
         reference = self.event_reference(status, data)
         body = data if isinstance(data, bytes) else (
             data.encode("utf-8") if isinstance(data, str) else json.dumps(data).encode("utf-8"))
@@ -246,7 +300,10 @@ class Handler(BaseHTTPRequestHandler):
             if content_type.startswith("text/html") and getattr(self, "allow_preview", False):
                 csp += "; img-src data:"
             if pdf_worker:
-                csp = csp.replace("script-src 'unsafe-inline'", "script-src 'unsafe-inline' 'wasm-unsafe-eval'") + "; worker-src blob:"
+                csp = csp.replace("style-src 'unsafe-inline'; script-src 'unsafe-inline'",
+                                  "style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'") + "; worker-src blob:"
+            if script_digest:
+                csp = csp.replace("script-src 'unsafe-inline'", f"script-src '{script_digest}'")
             self.send_header("Content-Security-Policy", csp)
             self.send_header("Referrer-Policy", "no-referrer")
             if reference:
@@ -285,6 +342,23 @@ class Handler(BaseHTTPRequestHandler):
             return
         self.reply(HTTPStatus.OK, result)
 
+    def send_asset(self, path):
+        try:
+            data, mime, tag = static_asset(path)
+        except ValueError:
+            return self.error(404, "not_found")
+        unchanged = self.headers.get("If-None-Match") == tag
+        self.send_response(304 if unchanged else 200)
+        self.send_header("Cache-Control", "private, no-cache")
+        self.send_header("ETag", tag)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header("Content-Type", mime + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        if not unchanged:
+            self.wfile.write(data)
+
     def do_GET(self):
         self.attempt = None
         if not self.permitted_host():
@@ -305,16 +379,11 @@ class Handler(BaseHTTPRequestHandler):
         if role in PROFILES:
             if self.path.split("?", 1)[0] != "/":
                 return self.error(403, "forbidden")
-            page = SOURCE.joinpath("assigned.html").read_text(encoding="utf-8")
-            page = page.replace("@@STYLE@@", style()).replace("@@APPEARANCE@@", appearance())
-            page = page.replace("@@SCRIPT@@", SOURCE.joinpath("assigned.js").read_text(encoding="utf-8") + "\n" +
-                                SOURCE.joinpath("visuals.js").read_text(encoding="utf-8") + "\n" +
-                                SOURCE.joinpath("dispatch.js").read_text(encoding="utf-8") + "\n" +
-                                SOURCE.joinpath("report_links.js").read_text(encoding="utf-8") + "\n" +
-                                SOURCE.joinpath("supply_ui.js").read_text(encoding="utf-8"))
-            page = page.replace("@@ACCOUNT@@", user).replace("@@ROLE@@", role)
+            page, digest = assignment_page(user, role)
             self.allow_preview = True
-            return self.html(page)
+            return self.reply(HTTPStatus.OK, page, "text/html; charset=utf-8", script_digest=digest)
+        if path.startswith("/assets/"):
+            return self.send_asset(path)
         if path == "/api/support":
             self.support_history(user, role, urlsplit(self.path).query)
             return
@@ -382,6 +451,10 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path in ("/", "/api/workspace"):
             view = self.server.store.workspace()
+            if role == "engineer":
+                view["modules"] = []
+                for item in view["project"]["modules"]:
+                    item["demoEntry"] = False
             try:
                 assigned = bool(self.assignment(user, role)) if role == "engineer" else False
             except Forbidden:
@@ -409,6 +482,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         module = path.removeprefix("/").removesuffix(".html")
         if path == f"/{module}.html" and module in MODULES and module in self.server.store.workspace()["modules"]:
+            if role == "engineer":
+                return self.error(HTTPStatus.FORBIDDEN, "forbidden")
             self.html(render_module(module, "Server"))
             return
         self.error(HTTPStatus.NOT_FOUND, "not_found")
@@ -795,7 +870,14 @@ class Handler(BaseHTTPRequestHandler):
         user, password = body.get("user"), body.get("password")
         if not isinstance(user, str) or not isinstance(password, str):
             raise ValueError("invalid_request")
-        account = self.server.store.authenticated_account(user, password)
+        if len(user) > 48 or len(password) > 256:
+            self.error(HTTPStatus.UNAUTHORIZED, "sign_in_failed")
+            return
+        admitted, account = self.server.login_limits.check(
+            user.strip().casefold(), lambda: self.server.store.authenticated_account(user, password))
+        if not admitted:
+            self.error(HTTPStatus.TOO_MANY_REQUESTS, "login_paused")
+            return
         if account is None:
             self.error(HTTPStatus.UNAUTHORIZED, "sign_in_failed")
             return

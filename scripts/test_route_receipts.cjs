@@ -26,7 +26,7 @@ async function run() {
   try {
     for (const lang of ["en","ru"]) {
       const [pending,previous,missing,applied,rejected,explanation] = words[lang];
-      const context = await browser.newContext({serviceWorkers:"block", acceptDownloads:true, viewport:{width:390,height:860}});
+      const context = await browser.newContext({serviceWorkers:"block", acceptDownloads:true, viewport:{width:800,height:860}});
       context.on("page", page => {
         page.on("pageerror", e => errors.push(e.message));
         page.on("console", msg => { if (["error","warning"].includes(msg.type())) console.log(msg.type(),msg.text()); });

@@ -38,11 +38,19 @@ def sample_project(modules):
 
 
 def style():
-    return "".join(SOURCE.joinpath(name).read_text(encoding="utf-8") for name in ("atlas.css", "hub.css"))
+    return "".join(SOURCE.joinpath(name).read_text(encoding="utf-8") for name in ("base.css", "hub.css"))
 
 
 def publications():
     return inline_script(ROOT.joinpath("fixtures/hub-publications.json").read_text(encoding="utf-8"))
+
+
+DOCUMENT_SCRIPTS = ("document-register.js", "pdf-reader.js", "ocr-loader.js", "pdf-review.js")
+STATIC_SCRIPTS = (*DOCUMENT_SCRIPTS, "offline-ocr.js")
+
+
+def workspace_style():
+    return style() + ROOT.joinpath("src/server/registered-receipts.css").read_text(encoding="utf-8")
 
 
 def render_hub(project, modules, server=None, *, applications=None):
@@ -52,12 +60,11 @@ def render_hub(project, modules, server=None, *, applications=None):
     if applications:
         profile["applications"] = applications
     assets = {
-        "STYLE": style() + ("" if server is None else
-                            ROOT.joinpath("src/server/registered-receipts.css").read_text(encoding="utf-8")),
+        "STYLE": style() if server is None else "",
         "APPEARANCE": appearance(),
         "FIXTURE": inline_script(json.dumps(project, ensure_ascii=False)),
         "STRINGS": inline_script(SOURCE.joinpath("strings.js").read_text(encoding="utf-8")),
-        "DOCUMENTS": "\n".join(inline_script(SOURCE.joinpath(name).read_text(encoding="utf-8"))
+        "DOCUMENTS": "" if server is not None else "\n".join(inline_script(SOURCE.joinpath(name).read_text(encoding="utf-8"))
                                for name in ("document-register.js", "pdf-reader.js", "offline-ocr.js", "pdf-review.js")),
         "PROJECT": inline_script(SOURCE.joinpath("project.js").read_text(encoding="utf-8")),
         "RECEIVE": inline_script(SOURCE.joinpath("receive.js").read_text(encoding="utf-8")) if server is None else "",
@@ -82,6 +89,12 @@ def render_hub(project, modules, server=None, *, applications=None):
         ),
     }
     page = SOURCE.joinpath("hub.html").read_text(encoding="utf-8")
+    if server is not None:
+        tags = "".join(f'<script src="/assets/{name}"></script>' for name in DOCUMENT_SCRIPTS)
+        page = page.replace('<style>@@STYLE@@</style>', '<link rel="stylesheet" href="/assets/workspace.css">')
+        page = page.replace("style-src 'unsafe-inline'; script-src 'unsafe-inline'",
+                            "style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'")
+        page = page.replace('<script>\n"use strict";', tags + '<script>\n"use strict";')
     for name, content in assets.items():
         page = page.replace(f"@@{name}@@", content)
     return page

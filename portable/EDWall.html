@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; base-uri 'none'; form-action 'none'; worker-src blob:; connect-src 'none'">
 <title>EDWall · Hub</title>
-<style>/* EDWall • Атлас 1.0 | portable copy · UTF-8 */
+<style>/* Shared document controls, layout and fallback colours. */
 :root{
  color-scheme:light;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Courier New",monospace;
  --step:4px;--gutter:clamp(24px,4.3vw,80px);--gap:clamp(25px,3vw,56px);
@@ -229,27 +229,6 @@ dialog p, .actions { padding: 14px 16px; }
 
 /* Workspace surfaces are a screen preference. Reports keep their print palette. */
 @media screen {
-  :root[data-interface=eims] {
-    --paper:#eef2f7; --surface:#fff; --wash:#f3f6fb; --sheet:#f4f8fe; --tone:#d5e3f4;
-    --ink:#172339; --muted:#4d6079; --accent:#1555be; --on:#fff; --tint:#e0ecff;
-    --rule:#7488a3; --line:#ccd7e6; --link:#114fb1; --focus:#145dc4;
-    --active:#134ca6; --grid:#3c689014; --dim:#1659ae; --radius:8px; --serif:var(--sans);
-    --gutter:clamp(16px,2.6vw,46px);
-  }
-  :root[data-interface=eims][data-theme=dark] {
-    --paper:#0c1017; --surface:#141b26; --wash:#1b2331; --sheet:#101925; --tone:#293e5d;
-    --ink:#eef4ff; --muted:#b4c2d7; --accent:#94c1ff; --on:#071a34; --tint:#203a61;
-    --rule:#657d9d; --line:#35445a; --link:#a7ceff; --focus:#90c9ff;
-    --active:#a8ccff; --grid:#89b6f014; --dim:#9fcaff;
-  }
-  :root[data-interface=eims] :is(h1,h2,h3) { font-family:var(--sans); font-weight:650; letter-spacing:-.018em }
-  :root[data-interface=eims] h1 { font-size:clamp(1.5rem,2.2vw,2.25rem) }
-  :root[data-interface=eims] h2 { font-size:1.17rem }
-  :root[data-interface=eims] :is(button,input,textarea,select,.stamp,.status) { border-radius:var(--radius) }
-  :root[data-interface=eims] button.primary:not(:disabled) { background:#1f5fc8; color:white; border-color:transparent }
-  :root[data-interface=eims] button.primary:hover:not(:disabled) { background:#16489d }
-  :root[data-interface=eims] :is(.panel,.ledger,.sheet,.io-bar,.readiness,dialog) { border:1px solid var(--line); border-radius:12px; background:var(--surface) }
-  :root[data-interface=eims] .panel-head { background:var(--wash); border-radius:12px 12px 0 0 }
   .settings { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; max-width:100% }
   .settings select { max-width:100%; min-height:44px }
   :focus-visible { outline:3px solid var(--focus); outline-offset:2px }
@@ -268,33 +247,6 @@ dialog p, .actions { padding: 14px 16px; }
   .toolbar {gap:1rem 1.6rem}
   .toolbar nav a {min-height:44px;gap:.6rem}
   .toolbar kbd {border:1px solid var(--line);border-radius:4px;padding:.1rem .3rem;font: .78rem var(--mono); color:var(--muted)}
-  .interface-choice {display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;color:var(--muted)}
-  .interface-choice select {color:var(--ink)}
-  [data-interface=eims] header {border-color:var(--line)}
-  [data-interface=eims] .mark {color:var(--accent)}
-  [data-interface=eims] .brand i {font-style:normal}
-  [data-interface=eims] .context {padding-block:.75rem}
-  [data-interface=eims] .title {padding-block:1rem}
-  [data-interface=eims] .panel-head {padding-block:.7rem}
-  [data-interface=eims] .layout {gap:1rem}
-  [data-interface=eims] .module-grid {grid-template-columns:repeat(auto-fit,minmax(min(13rem,100%),1fr))}
-  [data-interface=eims] .module-grid article {margin:0;border-width:0 1px 1px 0}
-  [data-interface=eims] #workflow-steps button {margin:0;border-radius:0}
-  [data-interface=eims] #workflow-steps {grid-template-columns:repeat(auto-fit,minmax(min(11rem,100%),1fr))}
-  [data-interface=eims] #workflow-steps button[aria-pressed=true] {box-shadow:inset 3px 0 var(--accent);color:var(--accent)}
-  [data-interface=eims] .module-grid a {color:var(--link);font-weight:600}
-  @media (min-width:76rem) {
-    [data-interface=eims] body:has(#workspace) {padding-inline-start:13rem}
-    [data-interface=eims] .toolbar nav[aria-label=Hub] {position:fixed;inset:0 auto 0 0;width:13rem;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:stretch;gap:.25rem;padding:1rem .8rem;overflow:auto;flex-wrap:nowrap}
-    [data-interface=eims] .toolbar nav[aria-label=Hub]::before {content:"EDWall  /  Hub";padding:.25rem .8rem 1rem;color:var(--accent);font-weight:650;font-size:1.1rem}
-    [data-interface=eims] .toolbar nav a {padding:.6rem .8rem;border:none;border-radius:.45rem;justify-content:space-between}
-    [data-interface=eims] .toolbar nav a:is(:hover,:focus-visible),
-    [data-interface=eims] body:not(:has(:target)) a[href="#workspace"]:not(.skip-link),
-    [data-interface=eims] body:has(#workspace:target) nav a[href="#workspace"],
-    [data-interface=eims] body:has(#query:target) nav a[href="#query"],
-    [data-interface=eims] body:has(#exchange:target) nav a[href="#exchange"] {background:var(--tint);color:var(--accent)}
-    [data-interface=eims] .toolbar:has(nav[aria-label=Hub]) .brand {display:none}
-  }
   @media (max-width:740px), (pointer:coarse) {
     .toolbar nav a,.frame :is(button,select,input:not([type=checkbox])),.frame .module-grid a,.result a,#workflow-steps button {min-height:48px}
   }
@@ -318,7 +270,6 @@ dialog p, .actions { padding: 14px 16px; }
     .toolbar:has(#language) .settings {display:contents}
     .toolbar #language {grid-column:2;grid-row:1;justify-self:end}
     .toolbar .brand {grid-column:1;grid-row:1}
-    .toolbar:has(#language) .interface-choice {grid-column:1;grid-row:2}
     .toolbar:has(#language) #theme {grid-column:1 / -1;grid-row:3}
     .toolbar:has(#language) nav {grid-column:1 / -1}
   }
@@ -334,16 +285,6 @@ dialog p, .actions { padding: 14px 16px; }
 @media screen {
   #register button.mono { white-space:nowrap; min-width:9em; text-align:left }
   #modules { container-type:inline-size }
-  @media (min-width: 76rem) {
-    [data-interface=eims] #modules {grid-template-columns:repeat(2,minmax(0,1fr))}
-    [data-interface=eims] #modules article {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.2rem .65rem;align-items:center}
-    [data-interface=eims] #modules article :is(h3,p) {grid-column:1 / -1;margin:0}
-    [data-interface=eims] #modules article :is(button,a) {max-width:100%;margin:0}
-  }
-  @media (min-width:92rem) {
-    [data-interface=eims] #modules {grid-template-columns:repeat(4,minmax(0,1fr))}
-    [data-interface=eims] #modules article {display:flex;flex-direction:column;align-items:start;gap:.5rem}
-  }
   @media (max-width:740px) {
     #workflow-steps button:last-child:nth-child(odd) {grid-column:1 / -1}
     #register button.mono,.frame summary {min-height:48px}
@@ -403,6 +344,79 @@ a[role=button] { cursor:pointer; }
   #local-journal .log-row { grid-template-columns:1fr; }
   #local-journal .actions>* { width:100%; }
 }
+
+/* Spatial Studio · shared desktop palette */
+:root[data-interface=studio]{
+ --sans:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;--mono:"Cascadia Mono",Consolas,ui-monospace,monospace;
+ --serif:var(--sans);--paper:#f6f7f9;--surface:#ffffff;--sheet:#ffffff;--ink:#09090b;--muted:#4b5563;
+ --rule:#929cac;--line:#dce0e7;--accent:#111317;--on:#ffffff;--link:#174fb7;--focus:#2563eb;
+ --active:#2563eb;--wash:#f6f7f9;--tint:#eaf1ff;--tone:#dce7ff;--good:#15803d;--bad:#b91c1c;--warn:#974100;
+ --radius:8px;--control:32px;--row:30px;--gutter:clamp(12px,1.4vw,28px);--gap:14px;
+}
+:root[data-interface=studio][data-density=compact]{--row:24px;--control:26px;--gap:8px}
+@media screen {
+ :root[data-interface=studio][data-theme=dark]{
+  --paper:#0d0e12;--surface:#171920;--sheet:#171920;--ink:#f3f4f6;--muted:#b5bdca;--rule:#737e93;
+  --line:#343943;--accent:#f3f4f6;--on:#111317;--focus:#60a5fa;--link:#93bcff;--active:#60a5fa;
+  --wash:#0d0e12;--tint:#1e3251;--tone:#2b436a;--good:#4ade80;--bad:#fca5a5;--warn:#fbbf24;
+ }
+}
+
+@media screen {
+ :root[data-interface=studio] body { font:13px/1.42 var(--sans);font-variant-numeric:tabular-nums }
+ :root[data-interface=studio][data-density=compact] body {font-size:12px}
+ :root[data-interface=studio] :focus-visible {outline:2px solid var(--focus);outline-offset:2px}
+ :root[data-interface=studio] :is(h1,h2,h3) {font:650 15px/1.35 var(--sans);letter-spacing:normal}
+ :root[data-interface=studio] h1 {font-size:20px;letter-spacing:-.02em}
+ :root[data-interface=studio] :is(button,select,input[type=search]) {border-radius:999px;min-height:var(--control);padding:4px 11px;font:inherit;max-width:100%}
+ :root[data-interface=studio] :is(input,textarea,select) {min-width:0}
+ :root[data-interface=studio] :is(th,td) {height:var(--row);padding-block:3px}
+ :root[data-interface=studio] th {color:var(--muted);font-size:12px;font-weight:600}
+ :root[data-interface=studio] :is(.panel,.card,article,dialog) {border-radius:12px}
+ :root[data-interface=studio] :is(button,select):hover:enabled {border-color:var(--focus)}
+}
+@media print {
+ @page {size:A4;margin:15mm}
+ :root[data-interface=studio] {color-scheme:light;--paper:#fff;--ink:#111;--surface:#fff;--muted:#333;--accent:#111;--wash:#fff;--line:#aaa}
+ :root[data-interface=studio] :is(header .settings,nav,.studio-tools) {display:none!important}
+ :root[data-interface=studio] tr {break-inside:avoid}
+}
+
+#attention .studio-queue {display:none}
+@media screen {
+ [data-interface=studio] header {background:var(--paper);border-color:var(--line)}
+ [data-interface=studio] .toolbar {min-height:46px;padding-block:7px;gap:12px}
+ [data-interface=studio] .brand {font-size:16px}
+ [data-interface=studio] .mark {color:#c24b24;width:24px;height:24px}
+ [data-interface=studio] .toolbar nav {background:var(--surface);padding:3px 12px;border:1px solid var(--line);border-radius:22px;box-shadow:0 4px 14px #0f172a12}
+ [data-interface=studio] .toolbar nav a {min-height:var(--control);border:0}
+ [data-interface=studio] :is(.title,.panel-head,.context) {padding-block:10px}
+ [data-interface=studio] .module-grid {grid-template-columns:repeat(auto-fit,minmax(min(13rem,100%),1fr));gap:8px}
+ [data-interface=studio] #attention > :is(select,button) {display:none}
+ [data-interface=studio] :is(#attention,#records) .studio-queue {display:grid;gap:4px;width:100%;min-width:0;align-content:start}
+ [data-interface=studio] :is(#attention,#records) .studio-queue button {
+   display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));align-items:center;gap:6px;
+   width:100%;text-align:left;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;
+   margin:0;min-height:var(--row);padding:6px 10px;overflow-wrap:anywhere;
+ }
+ [data-interface=studio] :is(#attention,#records) .studio-queue button:is(:hover,[aria-pressed=true]) {background:var(--tint);box-shadow:inset 3px 0 var(--focus)}
+ [data-interface=studio] .studio-assignments {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+ [data-interface=studio] .studio-inspector {background:var(--surface);border:1px solid var(--line);padding:10px;border-radius:12px;min-width:0;overflow-wrap:anywhere}
+ [data-interface=studio] #records .studio-inspector article {border:0;padding:8px}
+ [data-interface=studio] #records .studio-inspector h2 {font:600 14px var(--mono)}
+}
+@media screen and (min-width:1180px) {
+ [data-interface=studio] .studio-assignments:has(.studio-inspector:not([hidden])) {grid-template-columns:minmax(0,1fr) minmax(344px,36%)}
+ [data-interface=studio] .studio-inspector {position:sticky;top:8px;max-height:88vh;overflow:auto}
+}
+@media print { .studio-queue {display:none!important} }
+
+[data-interface=studio] #records .report-entry {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(6rem,18%);gap:4px;align-items:stretch;
+}
+[data-interface=studio] #records .report-entry .source-shortcut {
+  text-align:center;color:var(--link);font-weight:600;padding:.375rem;
+}
 </style>
 </head>
 <body>
@@ -412,9 +426,6 @@ a[role=button] { cursor:pointer; }
     <div class="brand"><span aria-hidden="true" class="mark"></span><strong>EDWall</strong><i>Hub</i></div>
     <nav aria-label="Hub"><a href="#workspace" data-text="projects"></a><a href="#query" aria-keyshortcuts="Control+k Meta+k"><span id="find-project">Search</span><kbd>Ctrl K</kbd></a><a href="#exchange" data-text="exchange"></a><a id="registered-receipts-link" href="#registered-handover-exchange" hidden></a></nav>
     <div class="settings">
-      <label class="interface-choice"><span id="ui-label">Interface</span>
-        <select id="interface"><option value="atlas">Atlas</option><option value="eims">EIMS</option></select>
-      </label>
       <select id="theme" aria-label="Theme"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select>
       <label class="sr" for="language" data-text="language"></label>
       <select id="language"><option value="en">EN</option><option value="ru">RU</option></select>
@@ -563,7 +574,7 @@ a[role=button] { cursor:pointer; }
           </select></label>
         </div>
         <p id="compatibility-result" role="status"></p>
-        <p class="small"><span data-text="advisory"></span> · Contracts <span id="matrix-version"></span></p>
+        <p class="small"><span data-text="advisory"></span> · <span data-text="rulesVersion"></span> <span id="matrix-version"></span></p>
       </details>
     </section>
     <section class="panel" aria-labelledby="passport-title">
@@ -654,10 +665,17 @@ function workspaceAppearance(params, change) {
   const media = matchMedia("(prefers-color-scheme: dark)");
   const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
   const save = (key,value) => { try { localStorage.setItem(key,value); } catch {} };
-  const uiKey = "edwall.interface.v1", themeKey = "edwall.hub.scheme.v1";
-  const root = document.documentElement, control = get("interface");
-  const ui = params.get("ui");
-  control.value = (["atlas","eims"].includes(ui) ? ui : read(uiKey)) === "eims" ? "eims" : "atlas";
+  const themeKey = "edwall.hub.scheme.v1";
+  const root = document.documentElement;
+  root.dataset.interface = "studio";
+  const density = document.createElement("select");
+  density.id = "studio-density";
+  density.append(new Option("Regular","regular"),new Option("Compact","compact"));
+  const densityKey = "edwall.studio.density.v1";
+  density.value = read(densityKey) === "compact" ? "compact" : "regular";
+  get("theme").after(density);
+  function layout() { root.dataset.density = density.value; }
+  density.onchange = () => { save(densityKey,density.value); layout(); };
   const valid = value => ["light","dark","auto"].includes(value);
   let mode = valid(params.get("theme")) ? params.get("theme") : read(themeKey);
   // Earlier server workspaces stored an explicit choice in this tab. Never
@@ -673,14 +691,16 @@ function workspaceAppearance(params, change) {
   if (!valid(mode)) mode = "auto";
   function relabel() {
     const ru = root.lang === "ru";
-    get("ui-label").textContent = ru ? "Интерфейс" : "Interface";
+    density.setAttribute("aria-label",ru ? "Плотность" : "Density");
+    density.options[0].text = ru ? "Обычная" : "Regular";
+    density.options[1].text = ru ? "Компактная" : "Compact";
     get("theme").setAttribute("aria-label", ru ? "Тема" : "Theme");
     const labels = ru ? ["Авто", "Светлая", "Тёмная"] : ["Auto", "Light", "Dark"];
     for (const [i, option] of [...get("theme").options].entries()) option.textContent = labels[i];
     if (get("find-project")) get("find-project").textContent = ru ? "Поиск" : "Search";
   }
   function apply(notify) {
-    root.dataset.interface = control.value;
+    layout();
     root.dataset.theme = mode === "auto" ? (media.matches ? "dark" : "light") : mode;
     get("theme").value = mode;
     if (notify) change(root.dataset.theme);
@@ -692,10 +712,6 @@ function workspaceAppearance(params, change) {
   }
   get("theme").addEventListener("change", () => setMode(get("theme").value));
   media.addEventListener("change", () => { if (mode === "auto") apply(true); });
-  control.addEventListener("change", () => {
-    save(uiKey, control.value);
-    apply(true);
-  });
   apply(false);
   relabel();
   return {relabel, get mode() { return mode; }};
@@ -766,6 +782,7 @@ const strings = {
     document: "Document",
     reviewFallback: "If the window is blocked, use Save packet in Audit and Open Audit packet in Handover. Use Save receipt to keep a local copy.",
     compatibility: "Standard → 3D · Check export compatibility",
+    rulesVersion: "Compatibility rules", legacyProfile: "Previous export profile",
     profile: "Profile", format: "Format",
     compatible: "Supported by 3D.", unsupported: "3D does not accept this profile and format.",
     useProfile: "Export from Standard using", noRoute: "No compatible route for this format.",
@@ -861,6 +878,7 @@ const strings = {
     document: "Документ",
     reviewFallback: "Если браузер блокирует окно, нажмите «Сохранить пакет» в Audit и «Открыть пакет Audit» в Handover. Для локальной копии выберите «Сохранить квитанцию».",
     compatibility: "Standard → 3D · Проверить совместимость экспорта",
+    rulesVersion: "Версия правил совместимости", legacyProfile: "Прежний профиль экспорта",
     profile: "Профиль", format: "Формат",
     compatible: "Поддерживается в 3D.", unsupported: "3D не принимает это сочетание профиля и формата.",
     useProfile: "При экспорте из Standard выберите", noRoute: "Для этого формата нет совместимого маршрута.",
@@ -3144,7 +3162,7 @@ IN THE SOFTWARE.
     const allowed=r=>!check||evidence.get(r.tag)?.status==="candidate";
     const basis=r=>{
       const row=evidence.get(r.tag);
-      return row?[note,"E02",row.revision,row.date,row.line,row.source,row.recipient].join(" · "):note;
+      return row?[note,"Standard",row.revision,row.date,row.line,row.source,row.recipient].join(" · "):note;
     };
     return replaceDoc(report,index,{...d,items:d.items.map(r=>
       allowed(r)&&r.kind==="exact"&&!needsOriginal(r)&&!r.reviews.length&&r.classes.some(c=>c.id!=="candidate"&&conforms(r.tag,c)) ?
@@ -3404,7 +3422,7 @@ IN THE SOFTWARE.
         ...(a?.sequence?[[word(ru,"order"),a.sequence]]:[]),
         ["SHA-256",doc.sha256],["Standard",doc.standard.revision],
         [tr("Source revision","Версия поставки"),doc.revision||"—"],
-        [tr("Report schema","Схема отчёта"),schema],[tr("Language","Язык"),ru?"RU":"EN"],
+        [tr("Report format","Формат отчёта"),"PDF · 1"],[tr("Language","Язык"),ru?"RU":"EN"],
         [tr("Status","Статус"),word(ru,a?.at?"checked":"working")],
         [word(ru,"author"),a?.reviewer],[tr("Checked on","Дата проверки"),a?.at],
         [word(ru,"seen"),(a?.seen.length||0)+" / "+doc.pages],
@@ -3603,7 +3621,7 @@ IN THE SOFTWARE.
     await line(docTitle(doc)+"   "+issue(doc),true);
     if(a?.sequence)await line(word(ru,"order")+" · "+a.sequence);
     await line(tr("Project","Проект")+" · "+project+"   /   Standard "+doc.standard.revision);
-    await line(tr("Report schema","Схема отчёта")+" · "+schema+"   /   "+tr("Language","Язык")+" · "+(ru?"RU":"EN"));
+    await line(tr("Report format","Формат отчёта")+" · PDF 1"+"   /   "+tr("Language","Язык")+" · "+(ru?"RU":"EN"));
     await line(tr("Source revision","Версия поставки")+" · "+(doc.revision||"—"));
     await line("SHA-256 · "+doc.sha256);
     await line([a?.at?tr("Checked","Проверен"):tr("In progress","В работе"),a?.reviewer,a?.at || new Date().toISOString()].filter(Boolean).join(" · "));
@@ -4983,7 +5001,7 @@ function columnLabel(index) {
       box.append(el("h3",docTitle(doc)+" · "+revisionLabel(doc)+" · "+(a?.at?t("checked"):t("working")),a?.at?"ok":""));
       box.append(el("small",["Standard "+doc.standard.revision,doc.standard.package,
         tr("Source revision","Версия поставки")+" · "+(doc.revision||"—"),
-        tr("Report schema","Схема отчёта")+" · "+schema].join("  /  ")));
+        tr("Report format","Формат отчёта")+" · PDF 1"].join("  /  ")));
       const prior=opts.previousReview?.() || opts.previous || priorReview(state,doc);
       if(prior){
         const diff=revisionDiff(prior,doc);
@@ -5002,7 +5020,7 @@ function columnLabel(index) {
         const saveChanges=el("button",tr("Download differences (CSV)","Скачать изменения (CSV)"));
         saveChanges.type="button";
         saveChanges.onclick=()=>{
-          const line=values=>values.map(v=>'"'+(/^[=+@-]/.test(v)?"'":"")+String(v).replaceAll('"','""')+'"').join(",");
+          const line=values=>values.map(v=>'"'+(/^(?:[\s\uFEFF]*[=+@-]|[ \uFEFF]*[\t\r\n])/.test(v)?"'":"")+String(v).replaceAll('"','""')+'"').join(",");
           const rows=[line([tr("Change","Изменение"),tr("Tag","Тег")])];
           Object.values(diff).forEach((tags,i)=>tags.forEach(tag=>rows.push(line([labels[i],tag]))));
           download(tr("Changes.csv","Изменения.csv"),new Blob(["\uFEFF"+rows.join("\r\n")],{type:"text/csv;charset=utf-8"}));
@@ -5049,7 +5067,7 @@ function columnLabel(index) {
         const ruleFiles=el("input");
         ruleFiles.type="file";ruleFiles.multiple=true;ruleFiles.accept=".json";ruleFiles.hidden=true;
         const checked=checks.get(doc.sha256);
-        const load=ui("Load E02 and register","Загрузить E02 и ведомость",()=>ruleFiles.click());
+        const load=ui("Load issued ranges and register","Загрузить выданные диапазоны и ведомость",()=>ruleFiles.click());
         ruleFiles.onchange=task(async()=>{
           const files=Array.from(ruleFiles.files);
           ok(files.length===2&&files.every(f=>f.size<=16*1024*1024),"standard");
@@ -5064,7 +5082,7 @@ function columnLabel(index) {
           const held=checked.results.filter(r=>r.document===docNumber(doc)&&r.documentRevision===issue(doc)&&r.errors.length);
           box.append(el("p",tr("Held for review","Требуют проверки")+" · "+held.map(r=>r.line+" "+r.tag).join(", ")));
         }
-        const bulk=ui("Accept valid tags","Принять валидные теги",()=>change(state,()=>{
+        const bulk=ui("Confirm matching tags","Подтвердить совпавшие теги",()=>change(state,()=>{
           const who=fields().reviewer;
           const note=checked?tr("Matches Standard","Соответствует Standard"):
             tr("Mask checked without range rules","Проверена маска без проверки диапазона");
@@ -5618,7 +5636,7 @@ let recovering = !profile.server && history.state?.temporaryRegister === true &&
 let pendingFile;
 let importRequest = 0;
 let language = "en";
-let theme = "light";
+let theme = "auto";
 const tr = (key) => strings[language][key];
 const directed = (route) => route.from + " → " + route.to;
 const routeStatus = (route) => tr(route.state === "unavailable" ? "unavailableRoute" : route.state);
@@ -5840,12 +5858,18 @@ function contextButton(module, record) {
 
 const matrix = JSON.parse(byId("routes").textContent);
 const exportRoutes = matrix.routes.filter(row => row.sender === "Standard" && row.receiver === "3D");
-const profileLabel = (row) => row.profile + " " + row.version;
+const profileLabel = (row) => {
+  const name = row.profile === "standard" ? "Standard" : row.profile === "synapse" ? tr("legacyProfile") : row.profile;
+  return name + " " + row.version;
+};
 byId("matrix-version").textContent = matrix.version;
 for (const route of exportRoutes) {
   byId("export-profile").add(new Option(profileLabel(route), route.profile + "@" + route.version));
 }
 function showCompatibility() {
+  exportRoutes.forEach((route,index) => {
+    byId("export-profile").options[index].textContent = profileLabel(route);
+  });
   const format = byId("export-format").value;
   const selected = exportRoutes[byId("export-profile").selectedIndex];
   const supports = (row) => row.supported === true && row.formats.includes(format);
@@ -5912,7 +5936,24 @@ function renderCatalog() {
       select.add(new Option(directed(route) + " · " + route.issued + " · " + routeStatus(route), route.operation));
     }
     if (outstanding.some(route => route.operation === active.operation)) select.value = active.operation;
-    attention.append(select, control(tr("route"), () => {
+    const queue = element("div", undefined, "studio-queue");
+    const selectedProject = active;
+    for (const route of outstanding) {
+      const open = control("", () => {
+        if (active !== selectedProject || !open.isConnected || !visibleRoutes(active).some(item => item.operation === route.operation && item.state !== "applied")) return;
+        select.value = route.operation;
+        active.operation = route.operation;
+        renderFlow();
+        syncLaunchContext();
+        byId("route-id").tabIndex = -1;
+        byId("route-id").focus();
+      });
+      open.append(element("strong",routeName(route)),element("span",directed(route)),
+          element("span",route.issued,"mono"),status(route));
+      open.dataset.operation = route.operation;
+      queue.append(open);
+    }
+    attention.append(queue, select, control(tr("route"), () => {
       active.operation = select.value;
       renderFlow();
       syncLaunchContext();
@@ -5996,6 +6037,9 @@ function routeName(route) {
 
 function renderRoute(routes = visibleRoutes(active)) {
   const route = routes.find(({operation}) => operation === active.operation);
+  for (const open of document.querySelectorAll("#attention .studio-queue button")) {
+    open.setAttribute("aria-pressed", String(route?.operation === open.dataset.operation));
+  }
   byId("route-id").textContent = route ? directed(route) : "";
   if (!route) {
     byId("route").replaceChildren(element("p", tr("emptyRoutes"), "route-actions"));
@@ -6357,6 +6401,9 @@ document.addEventListener("keydown", event => {
 });
 byId("language").addEventListener("change", (event) => {
   language = event.target.value;
+  if (!profile.server) {
+    try { localStorage.setItem("edwall.hub.language.v1",language); } catch { /* File storage is optional. */ }
+  }
   render();
   notice(byId("notice").dataset.key, true);
 });
@@ -6426,14 +6473,18 @@ byId("preview").addEventListener("cancel", (event) => {
 const incoming = new URLSearchParams(history.state?.hub ?? location.search);
 let contextApplied = false;
 const requested = incoming.get("project");
-if ((history.state?.language ?? incoming.get("lang")) === "ru") language = "ru";
+const linkedLanguage = incoming.get("lang") ?? history.state?.language;
+if (["ru","en"].includes(linkedLanguage)) language = linkedLanguage;
+else if (!profile.server) {
+  try { if (localStorage.getItem("edwall.hub.language.v1") === "ru") language = "ru"; } catch { /* Default EN. */ }
+}
 const appearanceParams = new URLSearchParams(incoming);
 if (history.state?.scheme) appearanceParams.set("theme",history.state.scheme);
-const preferences = workspaceAppearance(appearanceParams, resolved => {
-  theme = resolved;
+const preferences = workspaceAppearance(appearanceParams, () => {
+  theme = byId("theme").value;
   syncLaunchContext();
 });
-theme = document.documentElement.dataset.theme;
+theme = preferences.mode;
 byId("language").value = language;
 function restoreContext() {
   if (contextApplied || requested !== active.data.project.id || incoming.get("revision") !== active.data.project.revision) return false;
@@ -7196,7 +7247,7 @@ function mountLocalShowcases() {
         id: newId(), kind: $("lv-kind").value, name: $("lv-name").value.trim(),
         owner: role, allowedRecipients: loadedData && loadedData.allowedRecipients,
         spec: { project: loadedData?.project || ($("projects") || {}).value || "local-project",
-          interface: ($("interface") || {}).value || "atlas", theme: ($("theme") || {}).value || "auto",
+          interface: "studio", theme: ($("theme") || {}).value || "auto",
           language: ($("language") || {}).value || "en", fields },
         data: loadedData ? { project: loadedData.project, rows: picked } : null
       });

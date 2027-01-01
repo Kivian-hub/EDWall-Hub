@@ -9,6 +9,10 @@ const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 // Trust anchors are maintained outside the extracted tree. Never discover
 // entry points or digests from editable project data.
 const releases = {
+  // Spatial Studio launches the same pinned Portable applications from the new Hub.
+  "079322d1476a81e741564a7cdd5db5237919c0d7fe72612eef8475778c681975": "Workflow", // current
+  "572aea9e0ddb1dd858b478c429285a7795a2b06fa85c4eda8f81146ffaed443b": "Workflow", // previous-maintenance
+  "cf32150cf0cf4b3d0f7055860e73287d2c55733d1e95652ac944028128ab4170": "Workflow", // previous
   // Verified workflow suites with the revised PDF document cards and local reports.
   "cfd0dd2df6571a1203e3cf6046d43ef216755e4556221836f4fba24a0786f632": "Workflow", // current
   "4cbb55409746c0c7f2f47014c0d89792f836684890d0dc9d79105a430858be96": "Workflow", // previous-maintenance

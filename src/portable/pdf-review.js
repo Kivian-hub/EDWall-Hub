@@ -376,7 +376,7 @@
     const allowed=r=>!check||evidence.get(r.tag)?.status==="candidate";
     const basis=r=>{
       const row=evidence.get(r.tag);
-      return row?[note,"E02",row.revision,row.date,row.line,row.source,row.recipient].join(" · "):note;
+      return row?[note,"Standard",row.revision,row.date,row.line,row.source,row.recipient].join(" · "):note;
     };
     return replaceDoc(report,index,{...d,items:d.items.map(r=>
       allowed(r)&&r.kind==="exact"&&!needsOriginal(r)&&!r.reviews.length&&r.classes.some(c=>c.id!=="candidate"&&conforms(r.tag,c)) ?
@@ -636,7 +636,7 @@
         ...(a?.sequence?[[word(ru,"order"),a.sequence]]:[]),
         ["SHA-256",doc.sha256],["Standard",doc.standard.revision],
         [tr("Source revision","Версия поставки"),doc.revision||"—"],
-        [tr("Report schema","Схема отчёта"),schema],[tr("Language","Язык"),ru?"RU":"EN"],
+        [tr("Report format","Формат отчёта"),"PDF · 1"],[tr("Language","Язык"),ru?"RU":"EN"],
         [tr("Status","Статус"),word(ru,a?.at?"checked":"working")],
         [word(ru,"author"),a?.reviewer],[tr("Checked on","Дата проверки"),a?.at],
         [word(ru,"seen"),(a?.seen.length||0)+" / "+doc.pages],
@@ -835,7 +835,7 @@
     await line(docTitle(doc)+"   "+issue(doc),true);
     if(a?.sequence)await line(word(ru,"order")+" · "+a.sequence);
     await line(tr("Project","Проект")+" · "+project+"   /   Standard "+doc.standard.revision);
-    await line(tr("Report schema","Схема отчёта")+" · "+schema+"   /   "+tr("Language","Язык")+" · "+(ru?"RU":"EN"));
+    await line(tr("Report format","Формат отчёта")+" · PDF 1"+"   /   "+tr("Language","Язык")+" · "+(ru?"RU":"EN"));
     await line(tr("Source revision","Версия поставки")+" · "+(doc.revision||"—"));
     await line("SHA-256 · "+doc.sha256);
     await line([a?.at?tr("Checked","Проверен"):tr("In progress","В работе"),a?.reviewer,a?.at || new Date().toISOString()].filter(Boolean).join(" · "));
@@ -2215,7 +2215,7 @@ function columnLabel(index) {
       box.append(el("h3",docTitle(doc)+" · "+revisionLabel(doc)+" · "+(a?.at?t("checked"):t("working")),a?.at?"ok":""));
       box.append(el("small",["Standard "+doc.standard.revision,doc.standard.package,
         tr("Source revision","Версия поставки")+" · "+(doc.revision||"—"),
-        tr("Report schema","Схема отчёта")+" · "+schema].join("  /  ")));
+        tr("Report format","Формат отчёта")+" · PDF 1"].join("  /  ")));
       const prior=opts.previousReview?.() || opts.previous || priorReview(state,doc);
       if(prior){
         const diff=revisionDiff(prior,doc);
@@ -2234,7 +2234,7 @@ function columnLabel(index) {
         const saveChanges=el("button",tr("Download differences (CSV)","Скачать изменения (CSV)"));
         saveChanges.type="button";
         saveChanges.onclick=()=>{
-          const line=values=>values.map(v=>'"'+(/^[=+@-]/.test(v)?"'":"")+String(v).replaceAll('"','""')+'"').join(",");
+          const line=values=>values.map(v=>'"'+(/^(?:[\s\uFEFF]*[=+@-]|[ \uFEFF]*[\t\r\n])/.test(v)?"'":"")+String(v).replaceAll('"','""')+'"').join(",");
           const rows=[line([tr("Change","Изменение"),tr("Tag","Тег")])];
           Object.values(diff).forEach((tags,i)=>tags.forEach(tag=>rows.push(line([labels[i],tag]))));
           download(tr("Changes.csv","Изменения.csv"),new Blob(["\uFEFF"+rows.join("\r\n")],{type:"text/csv;charset=utf-8"}));
@@ -2281,7 +2281,7 @@ function columnLabel(index) {
         const ruleFiles=el("input");
         ruleFiles.type="file";ruleFiles.multiple=true;ruleFiles.accept=".json";ruleFiles.hidden=true;
         const checked=checks.get(doc.sha256);
-        const load=ui("Load E02 and register","Загрузить E02 и ведомость",()=>ruleFiles.click());
+        const load=ui("Load issued ranges and register","Загрузить выданные диапазоны и ведомость",()=>ruleFiles.click());
         ruleFiles.onchange=task(async()=>{
           const files=Array.from(ruleFiles.files);
           ok(files.length===2&&files.every(f=>f.size<=16*1024*1024),"standard");
@@ -2296,7 +2296,7 @@ function columnLabel(index) {
           const held=checked.results.filter(r=>r.document===docNumber(doc)&&r.documentRevision===issue(doc)&&r.errors.length);
           box.append(el("p",tr("Held for review","Требуют проверки")+" · "+held.map(r=>r.line+" "+r.tag).join(", ")));
         }
-        const bulk=ui("Accept valid tags","Принять валидные теги",()=>change(state,()=>{
+        const bulk=ui("Confirm matching tags","Подтвердить совпавшие теги",()=>change(state,()=>{
           const who=fields().reviewer;
           const note=checked?tr("Matches Standard","Соответствует Standard"):
             tr("Mask checked without range rules","Проверена маска без проверки диапазона");

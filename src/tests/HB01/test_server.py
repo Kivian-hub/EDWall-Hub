@@ -397,3 +397,28 @@ def test_only_workspace_allows_local_pdf_worker(accounts):
                 assert (b'id="hub-pdfs"' in response.read()) == expected
             finally:
                 client.close()
+
+
+def test_static_viewer_revalidation_does_not_cache_workspace(accounts):
+    store, password = accounts
+    with serving(store) as server:
+        cookie = login(server, "reader", password)
+        conn = HTTPConnection("127.0.0.1", server.server_port, timeout=10)
+        def get(path, tag="", auth=cookie):
+            conn.request("GET", path, headers={"Cookie": auth, "If-None-Match": tag})
+            response = conn.getresponse()
+            return response.status, response.read(), response.headers
+
+        status, page, headers = get("/")
+        assert status == 200 and headers["Cache-Control"] == "no-store"
+        assert b"/assets/ocr-loader.js" in page and b"offline-ocr.js" not in page
+        assert b"Tesseract.js-core" not in page and len(page) < 1_000_000
+        for name in ("workspace.css", "pdf-reader.js", "offline-ocr.js"):
+            path = "/assets/" + name
+            status, data, headers = get(path)
+            assert status == 200 and data and headers["Cache-Control"] == "private, no-cache"
+            assert headers["ETag"]
+            assert get(path, headers["ETag"])[:2] == (304, b"")
+            assert get(path, headers["ETag"], "")[0] == 401
+        assert get("/assets/hub.js")[0] == 404
+        conn.close()

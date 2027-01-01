@@ -76,6 +76,7 @@ def draft(source, specs):
         if role == "R08" and fields.get("source") == "History / Risks":
             actions.append("escalate")
         requests[role]["grants"].append(dict(scope=scope, actions=actions, fields=sorted(fields)))
+    titles = set()
     for key, item in specs.items():
         spec = item["spec"]
         p = requests[key[:3]]
@@ -84,6 +85,12 @@ def draft(source, specs):
             and spec["name"].startswith(key + " ")
             and spec["kind"] in ("report", "chart", "view")
         )
+        # The assignment key belongs to the template index, not the report title.
+        title = spec["name"][len(key) + 1:].strip()
+        identity = (p["account"], title)
+        require(title and identity not in titles)
+        titles.add(identity)
+        spec = dict(spec, name=title)
         if item["operation"] == "openView":
             p["reports"].append(spec)
         else:

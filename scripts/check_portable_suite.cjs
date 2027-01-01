@@ -190,8 +190,8 @@ async function verify(browser, root, pins, language, width, theme, sample = fals
       await hub.waitForFunction(n=>document.getElementById("apps-status").textContent.endsWith(n+" / "+n),Object.keys(pins).length);
     }
     await hub.selectOption("#language", language);
-    const ui = language === "ru" ? "eims" : "atlas";
-    await hub.selectOption("#interface", ui);
+    const ui = "studio";
+    assert.equal(await hub.locator("#interface").count(), 0);
     await hub.keyboard.press("Control+k");
     assert.equal(await hub.evaluate(() => document.activeElement.id), "query");
     await hub.selectOption("#theme", theme);
@@ -246,11 +246,15 @@ async function verify(browser, root, pins, language, width, theme, sample = fals
     const handover = await open(audit, "#handover-send", "Handover");
     await audit.locator('#handover-status[data-tone="ok"]').waitFor();
     for (const page of [audit, handover]) {
-      assert.equal(await page.locator("html").getAttribute("data-interface"), ui);
+      // These four verified ZIPs predate Spatial Studio. Use their documented default.
+      assert.equal(await page.locator("html").getAttribute("data-interface"), 'atlas');
       assert.equal(await page.locator("html").getAttribute("lang"), language);
       assert.equal(await page.locator("html").getAttribute("data-theme"), theme);
       assert.equal(await page.evaluate(() => window.opener === null), true);
-      assert.deepEqual(Object.fromEntries(new URL(page.url()).searchParams), {lang: language, theme, ui});
+      const launch = {lang: language, theme};
+      if (sample) launch.ui = "atlas";
+      else if (page === audit) launch.ui = ui;
+      assert.deepEqual(Object.fromEntries(new URL(page.url()).searchParams), launch);
       assert.equal(new URL(page.url()).hash, "");
     }
     const packet = await download(handover, "#audit-save");
@@ -390,7 +394,7 @@ async function verify(browser, root, pins, language, width, theme, sample = fals
     } else if (proof?.requireRow) throw Error("Missing link to the original register");
     await capture(returned, "Hub-search");
     assert((await returned.innerText("#results")).includes(ids[1]));
-    assert.deepEqual(Object.fromEntries(new URL(returned.url()).searchParams), {lang: language, theme, ui});
+    assert.deepEqual(Object.fromEntries(new URL(returned.url()).searchParams), {lang: language, theme, ui: "atlas"});
     assert.equal(new URL(returned.url()).hash, "");
     if (await returned.locator("#recovery").count()) {
       assert.equal(await returned.evaluate(() => history.state.temporaryRegister), true);

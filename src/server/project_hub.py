@@ -323,6 +323,30 @@ class Project:
 
 
 
+def service_origin(url):
+    """Return a normalized service origin. Local HTTP must be literal loopback."""
+    from urllib.parse import urlsplit
+    if not name(url) or any(c in url for c in "\\@?#") or any(c.isspace() for c in url):
+        return None
+    try:
+        parsed = urlsplit(url)
+        host, port = parsed.hostname, parsed.port
+    except ValueError:
+        return None
+    if not host or port == 0 or not re.fullmatch(r"[a-zA-Z0-9.-]+(?::[0-9]{1,5})?", parsed.netloc):
+        return None
+    if parsed.scheme == "http" and host == "127.0.0.1":
+        return ("http", host, port or 80)
+    if parsed.scheme == "https":
+        return ("https", host, port or 443)
+    return None
+
+
+def service_allowed(url, origins):
+    origin = service_origin(url)
+    return bool(origin and (origin[1] == "127.0.0.1" or origin in origins))
+
+
 class Portfolio:
     """Only the project selected by an authenticated user can supply a view.
     Connection keys route background messages independently of browser sessions.
@@ -333,6 +357,9 @@ class Portfolio:
         self.config=config
         self.path=folder/"projects"
         self.path.mkdir(exist_ok=True,mode=0o700)
+        configured = os.environ.get("EDWALL_HUB_SERVICE_ORIGINS", "").split(",")
+        self.origins = frozenset(origin for item in configured if item.strip()
+                                 and (origin := service_origin(item.strip())) and origin[0] == "https")
         self.primary=config["installation"]
         self.items={self.primary:Project(folder,config)}
         for path in self.path.glob("*/Hub/connection.json"):
@@ -350,7 +377,7 @@ class Portfolio:
         for project in projects:
             with closing(project.db()) as db:
                 row=db.execute("SELECT url FROM endpoints WHERE module=?",(module,)).fetchone()
-            if row:
+            if row and service_allowed(row[0], self.origins):
                 result.append(dict(project=project.config["project"],scope=project.config["scope"],
                                    id=project.config["installation"],url=row[0]))
         return result
@@ -435,17 +462,13 @@ class Portfolio:
                         db.execute("DELETE FROM full_readers WHERE user=?", (body["user"],))
                 return dict(id=key)
             if op=="endpoint":
-                from urllib.parse import urlsplit
                 require(body.get("module") in MODULES and isinstance(body.get("url"),str))
                 url=body["url"]
                 with closing(project.db()) as db,db:
                     if not url:
                         db.execute("DELETE FROM endpoints WHERE module=?",(body["module"],))
                     else:
-                        parsed=urlsplit(url)
-                        require(name(url) and not parsed.username and not parsed.password and not parsed.query
-                                and not parsed.fragment and parsed.hostname and "\\" not in url
-                                and (parsed.scheme=="https" or parsed.scheme=="http" and parsed.hostname=="127.0.0.1"))
+                        require(service_allowed(url, self.origins))
                         db.execute("INSERT OR REPLACE INTO endpoints VALUES(?,?)",(body["module"],url))
                 return dict(id=key)
             if op=="backup":
