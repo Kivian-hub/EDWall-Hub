@@ -52,3 +52,12 @@ def test_missing_supply_dependency_is_reported_before_registration(monkeypatch, 
         monkeypatch.setitem(sys.modules, "pypdf", Mock())
     with pytest.raises(ValueError, match=missing):
         supply_portal.check_dependencies()
+
+
+def test_supply_profiles_include_both_e04_versions():
+    from server._wire import profiles
+    from pathlib import Path
+    catalog = Path(profiles.__file__).parent
+    for name in ("e04-0.2.0.json", "e04-0.3.0.json"):
+        assert json.loads((catalog / name).read_bytes())
+    assert (catalog / "supply_books.mjs").is_file()

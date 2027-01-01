@@ -857,7 +857,7 @@ def main():
     serve.add_argument("--handover-registration", type=Path,
                        help="Register a synthetic loopback Handover receiver from a file under Hub/.local")
     serve.add_argument("--supply-office", type=Path,
-                       help="Mount the embedded Contracts library for an approved local supply project")
+                       help="Open the supply workspace for an approved local project")
     args = parser.parse_args(command_options(sys.argv[1:]))
     database = args.database.resolve()
     if not database.is_relative_to(ROOT / ".local") or database.suffix != ".sqlite3":

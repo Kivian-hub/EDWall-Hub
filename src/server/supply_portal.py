@@ -1,4 +1,4 @@
-"""Same-origin training screens for an explicitly enabled embedded Contracts project."""
+"""Same-origin training screens for an explicitly enabled supply project."""
 import hashlib
 from importlib import import_module
 import json
@@ -14,7 +14,7 @@ def check_dependencies():
         try:
             import_module(module)
         except ImportError as exc:
-            raise ValueError(f"Supply office requires {module}. Install the Contracts supply extra.") from exc
+            raise ValueError(f"Supply office requires {module}. Install requirements-supply.txt.") from exc
 
 
 def start(root, path):
@@ -41,10 +41,7 @@ def start(root, path):
             raise ValueError("Invalid supply inventory")
         pins[name] = sha
     check_dependencies()
-    try:
-        from edwall_contracts.supply_office import Office
-    except ImportError as exc:
-        raise ValueError("Supply office needs the local Contracts library") from exc
+    from ._wire.supply_office import Office
     return Office(work, project, original, {project + "/" + n: h for n, h in pins.items()},
                   config["requests"], shutil.which("node"))
 

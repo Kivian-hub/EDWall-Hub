@@ -2,8 +2,8 @@
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
   "version": "0.3.5",
-  "generatedAt": "2027-01-01T15:40:49.742543+00:00",
-  "baseCommit": "0c5cc97dab76ff33f0aa8301a255582aab47579d",
+  "generatedAt": "2027-01-01T17:22:27.306824+00:00",
+  "baseCommit": "472acf7bee63bc0f573a25933e4647d0a8e5efba",
   "scope": "Source inventory for Hub and its examples. This inventory is not a certified SPDX or CycloneDX document.",
   "applicationLicense": {
     "name": "Apache-2.0",
@@ -81,8 +81,8 @@
     ]
   },
   "fileInventory": {
-    "count": 272,
-    "aggregateSha256": "c0e043ae4b7b8843db19dd8804e62527b6023bba858644bd788f3bb29a2112aa",
+    "count": 320,
+    "aggregateSha256": "8899442c2ca0ca9fc44780aa937fca0c6edfa6f056334a009719158a3840163a",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -162,13 +162,13 @@
       },
       {
         "path": "NOTICE",
-        "bytes": 2069,
-        "sha256": "3755196d0d7735e81170d6a3a3db5fcc561c6c7f1879467dba2c7fe3456c3035"
+        "bytes": 2242,
+        "sha256": "5d8ba36c149d95932340a8dc906d23d86877ec37a6c5b94eeedbe839b7431ff5"
       },
       {
         "path": "README.md",
-        "bytes": 28001,
-        "sha256": "f1fbafbdae5813f1eb6be4161e034640f1ca62a688925a94b41553eb4b1a32ae"
+        "bytes": 28156,
+        "sha256": "498ddab8564f1885bca6469600a64685bfc22ab8887f49a70181b5e06932821a"
       },
       {
         "path": "SECURITY.md",
@@ -179,6 +179,11 @@
         "path": "SUPPORT.md",
         "bytes": 707,
         "sha256": "b4affb3920f795879599801c220bc7baaf7568de18456cf8df12ffaaba8ab3d0"
+      },
+      {
+        "path": "docs/FIRST-STEPS.md",
+        "bytes": 4637,
+        "sha256": "5b6e38c7a7a2a213d50b1046a551589c34168674a3fdfb0d17fc5b6fbb114943"
       },
       {
         "path": "docs/PORTABLE-SUITE.txt",
@@ -701,6 +706,11 @@
         "sha256": "93c4ab5f175d24229e46ec70a8ecaeb6db8b36e3f54d8005808044c060acbc92"
       },
       {
+        "path": "requirements-supply.txt",
+        "bytes": 26,
+        "sha256": "46f56b35dd6a5a56710217779e1894eb672a0763c778ebca1586851c6e884218"
+      },
+      {
         "path": "scripts/build_sbom.py",
         "bytes": 5873,
         "sha256": "05ca2551289be210db0cda9e9af8d8a41754bebbe5ce02f6fab7d5baa5f9bd20"
@@ -982,8 +992,238 @@
       },
       {
         "path": "src/server/__main__.py",
-        "bytes": 47024,
-        "sha256": "f8dd59c0b7bf28fb5d494100166325f33aa84c53a6c2b817d29d20a061a9eb85"
+        "bytes": 47006,
+        "sha256": "c2a0ea96eb9efaa6cf527334977152e204b2dcca8212cb8f2f40ad3f19beccf1"
+      },
+      {
+        "path": "src/server/_wire/__init__.py",
+        "bytes": 111,
+        "sha256": "d0dcaeb50d861e774b0043bc39ebb88227e1390c132e5659d25104c631504836"
+      },
+      {
+        "path": "src/server/_wire/e04-0.2.0.json",
+        "bytes": 1542,
+        "sha256": "a7f35a094937686f8372212ea6e2574ac57fce9b1a2e3d3b986840b34ead68e6"
+      },
+      {
+        "path": "src/server/_wire/e04-0.3.0.json",
+        "bytes": 294,
+        "sha256": "c2ea60af6b5c35141caeaa2f8adb4ca9108e6c9a46f6259527ffaf5cdec61e02"
+      },
+      {
+        "path": "src/server/_wire/profiles-0.1.6.json",
+        "bytes": 7443,
+        "sha256": "e228d4df8ab3e466f90725dc1611fe19921f0038545e8fb4fe36643d4774a6dd"
+      },
+      {
+        "path": "src/server/_wire/profiles.py",
+        "bytes": 1821,
+        "sha256": "41683072304160663d34db82fc4f047c0619a8db944e969e5c708be0fe40537d"
+      },
+      {
+        "path": "src/server/_wire/projection.py",
+        "bytes": 5232,
+        "sha256": "f7fec0b749bc256a7e1db9f8243c0a0656adf77587a560ae0afd4cfaa017bae2"
+      },
+      {
+        "path": "src/server/_wire/range_profile.py",
+        "bytes": 6223,
+        "sha256": "404268a5878fc80475b22b68b4e1c7bb4023bac02a40ee6f8c26ba664f940fcf"
+      },
+      {
+        "path": "src/server/_wire/registers.py",
+        "bytes": 4659,
+        "sha256": "07de600d73b797037ebda40aacd40c6e1ef9ba69d4a825f8ce9ef3bdf41a77f9"
+      },
+      {
+        "path": "src/server/_wire/schemas/baseline.schema.json",
+        "bytes": 6201,
+        "sha256": "0ed4dc70bb9123094851cdb87b1fede81c2e00ced250de8b2653f59f58e04e2c"
+      },
+      {
+        "path": "src/server/_wire/schemas/delivery.schema.json",
+        "bytes": 6186,
+        "sha256": "21db25babb298cf2072350881213ab95c2ee4071fa42cf3d125cfaa10cfb3d76"
+      },
+      {
+        "path": "src/server/_wire/schemas/findings.schema.json",
+        "bytes": 5253,
+        "sha256": "d75afbad47d39cbe9fc43ab4020b6b36c1cb3185e582c1db888aa141b3e7dc90"
+      },
+      {
+        "path": "src/server/_wire/schemas/impact.schema.json",
+        "bytes": 7359,
+        "sha256": "4178f2e3031df646da3c2be218e9ee4c8e4091e770b833d6762734ceaf345258"
+      },
+      {
+        "path": "src/server/_wire/schemas/links.schema.json",
+        "bytes": 5358,
+        "sha256": "c35bd88db01acc5b0755da66d6aa5786310e60003d1df4395d2f551a3e30cdf2"
+      },
+      {
+        "path": "src/server/_wire/schemas/logical/Allocation.schema.json",
+        "bytes": 1227,
+        "sha256": "62bcc70a0c78dc6b145058eebe031b36568225f5716ce5cc4576808e37c233c2"
+      },
+      {
+        "path": "src/server/_wire/schemas/logical/AuditProfile.schema.json",
+        "bytes": 2928,
+        "sha256": "ea323816bac9cf1d5643947fa831db4db7d9a92849996314de6fdc21c21ee437"
+      },
+      {
+        "path": "src/server/_wire/schemas/logical/Case.schema.json",
+        "bytes": 813,
+        "sha256": "ed631e5bc4ff44649685fdca71d03a86f4dd3824708494cd0c15799882250bd5"
+      },
+      {
+        "path": "src/server/_wire/schemas/logical/Change.schema.json",
+        "bytes": 1509,
+        "sha256": "600e19e96ccb545b5b8576e6d6a529526164227abb2acfd7b1aa4932df218974"
+      },
+      {
+        "path": "src/server/_wire/schemas/logical/Condition.schema.json",
+        "bytes": 1371,
+        "sha256": "a665deda86a98d49329d5d828c7b3bf52f4e122bf9c07868a530d633a9dde40e"
+      },
+      {
+        "path": "src/server/_wire/schemas/logical/Decision.schema.json",
+        "bytes": 1536,
+        "sha256": "3e01193c6b384dcf5850f7fa6f8657f77db8233fac8482be2e395b4a220ce286"
+      },
+      {
+        "path": "src/server/_wire/schemas/logical/Edge.schema.json",
+        "bytes": 1452,
+        "sha256": "e20c33d2d087c1f374204efd8c895255f45426b686aa6f6fa2a8e6d7204efe3f"
+      },
+      {
+        "path": "src/server/_wire/schemas/logical/Entity.schema.json",
+        "bytes": 1534,
+        "sha256": "9914555480b930693a5d2c330258b990d29240c74604cbe25a3587a8d099996a"
+      },
+      {
+        "path": "src/server/_wire/schemas/logical/Evidence.schema.json",
+        "bytes": 893,
+        "sha256": "c53895b7c0ab5008b623ffad7af3d6bd9f89bd19598cd849f6e3946156bf5cd2"
+      },
+      {
+        "path": "src/server/_wire/schemas/logical/Fact.schema.json",
+        "bytes": 1546,
+        "sha256": "299add767271839d02c9d3a421fa8db3f417e6b6a4957b0d53b927d5b2b46f1d"
+      },
+      {
+        "path": "src/server/_wire/schemas/logical/FindingPath.schema.json",
+        "bytes": 1041,
+        "sha256": "fcbf68312003a3ac78dab3e886a65f438cfaf275c7bee8765c7d16501ffd0aa9"
+      },
+      {
+        "path": "src/server/_wire/schemas/logical/Observation.schema.json",
+        "bytes": 1157,
+        "sha256": "aab30180d1c463f15ca750a083f228086d05503400bffad49bf8b0845e3c84ee"
+      },
+      {
+        "path": "src/server/_wire/schemas/logical/Rule.schema.json",
+        "bytes": 1879,
+        "sha256": "0789aee73d7b2e5b2771299b27766c15b86d9c917a06be1722f487362fa0248f"
+      },
+      {
+        "path": "src/server/_wire/schemas/manifest.schema.json",
+        "bytes": 3817,
+        "sha256": "17d4dd56573b66e3b30c4577d75fd96d0e84387d66c0c878c6e380c54ad8c667"
+      },
+      {
+        "path": "src/server/_wire/schemas/profiles.json",
+        "bytes": 19951,
+        "sha256": "fbcf7bfe51ee8f2c3029323b2a670313eac620ffca1966d6324ca154ba3b45db"
+      },
+      {
+        "path": "src/server/_wire/schemas/readiness.schema.json",
+        "bytes": 5461,
+        "sha256": "2365d36213991879701e766370503c5970f549c8d617dea1d8ce5fcf87b0719a"
+      },
+      {
+        "path": "src/server/_wire/schemas/reconciliation.schema.json",
+        "bytes": 5987,
+        "sha256": "4805aa514f593f19254ac091a02f42186fad94d36a9f27cf31d1df7d645b5f6d"
+      },
+      {
+        "path": "src/server/_wire/schemas/standard.schema.json",
+        "bytes": 4811,
+        "sha256": "d825448b6de131f8cd9d4bd3c24dfe08a4bf75af453d52021f6cd1a623b3b435"
+      },
+      {
+        "path": "src/server/_wire/scope.py",
+        "bytes": 2664,
+        "sha256": "16f26cee7d72de18f466e6d59b0bc9e37073af4dbb482b4d664df74c5f9cc10f"
+      },
+      {
+        "path": "src/server/_wire/supply.py",
+        "bytes": 23940,
+        "sha256": "9401dac85a245d68dcc85bd755689999c2f80fb4deb8e839c2af4afce8cd2bf0"
+      },
+      {
+        "path": "src/server/_wire/supply_books.mjs",
+        "bytes": 4988,
+        "sha256": "8a1dca8d5cfb5202273a44f71f110173542acbdc539d4ad315f703fd03796e1b"
+      },
+      {
+        "path": "src/server/_wire/supply_cycle.py",
+        "bytes": 23912,
+        "sha256": "be0eb3b3372a885c3dccdc8aac740ee3275514d39f5c24b0dbe668fd1549ee5e"
+      },
+      {
+        "path": "src/server/_wire/supply_dossier.py",
+        "bytes": 14774,
+        "sha256": "8ad7612c1028b1cb5f0583c1b9171faaba1828200c9560498aad37982f386ad7"
+      },
+      {
+        "path": "src/server/_wire/supply_fonts.py",
+        "bytes": 917,
+        "sha256": "29aa28bc3e11d5290b18bb21f17c20bf0ab2c6c7f746f582d0eec2e11f816677"
+      },
+      {
+        "path": "src/server/_wire/supply_ledger.py",
+        "bytes": 7417,
+        "sha256": "46925d5d8b0d384d910ebb866de5d55fb718fd1e13a99aa19645bcf88e09f3d7"
+      },
+      {
+        "path": "src/server/_wire/supply_office.py",
+        "bytes": 8532,
+        "sha256": "590328e78dd68108e66a481429beec0c8ff5656ed1608d40e206226f00f430d7"
+      },
+      {
+        "path": "src/server/_wire/supply_pages.py",
+        "bytes": 2493,
+        "sha256": "7c70404da7f151369bf3e80f96ff69f5d2f6ce4a9f7cc61694503b9e4be3bb2e"
+      },
+      {
+        "path": "src/server/_wire/supply_preview.py",
+        "bytes": 1402,
+        "sha256": "fbd4f910298d4a049ca97d47fe6ae1ce7300cef2215acc332d59fbfac29a85f2"
+      },
+      {
+        "path": "src/server/_wire/supply_source.py",
+        "bytes": 22952,
+        "sha256": "4d697b81e3fca0781e9dc59ea37a507692864e3c3e9ca6953731b3ebfc414434"
+      },
+      {
+        "path": "src/server/_wire/supply_store.py",
+        "bytes": 2891,
+        "sha256": "c89823d30be67376e0c2cf8f7cef3ac128680037e9490392f22d6fb45958f10d"
+      },
+      {
+        "path": "src/server/_wire/supply_tasks.py",
+        "bytes": 8083,
+        "sha256": "fe392bb2559db22229fd7a4eb8b768ad33bcd7326f0888ab891a85a6250c9c4a"
+      },
+      {
+        "path": "src/server/_wire/transfer.py",
+        "bytes": 13038,
+        "sha256": "c61c22dfdbb0c96bf50b10a716ac71eb02535cdf57fc4d770ea3f53127a5d2c6"
+      },
+      {
+        "path": "src/server/_wire/validation.py",
+        "bytes": 5116,
+        "sha256": "315542e78081d90b48c06b9df9bcd53592feff9fe5de7c17367be6e54fa2a612"
       },
       {
         "path": "src/server/assigned.html",
@@ -1227,8 +1467,8 @@
       },
       {
         "path": "src/server/supply_portal.html",
-        "bytes": 2574,
-        "sha256": "8e6f6be5de5ab8f2a0d666a4860a6b2fafd06fbb8fe854494e89e77d392349d6"
+        "bytes": 2568,
+        "sha256": "94cf030c5e5756cb6269899eef210dc7f6511aaa2b63fe2e984052a7ad2cb89f"
       },
       {
         "path": "src/server/supply_portal.js",
@@ -1237,8 +1477,8 @@
       },
       {
         "path": "src/server/supply_portal.py",
-        "bytes": 3760,
-        "sha256": "819306e7de2b476bdea899a5799d6dade46cd07ee6272d8b1cd92b09cd031182"
+        "bytes": 3606,
+        "sha256": "e4f467d09053a12ba23f9f0818893a31d78d3a3327f1c04f39201d6ad4a241d8"
       },
       {
         "path": "src/server/supply_ui.js",
@@ -1432,8 +1672,8 @@
       },
       {
         "path": "src/tests/test_supply_portal.py",
-        "bytes": 2344,
-        "sha256": "e60da79fb55384061facd6c233b33a605e47e354cb89f38d68fc1861b4411fd8"
+        "bytes": 2675,
+        "sha256": "a87b38533d0bba331154c484874a9a5f18a151aa5a504e7e88e3f5d30923b006"
       },
       {
         "path": "src/tests/test_supply_setup.py",
