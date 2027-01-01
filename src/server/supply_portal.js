@@ -23,6 +23,15 @@ language.onchange = () => {
 };
 let me, busy = false, sequence = 0, snapshot;
 const names = {
+  sourceSha256:tr("Source checksum","Контрольная сумма источника"),
+  originalSha256:tr("Original checksum","Контрольная сумма оригинала"),
+  scopeSha256:tr("Scope checksum","Контрольная сумма области проверки"),
+  manifestSha256:tr("Manifest checksum","Контрольная сумма описи"),
+  reference:tr("Source reference","Ссылка на источник"),leaf:tr("Source page","Страница источника"),
+  r13:tr("Handover coordinator’s submission","Передача координатора"),
+  inspectKey:tr("Check identifier","Проверка идентификатора"),
+  transmitCases:tr("Submit findings","Передача замечаний"),
+  "CT01-02":tr("Terms and obligations","Условия и обязательства"),
   projectId:tr("Project ID","Номер проекта"), hubRequired:tr("Hub required","Требуется Hub"),
   packageId:tr("Package ID","Номер пакета"), recipientId:tr("Recipient account","Учётная запись получателя"),
   customerRelease:tr("Released to customer","Передано заказчику"), slot:tr("Delivery reference","Номер передачи"),
@@ -255,12 +264,25 @@ const errors = {ACCESS_DENIED:tr("You do not have access to this action","Нет
 const term = key => Object.hasOwn(names,key) ? names[key] : key;
 // Localize only controlled vocabulary. A tag, account or password may equal a status code.
 const codedFields = new Set(["action","status","kind","purpose","stage","phase","panel","scope","state","step","decision","mode","operation","type"]);
-function displayCell(field,value) {
+// These columns come from the delivery workbook, using the 1900 date system.
+// Keep raw values in the exchange and in every export.
+const workbookDates = new Set(["Выдана","План передачи","Открыт","Срок ответа","Ответ","Закрыт"]);
+function displayCell(field,value,record) {
+  if (record && (Object.hasOwn(record,"План передачи") || Object.hasOwn(record,"Срок ответа")) &&
+      workbookDates.has(field) && /^[1-9][0-9]{4}$/.test(String(value))) {
+    const day = new Date(Date.UTC(1899,11,30) + Number(value)*86400000).toISOString().slice(0,10);
+    return tr(day,day.split("-").reverse().join("."));
+  }
   if (typeof value!=="string") return value;
-  if (field==="row" && value==="vendorHistory") return term(value);
+  if (field==="row" && ["vendorHistory","contractor"].includes(value)) return term(value);
+  if (field==="id" || field==="r13") {
+    const receipt=/^(.+)-HO-(inspect|refer|inspectKey|referKey|transmitCases)-([a-f0-9]{12,14})(-v2)?$/.exec(value);
+    if (receipt) return [receipt[1],term(receipt[2]),receipt[3]+(receipt[4]||"")].join(" · ");
+  }
+  if (["to","role","recipient","sender","actor"].includes(field) && /^R[0-9]{2}$/.test(value))return employeeTitle(value);
   return codedFields.has(field) ? term(value) : value;
 }
-const scopeName = key => key === "purchasing" || key === "inbox" ? term(key) : key;
+const scopeName = key => key === "purchasing" || key === "inbox" || key === "CT01-02" ? term(key) : key;
 const metadata = new Set(["protocolVersion","requestId","operationId","transferId","credential","trainingReplay"]);
 function employeeTitle(code) {
     const titles = [
@@ -348,7 +370,7 @@ function describe(root, object) {
   const general = [], children = [];
   for (const [key, value] of Object.entries(object || {})) {
     if (value && typeof value === "object") children.push([key,value]);
-    else if (!metadata.has(key)) general.push([term(key),displayCell(key,value)]);
+    else if (!metadata.has(key)) general.push([term(key),displayCell(key,value,object)]);
   }
   if (general.length) root.append(table([tr("Field","Поле"),tr("Value","Значение")],general));
   for (const [key,values] of children) {
@@ -363,7 +385,7 @@ function describe(root, object) {
       if (!values.length) continue;
       if (values.every(x=>x && typeof x==="object" && !Array.isArray(x))) {
         const cols = [...new Set(values.flatMap(x=>Object.keys(x)))].filter(key=>!metadata.has(key));
-        root.append(table(cols,values.map(x=>cols.map(c=>displayCell(c,x[c])))));
+        root.append(table(cols,values.map(x=>cols.map(c=>displayCell(c,x[c],x)))));
       } else root.append(table([title],values.map(v=>[displayCell(key,v)])));
     }
   }
@@ -522,7 +544,7 @@ function management(root,s) {
       ()=>execute(tr("Availability","Доступность"),"applyAvailability")));
   }
   area.append(table([tr("Select","Выбор"),tr("Employee","Сотрудник"),tr("Scope","Область"),tr("Assignments","Задания"),tr("Access","Доступ"),tr("Version","Версия"),tr("Pending","Ожидает")],
-    s.roster.map((x,i)=>[g.boxes[i],participant(x.name)+" · "+x.name,scopeName(x.scope),x.tasks,x.active,x.epoch,x.request])));
+    s.roster.map((x,i)=>[g.boxes[i],participant(x.name)+" · "+x.name,scopeName(x.scope),x.tasks,x.active,x.epoch,term(x.request)])));
   if (!me.enabled) return;
   const owner=block(root,tr("Owner decisions on equipment identifiers","Решения владельца по ключам оборудования"));
   if (s.owner) {
