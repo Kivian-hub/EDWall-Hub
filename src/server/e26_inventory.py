@@ -190,3 +190,48 @@ def verify_e26_inventory(inventory_dir: Path, dependency_dirs: list[Path]) -> di
             "agreedFacts": details["agreedFacts"],
             "closure": [{"packageId": p.package_id, "revision": p.revision, "kind": p.kind,
                          "manifestSha256": p.manifest_sha256} for p in chain]}
+
+
+def receive_e26(store, directory, dependencies, *, project, scope, manifest_sha256, visible):
+    """Import complete training bytes on a locally pinned, independently permitted route.
+
+    Legacy structural reads do not grant import rights. The caller owns the catalog and
+    serializes its policy updates with intake. No state changes until every check passes.
+    """
+    _require(callable(visible), "ACCESS_DENIED", "local policy required")
+    root = read_wire(directory, purpose="E26")
+    meta, payload = root["manifest"], root["payload"]
+    _require(root["manifestSha256"] == manifest_sha256, "DIGEST_MISMATCH", "inventory pin")
+    _require(meta["projectId"] == project, "PROJECT_MISMATCH", "inventory project")
+    _require(scope and meta["scope"] == scope, "ACCESS_DENIED", "inventory scope")
+    _require(meta["completeness"] == "complete" and set(root["files"]) == {"data/payload.json"}
+             and meta["profileVersion"] == "0.1.0" and meta["producer"] == "edwall-audit"
+             and meta["kind"] == "data-inventory", "INVALID_PACKAGE", "complete E26 only")
+    _require(payload.keys() == INVENTORY_FIELDS and all(isinstance(v, list) for v in payload.values())
+             and all(payload[k] for k in ("sourceRevisions", "profiles", "rules", "resultHashes")),
+             "INVALID_PACKAGE", "inventory sections")
+    sections = dict(payload, inputs=meta["inputs"], manifestLimitations=meta["limitations"])
+    for key, rows in sections.items():
+        for row in rows:
+            _require(visible(key, row) is True, "ACCESS_DENIED", "outside assignment")
+    sources = [read_wire(path) for path in dependencies]
+    packets = {s["packet"].identity: s["packet"] for s in sources}
+    _require(len(packets) == len(sources), "DUPLICATE_PACKAGE", "conflicting revision")
+    chain = verify_closure(root["packet"], lambda item: packets.get(item.identity), training=True)
+    validate_inventory_details(meta, payload, sources, closure_identities={p.identity for p in chain})
+    by_hash = {s["manifestSha256"]: s["manifest"] for s in sources}
+    _require(all(r["kind"] == "standard" for r in payload["rules"]), "INVALID_PACKAGE", "rule type")
+    results = [by_hash[r["manifestSha256"]] for r in payload["resultHashes"]]
+    expected = sorted(tuple(m[k] for k in sorted(PROFILE_FIELDS)) for m in results)
+    declared = sorted(tuple(m[k] for k in sorted(PROFILE_FIELDS)) for m in payload["profiles"])
+    _require(sorted(set(expected)) == declared, "REVISION_UNAVAILABLE", "result profile")
+    agreed = {r["manifestSha256"] for r in payload["resultHashes"]
+              if by_hash[r["manifestSha256"]]["purpose"] == "E16"}
+    _require(all(f["manifestSha256"] in agreed for f in payload["agreedFacts"]),
+             "REVISION_UNAVAILABLE", "agreed E16 required")
+    for key, rows in sections.items():
+        for row in rows:
+            _require(visible(key, row) is True, "ACCESS_DENIED", "permission changed")
+    return store.submit("E26", dict(projectId=project, packageId=meta["packageId"],
+                                    revision=meta["revision"], producer=meta["producer"],
+                                    sha256=manifest_sha256, scope=scope, payloadSha256=root["payloadSha256"]))

@@ -139,8 +139,10 @@ function renderShared() {
     actions.append(control(tr("Back up Hub","Создать копию Hub"),()=>manage({action:"backup"})));
     if(hubData.readers){
       const user=input("Reader login","Логин читателя");
-      actions.append(user,control(tr("Grant access","Предоставить доступ"),()=>manage({action:"grant",user:user.value.trim()})));
+      actions.append(user,control(tr("Allow full project access","Открыть весь проект"),()=>manage({action:"grant",entireProject:true,user:user.value.trim()})));
       for(const account of hubData.readers)actions.append(control(tr("Revoke access","Отозвать доступ")+" · "+account,()=>manage({action:"revoke",user:account})));
+    }
+    if(hubData.readers&&!hubData.primary){
       const client=element("select");
       for(const m of ["Audit","Standard","3D","Handover"])client.append(new Option(m,m));
       actions.append(client,control(tr("Download private connection","Скачать закрытый файл подключения"),()=>manage({action:"connection",module:client.value})));

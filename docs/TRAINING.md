@@ -36,3 +36,16 @@ The suite verifies recovery after a lost response and restart, idempotent replay
 ## Optional historical verification
 
 Only use the original external exchange files for version 0.1.0 in `.local/contracts/ct3-0.1.0`. Run `python -B scripts/verify_training.py --historical` to check the published inventory SHA-256 `3305a8a3c7b6670fa995a3c342a726cc23baee83c31c6dca88a8b6267f324b35`, its sources and the complete baseline example. Use `serve --ct3-legacy` for that specific rehearsal in a separate process. Missing or incorrect materials stop that operation. The two flags are mutually exclusive. A successful run of Hub training 0.2.0 makes no claim about historical acceptance, real recipients or customer data.
+
+## Named EPC exercise on a local desktop
+
+Run from the Hub directory with the package on the Python path. Use a separate empty database for each training project. The source directory ends in NPS or KOT and contains the original SHA256SUMS.txt and 12_EPC. Keep the trusted digest separately.
+
+    PYTHONPATH=src python -B scripts/setup_reports.py --dispatch /path/to/NPS .local/training-NPS.sqlite3
+    PYTHONPATH=src python -B -m server --database .local/training-NPS.sqlite3 serve --port 0
+
+Open the temporary loopback address printed by the first command. Enter the installation code and the trusted digest, review the project, then keep each issued credential with its named participant. Start the second command after the setup window closes. The owner reviews each proposed desk and the technical operator applies the approved grants. Each desk requires a separate exchangeExtract permission in addition to card or diagnose. A generic read, a report link or the same role in another project grants no correspondence rights.
+
+The Exchange journal shows outgoing extracts and incoming extracts after dispatch. Verify the address, source hash and condition before sending or acknowledging. Check the resulting history after signing in again. Saving an extract checks the current account, version and event identifiers again. Revoking access invalidates access to the online desk. Already downloaded files remain in their recipients' custody. Receipt records document delivery only. Technical decisions, site inspections and authorizations remain in the responsible workflow. The R21 and R22 routes run in Audit. Cross-application dependencies are checked by the exercise coordinator.
+
+For the separate analytics exercise omit --dispatch and supply the reviewed directory between the project directory and the database. It contains the signed input index, reviewed UI outputs and template definitions. Keep the two exercises in different workspaces.

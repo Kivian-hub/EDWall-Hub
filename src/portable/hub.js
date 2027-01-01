@@ -783,6 +783,13 @@ function renderSearch() {
       element("strong", ref ? [ref.site,ref.position,ref.instance].join(" · ") : item.name[language]),
       element("code", ref ? ref.document + " · " + ref.revision : info ? tr("tagLabel") : item.attribute),
       reference, info && registerSources.has(active) ? originalRow(active,item) : launch(module, item));
+    if (item.equipment || (query && ref)) {
+      const label = item.equipment === query || ref?.instance === query ? tr("equipmentKey") :
+        item.document === query || ref?.document === query ? tr("document") :
+        item.attribute === query ? tr("attribute") : tr("tagLabel");
+      reference.append(element("span", [active.data.project.id, item.equipment,
+        query ? label + " = " + query : ""].filter(Boolean).join(" · "), "record-evidence"));
+    }
     if (!profile.server) row.append(contextButton(module, item));
     return row;
   }));
@@ -813,8 +820,9 @@ function render() {
   for (const item of document.querySelectorAll("[data-text]")) item.textContent = tr(item.dataset.text);
   byId("recovery").hidden = !recovering;
   byId("workspace").hidden = recovering;
-  byId("workspace-kind").textContent = profile.server ? "" :
-    tr(active.packet ? "indexMode" : active.filename ? "fileMode" : "trainingMode");
+  const workspaceKind = tr(active.packet ? "indexMode" : active.filename ? "fileMode" : "trainingMode");
+  byId("workspace-kind").textContent = [workspaceKind, active.data.project.id,
+    profile.server ? "Server" : tr("copyBoundary")].join(" · ");
   if (recovering) {
     byId("recovery-title").focus();
     return;
