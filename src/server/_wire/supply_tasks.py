@@ -120,6 +120,12 @@ def act(d,token,who,body,node):
         return cases(d,token,who)
     if action=="assetKeys":
         return {r["row"]:d.asset_key(token,r["row"]) for r in assignments(d,who) if "asset" in r["actions"]}
+    if action=="reviewPosition":
+        row = body.get("row")
+        check(isinstance(row, str) and 0 < len(row) <= 160)
+        check(any(entry["row"] == row and "engineering" in entry["actions"]
+                  for entry in assignments(d, who)))
+        return {"row": row}
     if action=="revision":
         op=body["step"]
         ids=body["rows"]

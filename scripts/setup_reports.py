@@ -10,7 +10,8 @@ from pathlib import Path
 from urllib.parse import parse_qs
 
 from reporting import workspace
-from setup_supply import ROOT, STYLE, Setup, provision
+from setup_supply import ROOT, Setup, provision
+from local_window import words
 
 
 class ReportSetup(Setup):
@@ -20,28 +21,23 @@ class ReportSetup(Setup):
         self.window()
 
     def window(self, error=False):
-        problem = (
-            '<p role="alert">Check the sources and code · Проверьте источники и код</p>'
-            if error
-            else ""
-        )
+        warning = words("Check the sources and code.", "Проверьте источники и код.")
+        problem = f'<p role="alert">{warning}</p>' if error else ""
         if self.server.dispatch:
-            title = "EPC · Exchange journal / Журнал обменов"
-            intro = "Check the project SHA256SUMS.txt · Сверьте опись проекта SHA256SUMS.txt"
+            title = words("EPC exchange journal","Журнал обменов EPC")
+            intro = words("Check the project manifest SHA256SUMS.txt","Сверьте опись проекта SHA256SUMS.txt")
         else:
-            title = "Analytics / Аналитика"
-            intro = "Index SHA-256 · SHA-256 описи"
+            title = words("Analytics","Аналитика")
+            intro = words("Manifest SHA-256","SHA-256 описи")
         self.send(
-            STYLE
-            + f"""<main><h1>EDWall Hub · {self.server.project} · {title}</h1>
-        <p>Training workspace. Review the manifest and exchanges before requesting access.</p>
-        <p>Учебная площадка. Сверьте опись исходных данных и состав выдачи.
-        Заявки станут доступны для согласования владельцем. Права пока не выдаются.</p>
+            f"""<main><h1>EDWall Hub · {self.server.project} · {title}</h1>
+        <p>{words("Training project. Check the manifest and deliveries. Access requires separate approval.",
+                  "Учебный проект. Сверьте опись исходных данных и состав выдачи. Выдача прав требует отдельного согласования.")}</p>
         {problem}<form method="post" autocomplete="off">
         <label>{intro} <input name="pin" required size="36"></label>
-        <p><label>Setup code · Код установки <input type="password" name="code" required></label></p>
-        <label><input type="checkbox" required name="confirm" value="yes">New project · Новый проект</label>
-        <p><button>Prepare requests · Подготовить заявки</button></p></form></main>""",
+        <p><label>{words("Setup code","Код установки")} <input type="password" name="code" required></label></p>
+        <label><input type="checkbox" required name="confirm" value="yes">{words("New project","Новый проект")}</label>
+        <p><button>{words("Prepare requests","Подготовить заявки")}</button></p></form></main>""",
             403 if error else 200,
         )
 

@@ -154,7 +154,7 @@ let recovering = !profile.server && history.state?.temporaryRegister === true &&
 let pendingFile;
 let importRequest = 0;
 let language = "en";
-let theme = "light";
+let theme = "auto";
 const tr = (key) => strings[language][key];
 const directed = (route) => route.from + " → " + route.to;
 const routeStatus = (route) => tr(route.state === "unavailable" ? "unavailableRoute" : route.state);
@@ -376,12 +376,18 @@ function contextButton(module, record) {
 
 const matrix = JSON.parse(byId("routes").textContent);
 const exportRoutes = matrix.routes.filter(row => row.sender === "Standard" && row.receiver === "3D");
-const profileLabel = (row) => row.profile + " " + row.version;
+const profileLabel = (row) => {
+  const name = row.profile === "standard" ? "Standard" : row.profile === "synapse" ? tr("legacyProfile") : row.profile;
+  return name + " " + row.version;
+};
 byId("matrix-version").textContent = matrix.version;
 for (const route of exportRoutes) {
   byId("export-profile").add(new Option(profileLabel(route), route.profile + "@" + route.version));
 }
 function showCompatibility() {
+  exportRoutes.forEach((route,index) => {
+    byId("export-profile").options[index].textContent = profileLabel(route);
+  });
   const format = byId("export-format").value;
   const selected = exportRoutes[byId("export-profile").selectedIndex];
   const supports = (row) => row.supported === true && row.formats.includes(format);
@@ -448,7 +454,24 @@ function renderCatalog() {
       select.add(new Option(directed(route) + " · " + route.issued + " · " + routeStatus(route), route.operation));
     }
     if (outstanding.some(route => route.operation === active.operation)) select.value = active.operation;
-    attention.append(select, control(tr("route"), () => {
+    const queue = element("div", undefined, "studio-queue");
+    const selectedProject = active;
+    for (const route of outstanding) {
+      const open = control("", () => {
+        if (active !== selectedProject || !open.isConnected || !visibleRoutes(active).some(item => item.operation === route.operation && item.state !== "applied")) return;
+        select.value = route.operation;
+        active.operation = route.operation;
+        renderFlow();
+        syncLaunchContext();
+        byId("route-id").tabIndex = -1;
+        byId("route-id").focus();
+      });
+      open.append(element("strong",routeName(route)),element("span",directed(route)),
+          element("span",route.issued,"mono"),status(route));
+      open.dataset.operation = route.operation;
+      queue.append(open);
+    }
+    attention.append(queue, select, control(tr("route"), () => {
       active.operation = select.value;
       renderFlow();
       syncLaunchContext();
@@ -532,6 +555,9 @@ function routeName(route) {
 
 function renderRoute(routes = visibleRoutes(active)) {
   const route = routes.find(({operation}) => operation === active.operation);
+  for (const open of document.querySelectorAll("#attention .studio-queue button")) {
+    open.setAttribute("aria-pressed", String(route?.operation === open.dataset.operation));
+  }
   byId("route-id").textContent = route ? directed(route) : "";
   if (!route) {
     byId("route").replaceChildren(element("p", tr("emptyRoutes"), "route-actions"));
@@ -893,6 +919,9 @@ document.addEventListener("keydown", event => {
 });
 byId("language").addEventListener("change", (event) => {
   language = event.target.value;
+  if (!profile.server) {
+    try { localStorage.setItem("edwall.hub.language.v1",language); } catch { /* File storage is optional. */ }
+  }
   render();
   notice(byId("notice").dataset.key, true);
 });
@@ -962,14 +991,18 @@ byId("preview").addEventListener("cancel", (event) => {
 const incoming = new URLSearchParams(history.state?.hub ?? location.search);
 let contextApplied = false;
 const requested = incoming.get("project");
-if ((history.state?.language ?? incoming.get("lang")) === "ru") language = "ru";
+const linkedLanguage = incoming.get("lang") ?? history.state?.language;
+if (["ru","en"].includes(linkedLanguage)) language = linkedLanguage;
+else if (!profile.server) {
+  try { if (localStorage.getItem("edwall.hub.language.v1") === "ru") language = "ru"; } catch { /* Default EN. */ }
+}
 const appearanceParams = new URLSearchParams(incoming);
 if (history.state?.scheme) appearanceParams.set("theme",history.state.scheme);
-const preferences = workspaceAppearance(appearanceParams, resolved => {
-  theme = resolved;
+const preferences = workspaceAppearance(appearanceParams, () => {
+  theme = byId("theme").value;
   syncLaunchContext();
 });
-theme = document.documentElement.dataset.theme;
+theme = preferences.mode;
 byId("language").value = language;
 function restoreContext() {
   if (contextApplied || requested !== active.data.project.id || incoming.get("revision") !== active.data.project.revision) return false;

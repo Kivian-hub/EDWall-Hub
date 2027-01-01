@@ -2,6 +2,12 @@
 
 [Back to Hub](../README.md) · [Русский](#раздельные-получатели-на-одном-компьютере)
 
+## Project addresses · Адреса служб проекта
+
+The project list accepts local services on 127.0.0.1. For a remote service, the server administrator lists its HTTPS origin in `EDWALL_HUB_SERVICE_ORIGINS` before starting Hub. Separate addresses with commas and include nondefault ports. For example, use `https://audit.example.org,https://models.example.org:8443`. A coordinator can then save a service address with a path. Credentials, query parameters and fragments are excluded. Restart Hub after changing the list. A previously saved address stays in the coordinator’s settings and disappears from the service directory when its origin loses approval.
+
+Локальные службы доступны по адресу 127.0.0.1. Для удалённых служб администратор перед запуском Hub перечисляет в `EDWALL_HUB_SERVICE_ORIGINS` разрешённые HTTPS-адреса через запятую. Укажите нестандартные порты, например `https://audit.example.org,https://models.example.org:8443`. Координатор может добавить путь к службе. Уберите данные входа, параметры запроса и фрагменты. После изменения списка перезапустите Hub. При отзыве разрешения прежний адрес останется в настройках координатора, но исчезнет из списка переходов.
+
 ## Assigned records · Назначенные записи
 
 Use a fresh private copy. An old reader grant stays inactive until a coordinator explicitly grants the entire project. Use separate R01–R20, R23 or R24 accounts for limited access. This example uses one synthetic record. From the unpacked Server folder or the repository root, run the commands below with separate training passwords.
@@ -23,7 +29,7 @@ Open the local address printed by Hub. As owner review the recipient, scope, fie
 
 ### EPC 1.2 · Локальная учебная выдача
 
-The training operator prepares a new folder from reviewed inputs with `python -B scripts/read_epc.py INPUT PINS.json PIN_SHA256 NEW_FOLDER`. The source root contains project folders, the supply extracts and the two 3D comparison versions. Check the generated catalog and its checksum independently before staging. Use a private database and distinct accounts for each project, including the owner and operator. R21 and R22 exchange data through EPC. Portable has no named access or server revocation.
+The training operator prepares a new folder from reviewed inputs with `python -B scripts/read_epc.py INPUT PINS.json PIN_SHA256 NEW_FOLDER`. The source root contains project folders, these librariescts and the two 3D comparison versions. Check the generated catalog and its checksum independently before staging. Use a private database and distinct accounts for each project, including the owner and operator. R21 and R22 exchange data through EPC. Portable has no named access or server revocation.
 
 Названия учебных учётных записей берите из `proposals[].account` и `authorities`. Владелец проекта R05 утверждает, оператор R17 применяет. У каждого свой пароль. Проверьте получателей, документы и права до утверждения. В новом каталоге `files` содержит исходные PDF. Параметр `--sha256` берётся из проверенной описи. Пример для NPS после создания учётных записей из корня распакованной сборки в PowerShell
 
@@ -358,6 +364,6 @@ authorization to install equipment or commission the plant.
 
 ### Embedded Contracts supply office
 
-The optional `--supply-office` host needs the local Contracts library with its `supply` extra (pypdf and reportlab) in the server environment. It checks these imports before enrolment. For dossier creation provide Arial, Liberation Sans or DejaVu Sans in regular and bold faces and an existing Node installation with the local spreadsheet runtime. The ordinary Hub workspace has no dependency on the supply extra.
+The optional `--supply-office` host needs pypdf and reportlab in the server environment. It checks these imports before enrolment. For dossier creation provide Arial, Liberation Sans or DejaVu Sans in regular and bold faces and an existing Node installation with the local spreadsheet runtime. The ordinary Hub workspace has no dependency on these libraries.
 
-Для режима `--supply-office` в окружении сервера нужны библиотека Contracts с набором `supply` (pypdf и reportlab), обычное и полужирное начертания Arial, Liberation Sans или DejaVu Sans для PDF и локальная среда Node для выгрузки книг. Перед регистрацией Hub проверяет импорт обеих библиотек Python.
+Для режима `--supply-office` в окружении сервера нужны библиотеки pypdf и reportlab, обычное и полужирное начертания Arial, Liberation Sans или DejaVu Sans для PDF и локальная среда Node для выгрузки книг. Перед регистрацией Hub проверяет импорт обеих библиотек Python.

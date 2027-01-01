@@ -9,7 +9,7 @@ assert(process.env.TRAINING_LOGIN);
 async function verify(browser, previous, current, explicit, expected, language, outage) {
   const errors = [];
   const context = await browser.newContext({
-    viewport:{width:390,height:640}, deviceScaleFactor:2,
+    viewport:{width:800,height:640}, deviceScaleFactor:2,
     colorScheme:previous === "dark" ? "light" : "dark"
   });
   try {

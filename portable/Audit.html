@@ -402,6 +402,79 @@ a[role=button] { cursor:pointer; }
   #local-journal .log-row { grid-template-columns:1fr; }
   #local-journal .actions>* { width:100%; }
 }
+
+/* Spatial Studio · shared desktop palette */
+:root[data-interface=studio]{
+ --sans:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;--mono:"Cascadia Mono",Consolas,ui-monospace,monospace;
+ --serif:var(--sans);--paper:#f6f7f9;--surface:#ffffff;--sheet:#ffffff;--ink:#09090b;--muted:#4b5563;
+ --rule:#929cac;--line:#dce0e7;--accent:#111317;--on:#ffffff;--link:#174fb7;--focus:#2563eb;
+ --active:#2563eb;--wash:#f6f7f9;--tint:#eaf1ff;--tone:#dce7ff;--good:#15803d;--bad:#b91c1c;--warn:#974100;
+ --radius:8px;--control:32px;--row:30px;--gutter:clamp(12px,1.4vw,28px);--gap:14px;
+}
+:root[data-interface=studio][data-density=compact]{--row:24px;--control:26px;--gap:8px}
+@media screen {
+ :root[data-interface=studio][data-theme=dark]{
+  --paper:#0d0e12;--surface:#171920;--sheet:#171920;--ink:#f3f4f6;--muted:#b5bdca;--rule:#737e93;
+  --line:#343943;--accent:#f3f4f6;--on:#111317;--focus:#60a5fa;--link:#93bcff;--active:#60a5fa;
+  --wash:#0d0e12;--tint:#1e3251;--tone:#2b436a;--good:#4ade80;--bad:#fca5a5;--warn:#fbbf24;
+ }
+}
+
+@media screen {
+ :root[data-interface=studio] body { font:13px/1.42 var(--sans);font-variant-numeric:tabular-nums }
+ :root[data-interface=studio][data-density=compact] body {font-size:12px}
+ :root[data-interface=studio] :focus-visible {outline:2px solid var(--focus);outline-offset:2px}
+ :root[data-interface=studio] :is(h1,h2,h3) {font:650 15px/1.35 var(--sans);letter-spacing:normal}
+ :root[data-interface=studio] h1 {font-size:20px;letter-spacing:-.02em}
+ :root[data-interface=studio] :is(button,select,input[type=search]) {border-radius:999px;min-height:var(--control);padding:4px 11px;font:inherit;max-width:100%}
+ :root[data-interface=studio] :is(input,textarea,select) {min-width:0}
+ :root[data-interface=studio] :is(th,td) {height:var(--row);padding-block:3px}
+ :root[data-interface=studio] th {color:var(--muted);font-size:12px;font-weight:600}
+ :root[data-interface=studio] :is(.panel,.card,article,dialog) {border-radius:12px}
+ :root[data-interface=studio] :is(button,select):hover:enabled {border-color:var(--focus)}
+}
+@media print {
+ @page {size:A4;margin:15mm}
+ :root[data-interface=studio] {color-scheme:light;--paper:#fff;--ink:#111;--surface:#fff;--muted:#333;--accent:#111;--wash:#fff;--line:#aaa}
+ :root[data-interface=studio] :is(header .settings,nav,.studio-tools) {display:none!important}
+ :root[data-interface=studio] tr {break-inside:avoid}
+}
+
+#attention .studio-queue {display:none}
+@media screen {
+ [data-interface=studio] header {background:var(--paper);border-color:var(--line)}
+ [data-interface=studio] .toolbar {min-height:46px;padding-block:7px;gap:12px}
+ [data-interface=studio] .brand {font-size:16px}
+ [data-interface=studio] .mark {color:#c24b24;width:24px;height:24px}
+ [data-interface=studio] .toolbar nav {background:var(--surface);padding:3px 12px;border:1px solid var(--line);border-radius:22px;box-shadow:0 4px 14px #0f172a12}
+ [data-interface=studio] .toolbar nav a {min-height:var(--control);border:0}
+ [data-interface=studio] :is(.title,.panel-head,.context) {padding-block:10px}
+ [data-interface=studio] .module-grid {grid-template-columns:repeat(auto-fit,minmax(min(13rem,100%),1fr));gap:8px}
+ [data-interface=studio] #attention > :is(select,button) {display:none}
+ [data-interface=studio] :is(#attention,#records) .studio-queue {display:grid;gap:4px;width:100%;min-width:0;align-content:start}
+ [data-interface=studio] :is(#attention,#records) .studio-queue button {
+   display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));align-items:center;gap:6px;
+   width:100%;text-align:left;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;
+   margin:0;min-height:var(--row);padding:6px 10px;overflow-wrap:anywhere;
+ }
+ [data-interface=studio] :is(#attention,#records) .studio-queue button:is(:hover,[aria-pressed=true]) {background:var(--tint);box-shadow:inset 3px 0 var(--focus)}
+ [data-interface=studio] .studio-assignments {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+ [data-interface=studio] .studio-inspector {background:var(--surface);border:1px solid var(--line);padding:10px;border-radius:12px;min-width:0;overflow-wrap:anywhere}
+ [data-interface=studio] #records .studio-inspector article {border:0;padding:8px}
+ [data-interface=studio] #records .studio-inspector h2 {font:600 14px var(--mono)}
+}
+@media screen and (min-width:1180px) {
+ [data-interface=studio] .studio-assignments:has(.studio-inspector:not([hidden])) {grid-template-columns:minmax(0,1fr) minmax(344px,36%)}
+ [data-interface=studio] .studio-inspector {position:sticky;top:8px;max-height:88vh;overflow:auto}
+}
+@media print { .studio-queue {display:none!important} }
+
+[data-interface=studio] #records .report-entry {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(6rem,18%);gap:4px;align-items:stretch;
+}
+[data-interface=studio] #records .report-entry .source-shortcut {
+  text-align:center;color:var(--link);font-weight:600;padding:.375rem;
+}
 </style>
 </head>
 <body>
@@ -410,7 +483,7 @@ a[role=button] { cursor:pointer; }
 <nav aria-label="Module navigation"><a href="EDWall.html" id="back-hub">Hub</a></nav>
 <div class="settings">
       <label class="interface-choice"><span id="ui-label">Interface</span>
-        <select id="interface"><option value="atlas">Atlas</option><option value="eims">EIMS</option></select>
+        <select id="interface"><option value="atlas">Atlas</option><option value="eims">EIMS</option><option value="studio">Spatial Studio</option></select>
       </label>
       <select id="theme" aria-label="Theme"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
 </div></header>
@@ -433,7 +506,21 @@ function workspaceAppearance(params, change) {
   const uiKey = "edwall.interface.v1", themeKey = "edwall.hub.scheme.v1";
   const root = document.documentElement, control = get("interface");
   const ui = params.get("ui");
-  control.value = (["atlas","eims"].includes(ui) ? ui : read(uiKey)) === "eims" ? "eims" : "atlas";
+  const families = ["atlas","eims","studio"];
+  const family = families.includes(ui) ? ui : read(uiKey);
+  control.value = families.includes(family) ? family : "atlas";
+  const density = document.createElement("select");
+  density.id = "studio-density";
+  density.append(new Option("Regular","regular"),new Option("Compact","compact"));
+  const densityKey = "edwall.studio.density.v1";
+  density.value = read(densityKey) === "compact" ? "compact" : "regular";
+  get("theme").after(density);
+  function layout() {
+    density.hidden = control.value !== "studio";
+    if (density.hidden) delete root.dataset.density;
+    else root.dataset.density = density.value;
+  }
+  density.onchange = () => { save(densityKey,density.value); layout(); };
   const valid = value => ["light","dark","auto"].includes(value);
   let mode = valid(params.get("theme")) ? params.get("theme") : read(themeKey);
   // Earlier server workspaces stored an explicit choice in this tab. Never
@@ -449,6 +536,9 @@ function workspaceAppearance(params, change) {
   if (!valid(mode)) mode = "auto";
   function relabel() {
     const ru = root.lang === "ru";
+    density.setAttribute("aria-label",ru ? "Плотность" : "Density");
+    density.options[0].text = ru ? "Обычная" : "Regular";
+    density.options[1].text = ru ? "Компактная" : "Compact";
     get("ui-label").textContent = ru ? "Интерфейс" : "Interface";
     get("theme").setAttribute("aria-label", ru ? "Тема" : "Theme");
     const labels = ru ? ["Авто", "Светлая", "Тёмная"] : ["Auto", "Light", "Dark"];
@@ -457,6 +547,7 @@ function workspaceAppearance(params, change) {
   }
   function apply(notify) {
     root.dataset.interface = control.value;
+    layout();
     root.dataset.theme = mode === "auto" ? (media.matches ? "dark" : "light") : mode;
     get("theme").value = mode;
     if (notify) change(root.dataset.theme);

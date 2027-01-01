@@ -20,6 +20,12 @@ Keep original files and work in a new folder. Before installing, compare each do
 
 Сохраните оригиналы, работайте в новой папке. Если сервер уже развёрнут, откройте адрес от администратора и используйте свою учётную запись. Проверки обмена встроены. При самостоятельной установке скачайте файлы одного выпуска и проверьте их командой `sha256sum -c SHA256SUMS.txt`. Для полной проверки в каталоге должны быть все файлы из описи.
 
+## Spatial Studio
+
+Choose **Interface → Spatial Studio**. Open a pending transfer to see its receipt. In the assigned workspace, open a row and press **Esc** to return to the queue. Changing the search clears the previous results. Press **Enter** to run the new search. Portable remembers your language when browser storage is available. A link can specify another language.
+
+В меню **Интерфейс** выберите **Spatial Studio**. Откройте передачу, чтобы сверить квитанцию. В очереди поручений откройте строку и нажмите **Esc**, чтобы вернуться. При изменении запроса прежняя выборка исчезает. Нажмите **Enter** для нового поиска. Portable запоминает язык, если браузер разрешает локальное хранение. Параметр ссылки имеет приоритет.
+
 ## Releases · Выпуски
 
 [Standard](https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v2027.01.01.2) · [Audit](https://github.com/Kivian-hub/EDWall-Audit/releases/tag/v2027.01.01.2) · [3D](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v2027.01.01.2) · [Handover](https://github.com/Kivian-hub/EDWall-Handover/releases/tag/v2027.01.01.2) · [Hub](https://github.com/Kivian-hub/EDWall-Hub/releases/tag/v2027.01.01.2)

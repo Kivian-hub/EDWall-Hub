@@ -469,3 +469,21 @@ def test_engineer_sees_only_open_documents_from_the_live_head(tmp_path, monkeypa
         visible = [dict(issue={"release": title}, documents=[open_item, returned])] if state == "issued" else []
         assert group.assignments(key) == dict(projectId="NQ", scope="commissioning", deliveries=visible)
     assert calls == ["North"]
+
+
+def test_engineer_workspace_does_not_offer_module_pages(tmp_path):
+    import secrets
+    from test_intake_e25_e29 import _serving, _request, _login
+
+    start, _, _, _ = routed_case(tmp_path)
+    group = start()
+    store = group.journal.store
+    password = secrets.token_urlsafe(24)
+    store.add_user("followup", "engineer", password, project=group.project, scope=group.scope, recipient="North")
+    with _serving(store) as server:
+        cookie = _login(server, "followup", password)
+        status, workspace = _request(server, "GET", "/api/workspace", cookie=cookie)
+        assert status == 200 and workspace["modules"] == []
+        assert not any(m["demoEntry"] for m in workspace["project"]["modules"])
+        for module in store.workspace()["modules"]:
+            assert _request(server, "GET", f"/{module}.html", cookie=cookie)[0] == 403

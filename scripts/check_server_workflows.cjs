@@ -102,7 +102,7 @@ async function lost(target,api,when) {
   const browser=await chromium.launch({channel:"msedge",headless:true,args:["--disable-background-networking",
     "--no-first-run","--disable-sync","--no-proxy-server","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]});
   try{
-    const ctx=await browser.newContext({viewport:{width:ru?390:1360,height:880},serviceWorkers:"block"});
+    const ctx=await browser.newContext({viewport:{width:ru?800:1360,height:880},serviceWorkers:"block"});
     await ctx.route("**/*",route=>{
       const req=route.request();
       if(drop && req.url()===origin+"/api/"+drop.api && req.method()==="POST" &&

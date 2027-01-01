@@ -5,18 +5,34 @@ function dispatchDesk(epoch) {
   const current=()=>epoch===serial && panel.isConnected && !stopped;
   const text=t("Exchange journal","Журнал обменов");
   let turn=0;
+  function participant(code) {
+    if(code.startsWith(project+"-"))code=code.slice(project.length+1);
+    const match=/^(R\d{2})(?:-(.+))?$/.exec(code);
+    if(!match)return code;
+    const extra=match[2]==="Intake"?t("Intake","Приём"):match[2];
+    return [employeeTitle(match[1]),extra].filter(Boolean).join(" · ");
+  }
+  function actionLabel(kind) {
+    const names={
+      issue:["Sent","Отправлено"],receive:["Received","Получено"],
+      register:["Registered","Зарегистрировано"],approve:["Approved","Согласовано"],
+      apply:["Assignments applied","Назначения применены"],
+      withdraw:["Withdrawal requested","Запрошен отзыв"],revoke:["Access withdrawn","Доступ отозван"]
+    };
+    return Object.hasOwn(names,kind)?t(...names[kind]):t("Journal entry","Запись журнала");
+  }
   function card(row,staff) {
     const entry=row.record, item=node("details");
     item.className="inset";
     const latest=row.received||row.issued;
     const state=row.received?t("Received","Получено"):row.issued?t("Sent","Отправлено"):t("Ready","Подготовлено");
-    item.append(node("summary",[entry.id,entry.sender+" → "+entry.recipient,state].join(" · ")),
+    item.append(node("summary",[entry.id,participant(entry.sender)+" → "+participant(entry.recipient),state].join(" · ")),
       node("h3",entry.title),node("p",entry.basis),node("p",entry.condition));
     for(const ref of entry.references)item.append(node("p",ref.file+" · "+ref.sha256));
     for(const r of entry.fields)item.append(node("p",[r.page,r.field,r.value].join(" · ")));
     item.append(node("p","SHA-256 · "+row.sha256));
     for(const event of [row.issued,row.received].filter(Boolean))
-      item.append(node("p",[event.actor,event.kind,event.at,event.id].join(" · ")));
+      item.append(node("p",[participant(event.actor),actionLabel(event.kind),event.at,event.id].join(" · ")));
     const send=staff===entry.sender;
     if(send?!row.issued:!row.received){
       const check=node("input"), label=node("label");
@@ -32,7 +48,7 @@ function dispatchDesk(epoch) {
           return;
         }
         await load();
-        if(current())status.textContent=[entry.id,result.kind,result.id].join(" · ");
+        if(current())status.textContent=[entry.id,actionLabel(result.kind),result.id].join(" · ");
       });
       item.append(label,go);
     }

@@ -79,3 +79,31 @@ def test_project_directory_and_revision_isolation(tmp_path):
     restarted=Portfolio(folder,config)
     assert restarted.items[other].view("")["sources"]=={}
     assert restarted.items[config["installation"]].view("")["revision"]==v2
+
+
+def test_destinations_require_current_server_approval(tmp_path, monkeypatch):
+    from server.project_hub import Portfolio
+
+    dest = tmp_path / "connections"
+    provision(dest, "North", "Area", 8768)
+    folder = dest / "Hub"
+    config = json.loads((folder / "connection.json").read_bytes())
+    monkeypatch.setenv("EDWALL_HUB_SERVICE_ORIGINS", "https://project.example:8443")
+    portfolio = Portfolio(folder, config)
+
+    def set_url(value):
+        portfolio.manage(dict(id=portfolio.primary, action="endpoint", module="Audit", url=value), None)
+
+    set_url("http://127.0.0.1:8100/")
+    assert portfolio.destinations("Audit")[0]["url"] == "http://127.0.0.1:8100/"
+    # A trusted authority embedded as user information is not the destination.
+    misleading = "https://project.example:8443" + "@other.example"
+    for url in ("http://project.example:8443", "https://project.example", misleading,
+                "https://other.example/project", "https://project.example:8443/?project=other"):
+        with pytest.raises(ValueError):
+            set_url(url)
+    set_url("https://project.example:8443/office")
+    assert len(portfolio.destinations("Audit")) == 1
+    monkeypatch.delenv("EDWALL_HUB_SERVICE_ORIGINS")
+    assert not Portfolio(folder, config).destinations("Audit")
+    assert portfolio.destinations("Audit")[0]["url"].endswith("/office")

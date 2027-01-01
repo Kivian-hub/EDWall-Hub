@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT/"src"))
 from server import assignments
 from server.store import Store
 from read_supply import load_source
+from local_window import window, words
 
 
 def provision(path, catalog, people, previews=None, *, desk=None):
@@ -48,11 +49,10 @@ class Setup(BaseHTTPRequestHandler):
                 and not self.server.finished)
 
     def send(self, body, code=200):
-        raw = body.encode("utf8")
+        raw, policy = window("Hub", body, "#ad401d", "#ff9a68")
         self.send_response(code)
         self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; "
-                         "base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+        self.send_header("Content-Security-Policy", policy)
         self.send_header("Cache-Control", "no-store")
         self.send_header("Referrer-Policy","same-origin")
         self.send_header("Content-Length",str(len(raw)))
@@ -105,47 +105,36 @@ class Setup(BaseHTTPRequestHandler):
         service.finished = True
         rows = "".join(f"<tr><th>{html.escape(person)}</th><td>{password}</td></tr>"
                        for person,password in sorted(logins.items()))
-        self.send(STYLE + """<main><h1>Accounts created · Учётные записи созданы</h1>
-        <p>Private training logins. Hand each person only their own password, then close this window.
-        R05 must open the project and approve requests. R17 applies them separately.</p>
-        <p>Учебные пароли показаны один раз. Передайте каждому только его пароль и закройте окно.
-        Открытие проекта и согласование заявок выполняет R05, применение выполняет R17.</p>
-        <table>""" + rows + "</table></main>")
-
-
-STYLE = """<!doctype html><html lang="en"><meta charset="utf-8"><title>EDWall Hub · Training</title>
-<style>body{font:17px/1.5 'Segoe UI',sans-serif;color:#173946;background:#f3f6f8}
-main{max-width:800px;margin:4vh auto;padding:2rem;background:white;border-top:4px solid #007168}
-h1{font-size:1.55rem}input,button{font:inherit;padding:.5rem}button{background:#095d5c;color:white}
-th,td{border-bottom:1px solid #9fafb6;text-align:left;padding:.4rem}td{font-family:monospace}
-@media(prefers-color-scheme:dark){body{background:#101b20;color:#e0eeef}main{background:#192b33}}</style>"""
+        self.send(f"""<main><h1>{words("Accounts created","Учётные записи созданы")}</h1>
+        <p>{words("Give each person only their own password, then close this window. The information manager opens the project and approves requests. The system administrator applies them separately.",
+                  "Передайте каждому только его пароль и закройте окно. Менеджер по управлению данными открывает проект и согласует заявки. Системный администратор применяет их отдельно.")}</p>
+        <table>{rows}</table></main>""")
 
 
 def page(project, people, retry=False, epc=None):
     title = html.escape(project)
-    roster = html.escape(" · ".join(sorted(people)))
     if epc:
-        files = "".join(f'<p><label>{title} <input required type="file" name="{key}"></label></p>'
-                        for key,title in [("risk","3D risk PDF · Отчёт 3D"),("V1","V1 JSON"),("V2","V2 JSON")])
-        return STYLE + f"""<main><h1>EDWall Hub · {title} · EPC</h1>
-        <p>Training only. Check the 3D exports against the project before creating requests.</p>
-        <p>Учебный проект. Выберите отчёт и две проверки модели. Права требуют отдельного согласования.</p>
-        {'<p role="alert">Check the files and setup code · Проверьте файлы и код установки</p>' if retry else ''}
-        <form method="post" enctype="multipart/form-data" autocomplete="off">{files}
-        <label>Setup code · Код установки <input type="password" name="code" required></label>
-        <p><label><input type="checkbox" name="confirm" required value="yes">
-        New workspace · Новый стенд {title}</label></p>
-        <button>Prepare requests · Подготовить заявки</button></form></main>"""
-    return STYLE + f"""<main><h1>EDWall Hub · {title}</h1><p>Training only. Verified source files
-    for the project structure, tags and supply register. No approvals will be issued.</p>
-    <p>Проверены исходные файлы структуры объекта, тегов и поставок.
-    Будут подготовлены учётные записи и заявки без выдачи прав.</p><p>{roster}</p>
-    {'<p role="alert">Check code and confirmation · Проверьте код и подтверждение</p>' if retry else ''}
-    <form method="post" autocomplete="off">
-    <label>Local setup code · Код с экрана установки <input type="password" name="code" required></label>
+        label = words("3D risk report", "Отчёт 3D о рисках")
+        title += " · EPC"
+        fields = "".join(f'<p><label>{caption} <input required type="file" name="{key}"></label></p>'
+                         for key,caption in [("risk",label+" (PDF)"),("V1","V1 JSON"),("V2","V2 JSON")])
+        intro = words("Training project. Check the 3D report and both model revisions before preparing requests.",
+                      "Учебный проект. Проверьте отчёт 3D и обе редакции модели перед подготовкой заявок.")
+        error = words("Check the files and setup code.", "Проверьте файлы и код установки.")
+        encoding = 'enctype="multipart/form-data"'
+    else:
+        intro = words("Training project. The project structure, tags and supply register have been checked. Access requires separate approval.",
+                      "Учебный проект. Проверены структура объекта, теги и реестр поставок. Выдача прав требует отдельного согласования.")
+        fields = "<p>" + html.escape(" · ".join(sorted(people))) + "</p>"
+        error = words("Check the code and confirmation.", "Проверьте код и подтверждение.")
+        encoding = ""
+    warning = f'<p role="alert">{error}</p>' if retry else ""
+    return f"""<main><h1>EDWall Hub · {title}</h1><p>{intro}</p>{warning}
+    <form method="post" {encoding} autocomplete="off">{fields}
+    <label>{words("Setup code","Код установки")} <input type="password" name="code" required></label>
     <p><label><input type="checkbox" name="confirm" required value="yes">
-    New training workspace · Новый учебный стенд {title}</label></p>
-    <button>Prepare requests · Подготовить заявки</button></form></main>"""
+    {words("New training project","Новый учебный проект")} {title}</label></p>
+    <button>{words("Prepare requests","Подготовить заявки")}</button></form></main>"""
 
 
 def main():
