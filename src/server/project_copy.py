@@ -123,6 +123,12 @@ def read_binding(path, module, conf, options):
         if module == "Hub" and "workspace_owner" in tables:
             owner = db.execute("SELECT name FROM workspace_owner WHERE id=1").fetchone()
             check(not owner or owner[0] in (None, conf.get("organization")))
+            # A single-project archive must never include grants from a second project.
+            for table in ("resources", "proposals", "authorities", "saved_views", "projection_jobs"):
+                if table in tables:
+                    check(not db.execute(f"SELECT 1 FROM {table} WHERE project IS NOT ? LIMIT 1",
+                                         (project,)).fetchone())
+            check(db.execute("PRAGMA quick_check").fetchone() == ("ok",))
 
 
 def identity(files, project, scope, installation):

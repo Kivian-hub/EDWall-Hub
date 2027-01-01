@@ -105,6 +105,13 @@ class IntakeStore:
             connection.close()
 
     def submit(self, kind, record):
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            return self.submit_in(connection, kind, record)
+
+    @staticmethod
+    def submit_in(connection, kind, record):
+        """Use an existing authorization transaction for account-scoped intake."""
         if kind not in EXPECTED_PRODUCERS:
             raise ValueError(f"INVALID_KIND: {kind}")
         if not isinstance(record, dict):
@@ -121,38 +128,36 @@ class IntakeStore:
         payload_json = _canonical_json(record)
         recorded_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
-        with self._connect() as connection:
-            connection.execute("BEGIN IMMEDIATE")
-            existing = connection.execute(
-                """
-                SELECT sha256, producer, payload_json, recorded_at
-                FROM intake_records
-                WHERE kind = ? AND project_id = ? AND package_id = ? AND revision = ?
-                """,
-                (kind, project_id, package_id, revision),
-            ).fetchone()
-            if existing is not None:
-                # A declared source digest alone cannot establish equality of submitted metadata.
-                if existing[0] != sha256 or existing[2] != payload_json:
-                    raise ValueError("IDEMPOTENCY_CONFLICT")
-                return {
-                    "kind": kind,
-                    "projectId": project_id,
-                    "packageId": package_id,
-                    "revision": revision,
-                    "sha256": existing[0],
-                    "producer": existing[1],
-                    "payload": json.loads(existing[2]),
-                    "recordedAt": existing[3],
-                }
-            connection.execute(
-                """
-                INSERT INTO intake_records
-                    (kind, project_id, package_id, revision, sha256, producer, payload_json, recorded_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (kind, project_id, package_id, revision, sha256, producer, payload_json, recorded_at),
-            )
+        existing = connection.execute(
+            """
+            SELECT sha256, producer, payload_json, recorded_at
+            FROM intake_records
+            WHERE kind = ? AND project_id = ? AND package_id = ? AND revision = ?
+            """,
+            (kind, project_id, package_id, revision),
+        ).fetchone()
+        if existing is not None:
+            # A declared source digest alone cannot establish equality of submitted metadata.
+            if existing[0] != sha256 or existing[2] != payload_json:
+                raise ValueError("IDEMPOTENCY_CONFLICT")
+            return {
+                "kind": kind,
+                "projectId": project_id,
+                "packageId": package_id,
+                "revision": revision,
+                "sha256": existing[0],
+                "producer": existing[1],
+                "payload": json.loads(existing[2]),
+                "recordedAt": existing[3],
+            }
+        connection.execute(
+            """
+            INSERT INTO intake_records
+                (kind, project_id, package_id, revision, sha256, producer, payload_json, recorded_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (kind, project_id, package_id, revision, sha256, producer, payload_json, recorded_at),
+        )
         return {
             "kind": kind,
             "projectId": project_id,

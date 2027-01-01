@@ -1,0 +1,18 @@
+{
+ "project": "NPS",
+ "rows": [
+  {
+   "ref": "576627ad5885bd80ec89f0d5a788cf2dae3f07f36e3aadb12313a657b6c01cfa",
+   "fields": {
+    "asOf": "2026-11-30",
+    "id": "One",
+    "openCount": 1,
+    "risk": 1,
+    "section": "IC",
+    "source": "History / Risks",
+    "status": "approved",
+    "supplier": "A"
+   }
+  }
+ ]
+}

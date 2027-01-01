@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDWall Hub</title>
+<style>@@STYLE@@
+#records { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr)); gap:14px; margin-block:18px }
+#records article,.inset { padding:18px; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius) }
+#records article, #records dd, #records h2, #tools, #chart {min-width:0;overflow-wrap:anywhere}
+#chart>div:not(#brief) {border-bottom:1px solid var(--line);padding:8px 0;font-variant-numeric:tabular-nums}
+#chart>div>span {display:inline-block;vertical-align:middle;margin-inline-end:12px}
+#chart>div>span meter {width:120px;max-width:90%;vertical-align:middle;margin-inline:10px}
+#chart meter {max-width:98%;width:110px;margin-inline-start:8px;vertical-align:middle}
+#records h2 { font:600 18px var(--mono); margin-bottom:8px }
+#records dl {display:grid;grid-template-columns:minmax(6em,36%) 1fr; gap:5px 12px; margin-block:12px}
+#records dt {color:var(--muted)} #records dd {margin:0}
+#records .hit {background:var(--tint);font-weight:bold}
+#records article:only-child{max-width:860px}
+#records details {padding-block:10px}
+#records summary {cursor:pointer;color:var(--link)}
+#records button, .inset button {margin:4px 5px 4px 0}
+#pending details {margin:12px 0}
+#pending pre {white-space:pre-wrap;max-height:20rem;overflow:auto}
+main input,main select{max-width:100%;min-width:0}
+#banner{font-weight:600;color:var(--accent)}#notice{margin-block:12px}
+#tools {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#tools>* {min-width:0}
+#tools .actions>* {max-width:100%;min-width:0}
+#tools .actions{gap:8px;justify-content:flex-start;flex-wrap:wrap}
+#filters {display:grid;gap:8px;min-width:0;max-width:100%}
+#filters .actions {margin:0}
+#analytics #saved {flex:1 1 360px;max-width:100%}
+#chart>p {color:var(--muted);margin-bottom:10px}
+#tools .actions:empty,#tools div:empty,#pending:empty{display:none}
+#tools>details {border-block:1px solid var(--line);padding:9px 0}
+#tools summary {cursor:pointer;color:var(--link);font-weight:600}
+#tools details[open] summary {margin-bottom:12px}
+#notice {color:var(--ink);background:var(--wash);padding:6px 12px}
+#brief section {padding:22px;margin-top:12px;background:var(--surface)}
+#brief img,#brief svg {display:block;width:100%;max-width:900px;height:auto;max-height:420px;object-fit:contain;object-position:left}
+#brief h2 {margin-bottom:18px}
+#brief p {margin-block:12px}
+@media print {
+ @page {size:A4 landscape;margin:14mm}
+ body:has(#brief) {background:white;color:#173b34}
+ body:has(#brief) > :not(main),main:has(#brief)>:not(#tools),#tools:has(#brief)>:not(#chart),#chart:has(#brief)>:not(#brief){display:none!important}
+ main:has(#brief),#tools:has(#brief),#chart:has(#brief),#brief,#brief section {display:block!important;padding:0!important;margin:0!important;border:0!important;background:white!important;color:#173b34!important}
+ #brief h2,#brief p {color:#173b34!important}
+ #brief a[download] {display:none}
+ #brief a {color:#19644f}
+ #brief section+section {break-before:page}
+ #brief img,#brief svg {max-height:115mm}
+}
+.scene canvas{display:block;width:min(100%,980px);height:auto;margin:10px auto;cursor:grab}
+.scene canvas:active{cursor:grabbing}
+.scene p{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.heatmap{overflow:auto}
+.heatmap table{width:100%;border-spacing:4px}
+.heatmap th,.heatmap td{padding:8px 12px;text-align:left}
+.heatmap td{color:#102e39;font-weight:600;font-variant-numeric:tabular-nums}
+.heatmap caption{text-align:left;padding:8px 0}
+.gain0,.loss0{background:#edf3f3}.gain1{background:#c3e9dd}.gain2{background:#9be0d0}.gain3{background:#60c6b6}
+.gain4{background:#31ac9d}.gain5{background:#14756c}.gain6{background:#06594e}
+.loss1{background:#fde8cf}.loss2{background:#fbd098}.loss3{background:#feb66f}.loss4{background:#f19c5a}
+.loss5{background:#a84c1b}.loss6{background:#7e2f14}
+.heatmap :is(.loss5,.loss6,.gain5,.gain6){color:white}
+#tools input[type=search] {flex:1 1 260px}
+#tools meter {width:45%;margin-inline:12px;accent-color:var(--accent)}
+#tools select {max-width:min(100%,360px)}
+#chart>div {border-bottom:1px solid var(--line);padding:8px 0}
+@media print {header,.settings,button,.actions,#pending{display:none!important}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#workspace" id="skip">Skip to main content</a>
+<header><div class="frame toolbar">
+<div class="brand"><span class="mark" aria-hidden="true"></span><strong>EDWall</strong><i>Hub</i></div>
+<span class="mono" id="account">@@ACCOUNT@@ · @@ROLE@@</span>
+<div class="settings">
+<label class="interface-choice"><span id="ui-label">Interface</span>
+<select id="interface"><option value="atlas">Atlas</option><option value="eims">EIMS</option></select></label>
+<select id="theme" aria-label="Theme"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select>
+<select id="language" aria-label="Language"><option value="en">EN</option><option value="ru">RU</option></select>
+<button id="logout">Sign out</button></div></div></header>
+<main class="frame" id="workspace">
+<div class="context"><strong id="banner"></strong><label for="project" id="pick"></label><select id="project"></select></div>
+<div class="title"><h1 id="heading"></h1></div>
+<div id="pending"></div><div id="tools"></div>
+<p id="notice" role="status"></p>
+<div id="records"></div>
+</main>
+<script>@@APPEARANCE@@
+@@SCRIPT@@</script>
+</body></html>

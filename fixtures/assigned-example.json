@@ -1,0 +1,76 @@
+{
+  "project": "Demo",
+  "authorities": [
+    "owner",
+    "operator"
+  ],
+  "records": [
+    {
+      "scope": {
+        "project": "Demo",
+        "organization": "V01",
+        "contract": "CT-01",
+        "discipline": "ME",
+        "module": "M01",
+        "package": "PK-001",
+        "status": "issued",
+        "revision": "01",
+        "object_type": "passport",
+        "object_id": "Demo-01"
+      },
+      "fields": {
+        "id": "Demo-01",
+        "status": "issued",
+        "tag": "DEMO-P-101",
+        "equipment": "EQ-000001",
+        "document": "Passport.pdf",
+        "revision": "01"
+      }
+    }
+  ],
+  "proposals": [
+    {
+      "account": "supplier",
+      "role": "R10",
+      "create": [
+        "report",
+        "chart",
+        "view"
+      ],
+      "grants": [
+        {
+          "scope": {
+            "project": "Demo",
+            "organization": "V01",
+            "contract": "CT-01",
+            "discipline": "ME",
+            "module": "M01",
+            "package": "PK-001",
+            "status": "issued",
+            "revision": "01",
+            "object_type": "passport",
+            "object_id": "Demo-01"
+          },
+          "actions": [
+            "card",
+            "search",
+            "link",
+            "count",
+            "suggest",
+            "snapshot",
+            "export",
+            "filter"
+          ],
+          "fields": [
+            "id",
+            "status",
+            "tag",
+            "equipment",
+            "document",
+            "revision"
+          ]
+        }
+      ]
+    }
+  ]
+}

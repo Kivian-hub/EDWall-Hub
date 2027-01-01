@@ -205,7 +205,9 @@ class Project:
             audit_history.initialize(db)
             db.execute("CREATE TABLE IF NOT EXISTS peers(module TEXT PRIMARY KEY, last TEXT, received TEXT, conflict INTEGER)")
             db.execute("CREATE TABLE IF NOT EXISTS receipts(module TEXT, source TEXT, seq INTEGER, stamp TEXT, PRIMARY KEY(module,source,seq))")
+            # Legacy unqualified reader grants remain archived, never silently widen access.
             db.execute("CREATE TABLE IF NOT EXISTS readers(user TEXT PRIMARY KEY)")
+            db.execute("CREATE TABLE IF NOT EXISTS full_readers(user TEXT PRIMARY KEY, account TEXT NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS endpoints(module TEXT PRIMARY KEY,url TEXT NOT NULL)")
 
     def db(self):
@@ -362,20 +364,20 @@ class Portfolio:
                 return project.handle(request)
         request.error(403,"forbidden")
 
-    def accessible(self,user,role):
+    def accessible(self,user,role,account=None):
         with self.lock:
             items=list(self.items.items())
         for key,project in items:
-            if role=="coordinator" or key==self.primary:
+            if role=="coordinator":
                 yield key,project
-            elif role=="reader":
+            elif role=="reader" and account:
                 with closing(project.db()) as db:
-                    if db.execute("SELECT 1 FROM readers WHERE user=?",(user,)).fetchone():
+                    if db.execute("SELECT 1 FROM full_readers WHERE user=? AND account=?",(user,account)).fetchone():
                         yield key,project
 
-    def view(self,since,user="",role="reader",key=""):
-        projects=dict(self.accessible(user,role))
-        key=key or self.primary
+    def view(self,since,user="",role="reader",key="",account=None):
+        projects=dict(self.accessible(user,role,account))
+        key=key or next(iter(projects), None)
         if key not in projects:
             return None
         result=projects[key].view(since)
@@ -384,9 +386,10 @@ class Portfolio:
         if role=="coordinator":
             with closing(projects[key].db()) as db:
                 result["endpoints"]=dict(db.execute("SELECT module,url FROM endpoints"))
-        if role=="coordinator" and key!=self.primary:
+        if role=="coordinator":
+            result["primary"] = key == self.primary
             with closing(projects[key].db()) as db:
-                result["readers"]=[row[0] for row in db.execute("SELECT user FROM readers ORDER BY user")]
+                result["readers"]=[row[0] for row in db.execute("SELECT user FROM full_readers ORDER BY user")]
         return result
 
     def manage(self,body,store):
@@ -422,11 +425,14 @@ class Portfolio:
             require(isinstance(key,str) and key in self.items)
             project=self.items[key]
             if op in ("grant","revoke"):
-                require(key!=self.primary and name(body.get("user")) and
-                        (op=="revoke" or store.role(body["user"])=="reader"))
+                require(name(body.get("user")))
+                account = store.full_reader_key(body["user"])
+                require(op == "revoke" or (body.get("entireProject") is True and account))
                 with closing(project.db()) as db,db:
-                    db.execute("INSERT OR IGNORE INTO readers VALUES(?)" if op=="grant" else
-                               "DELETE FROM readers WHERE user=?",(body["user"],))
+                    if op == "grant":
+                        db.execute("INSERT OR REPLACE INTO full_readers VALUES(?,?)", (body["user"], account))
+                    else:
+                        db.execute("DELETE FROM full_readers WHERE user=?", (body["user"],))
                 return dict(id=key)
             if op=="endpoint":
                 from urllib.parse import urlsplit

@@ -56,7 +56,8 @@ function resumeWorkspace() {
   context.set("ui", get("interface").value);
   context.set("theme", prefs.mode);
   try {
-    history.replaceState({hub:context.toString(), scheme:prefs.mode}, "", "/");
+    const report = /^#(?:report=[a-f0-9]{64}&ref|view)=[a-f0-9]{64}$/.test(location.hash) ? location.hash : "";
+    history.replaceState({hub:context.toString(), scheme:prefs.mode}, "", "/"+report);
     location.reload();
   } catch {
     location.replace("/?" + context);

@@ -26,6 +26,8 @@ from server.registered_routes import RegisteredRoutes, open_registration
 from server.registered_receipts import RegisteredReceipts
 from server.store import Conflict, Forbidden, Store
 from server.support import Attempt, registration_scope
+from server import assignments
+from server.assignment_inventory import PROFILES
 
 
 SOURCE = Path(__file__).resolve().parent
@@ -106,8 +108,11 @@ class HubServer(ThreadingHTTPServer):
         self.support_scope = registration_scope(self.handover_dispatch)
         self.sessions = {}
         self.session_lock = Lock()
+        self.assignment_lock = Lock()
 
     def start_session(self, user, previous, account):
+        with self.store.connect() as db:
+            row = db.execute("SELECT generation FROM principals WHERE name=?", (user,)).fetchone()
         with self.session_lock:
             now = time.monotonic()
             self.sessions = {key: value for key, value in self.sessions.items() if value[1] > now}
@@ -116,7 +121,7 @@ class HubServer(ThreadingHTTPServer):
                 oldest = min(self.sessions, key=lambda key: self.sessions[key][1])
                 self.sessions.pop(oldest, None)
             token = secrets.token_urlsafe(32)
-            self.sessions[token] = (user, now + SESSION_AGE, account)
+            self.sessions[token] = (user, now + SESSION_AGE, account, row[0] if row else None)
             return token
 
     def end_session(self, token):
@@ -125,7 +130,7 @@ class HubServer(ThreadingHTTPServer):
 
     def current_user(self, token):
         with self.session_lock:
-            user, expiry, account = self.sessions.get(token, (None, 0, None))
+            user, expiry, account, _ = self.sessions.get(token, (None, 0, None, None))
             if expiry <= time.monotonic():
                 self.sessions.pop(token, None)
                 return None, None
@@ -223,7 +228,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def reply(self, status, data, content_type="application/json; charset=utf-8", cookie=None, *, pdf_worker=False):
         reference = self.event_reference(status, data)
-        body = data.encode("utf-8") if isinstance(data, str) else json.dumps(data).encode("utf-8")
+        body = data if isinstance(data, bytes) else (
+            data.encode("utf-8") if isinstance(data, str) else json.dumps(data).encode("utf-8"))
         try:
             self.send_response(status)
             self.send_header("Content-Type", content_type)
@@ -237,6 +243,8 @@ class Handler(BaseHTTPRequestHandler):
                 if content_type.startswith("text/html")
                 else "frame-ancestors 'none'"
             )
+            if content_type.startswith("text/html") and getattr(self, "allow_preview", False):
+                csp += "; img-src data:"
             if pdf_worker:
                 csp = csp.replace("script-src 'unsafe-inline'", "script-src 'unsafe-inline' 'wasm-unsafe-eval'") + "; worker-src blob:"
             self.send_header("Content-Security-Policy", csp)
@@ -270,11 +278,22 @@ class Handler(BaseHTTPRequestHandler):
         self.error(HTTPStatus.BAD_REQUEST, "invalid_host")
         return False
 
+    def shared_view(self, portfolio, since, user, role, key, account):
+        result = portfolio.view(since, user, role, key, account)
+        if result is None or self.server.current_user(self.token()) != (user, role):
+            self.error(HTTPStatus.FORBIDDEN, "forbidden")
+            return
+        self.reply(HTTPStatus.OK, result)
+
     def do_GET(self):
         self.attempt = None
         if not self.permitted_host():
             return
         path = urlsplit(self.path).path
+        if path == "/supply-office" and getattr(self.server, "supply_office", None) is not None:
+            from server import supply_portal
+            self.html(supply_portal.page(self.server.supply_office))
+            return
         user, role = self.server.current_user(self.token())
         if not role:
             if path == "/":
@@ -283,6 +302,19 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self.error(HTTPStatus.UNAUTHORIZED, "sign_in_required")
             return
+        if role in PROFILES:
+            if self.path.split("?", 1)[0] != "/":
+                return self.error(403, "forbidden")
+            page = SOURCE.joinpath("assigned.html").read_text(encoding="utf-8")
+            page = page.replace("@@STYLE@@", style()).replace("@@APPEARANCE@@", appearance())
+            page = page.replace("@@SCRIPT@@", SOURCE.joinpath("assigned.js").read_text(encoding="utf-8") + "\n" +
+                                SOURCE.joinpath("visuals.js").read_text(encoding="utf-8") + "\n" +
+                                SOURCE.joinpath("dispatch.js").read_text(encoding="utf-8") + "\n" +
+                                SOURCE.joinpath("report_links.js").read_text(encoding="utf-8") + "\n" +
+                                SOURCE.joinpath("supply_ui.js").read_text(encoding="utf-8"))
+            page = page.replace("@@ACCOUNT@@", user).replace("@@ROLE@@", role)
+            self.allow_preview = True
+            return self.html(page)
         if path == "/api/support":
             self.support_history(user, role, urlsplit(self.path).query)
             return
@@ -304,14 +336,10 @@ class Handler(BaseHTTPRequestHandler):
                 return
             since = parse_qs(urlsplit(self.path).query).get("since", [""])[0]
             key=parse_qs(urlsplit(self.path).query).get("project",[""])[0]
-            result = self.server.project_hub.view(since,user,role,key)
-            if result is None:
-                return self.error(HTTPStatus.FORBIDDEN,"forbidden")
-            if self.server.current_user(self.token()) != (user, role):
-                self.error(HTTPStatus.FORBIDDEN, "forbidden")
-                return
-            self.reply(HTTPStatus.OK, result)
-            return
+            portfolio = self.server.project_hub
+            key_id = self.server.store.full_reader_key(user) if role == "reader" else None
+            with portfolio.lock:
+                return self.shared_view(portfolio, since, user, role, key, key_id)
         if path == "/api/transfer":
             self.transfer_command(user, role)
             return
@@ -411,6 +439,10 @@ class Handler(BaseHTTPRequestHandler):
             self.error(HTTPStatus.FORBIDDEN, "invalid_origin")
             return
         path = urlsplit(self.path).path
+        if path == "/supply-office" and getattr(self.server, "supply_office", None) is not None:
+            from server import supply_portal
+            supply_portal.action(self, self.server.supply_office)
+            return
         try:
             token = self.token()
             if path != "/api/login":
@@ -419,6 +451,16 @@ class Handler(BaseHTTPRequestHandler):
                 if self.actor[1] and not self.same_account(*self.actor):
                     self.attempt = None
                     raise Forbidden
+                if self.actor[1] in PROFILES and path != "/api/logout":
+                    self.attempt = None
+                    if self.path != "/api/assigned":
+                        raise Forbidden
+                    limit = 2_097_152 if self.actor[1] == "R11" else 16_384
+                    upload = self.actor[1] == "R10" and self.headers.get("X-Hub-Upload") == "passport"
+                    body = self.json_body(11_201_536 if upload else limit)
+                    if upload and body.get("action") != "supplyReply":
+                        raise Forbidden
+                    return self.assigned(body, token)
             if path in ("/api/handover/dispatch", "/api/handover/retry"):
                 self.dispatch_handover(token, retry=path.endswith("/retry"))
                 return
@@ -471,12 +513,43 @@ class Handler(BaseHTTPRequestHandler):
                 self.error(HTTPStatus.NOT_FOUND, "not_found")
         except (ValueError, RecursionError, TimeoutError):
             self.error(HTTPStatus.BAD_REQUEST, "invalid_request")
-        except Forbidden:
-            self.error(HTTPStatus.FORBIDDEN, "forbidden")
+        except Forbidden as error:
+            self.error(HTTPStatus.FORBIDDEN, "MODULE_DISABLED" if str(error) == "MODULE_DISABLED" else "forbidden")
         except Conflict as error:
             self.error(HTTPStatus.CONFLICT, str(error))
         except sqlite3.OperationalError:
             self.error(HTTPStatus.SERVICE_UNAVAILABLE, "workspace_unavailable")
+
+    def assigned(self, body, token):
+        user, role = self.actor
+        # Keep revocation and the last byte of release ordered on this installation.
+        with self.server.assignment_lock:
+            with self.server.store.connect() as db:
+                db.execute("BEGIN IMMEDIATE")
+                identity = assignments.identity(db, user)
+                with self.server.session_lock:
+                    session = self.server.sessions.get(token)
+                    if not session or session[3] != identity[1]:
+                        raise Forbidden
+                if body.get("action") == "riskPDF":
+                    from .risk_pdf import render
+                    assignments.allowed(body.keys() == {"action", "generation", "project", "id", "lang"}
+                                        and role in {"R05", "R08"})
+                    request = dict(body, action="brief")
+                    lang = request.pop("lang")
+                    view = assignments.command(db, identity, request)
+                    try:
+                        result = render(view, user, lang, self.server.origin)
+                    except (ImportError, OSError, ValueError):
+                        return self.error(422, "pdf_unavailable")
+                else:
+                    result = assignments.command(db, identity, body)
+                if self.server.current_user(token) != (user, role):
+                    raise Forbidden
+            if isinstance(result, bytes):
+                self.reply(HTTPStatus.OK, result, "application/pdf")
+            else:
+                self.reply(HTTPStatus.OK, result)
 
     def dispatch_handover(self, token, *, retry=False):
         dispatcher = self.server.handover_dispatch
@@ -756,10 +829,13 @@ def main():
     actions = parser.add_subparsers(dest="command", required=True)
     add = actions.add_parser("add-user")
     add.add_argument("name")
-    add.add_argument("role", choices=("reader", "coordinator", "engineer"))
+    add.add_argument("role", choices=("reader", "coordinator", "engineer", *PROFILES))
     add.add_argument("--project", help="Registered project for the engineer")
     add.add_argument("--scope", help="Registered project scope for the engineer")
     add.add_argument("--recipient", help="One registered recipient for the engineer")
+    stage = actions.add_parser("stage", help="Stage a locally reviewed reference catalog and pending grants")
+    stage.add_argument("catalog", type=Path)
+    stage.add_argument("--sha256", help="Reviewed catalog checksum. Required for EPC deliveries.")
     revoke = actions.add_parser("revoke-follow-up", help="Remove an engineer's access to assigned documents")
     revoke.add_argument("name")
     serve = actions.add_parser("serve")
@@ -780,10 +856,27 @@ def main():
                        help="Show training exchange status from a ledger under Hub/.local")
     serve.add_argument("--handover-registration", type=Path,
                        help="Register a synthetic loopback Handover receiver from a file under Hub/.local")
+    serve.add_argument("--supply-office", type=Path,
+                       help="Mount the embedded Contracts library for an approved local supply project")
     args = parser.parse_args(command_options(sys.argv[1:]))
     database = args.database.resolve()
     if not database.is_relative_to(ROOT / ".local") or database.suffix != ".sqlite3":
         parser.error("Use a SQLite file under Hub/.local")
+    if args.command == "stage":
+        if not database.is_file():
+            parser.error("Specify an existing Hub database")
+        try:
+            from hashlib import sha256
+            raw = args.catalog.read_bytes()
+            catalog = json.loads(raw, object_pairs_hook=unique_members)
+            if args.sha256 is not None or any("epcCase" in r["fields"] for r in catalog["records"]):
+                if args.sha256 != sha256(raw).hexdigest():
+                    raise ValueError
+            print(json.dumps(assignments.stage(Store(database, organization=args.organization), catalog,
+                                               previews=args.catalog.parent / "previews")))
+        except (Forbidden, Conflict, KeyError, TypeError, ValueError, sqlite3.Error, OSError):
+            parser.error("Check the catalog, project, revisions, rights and accounts")
+        return
     if args.command == "revoke-follow-up":
         if not database.is_file():
             parser.error("Specify an existing Hub database")
@@ -823,6 +916,10 @@ def main():
     from server.transfer import HISTORICAL_KIT, TRAINING_KIT
     kit = TRAINING_KIT if args.training_transfers else HISTORICAL_KIT if args.historical_transfers else None
     try:
+        office = None
+        if args.supply_office:
+            from server import supply_portal
+            office = supply_portal.start(ROOT / ".local", args.supply_office)
         server = HubServer(database, args.port, organization=args.organization, transfer_kit=kit,
                            baseline_workspace=args.baseline_workspace,
                            ew02_ledger=ew02, ew02_live_url=args.model_url,
@@ -834,6 +931,9 @@ def main():
     except (OSError, ValueError) as error:
         parser.error(str(error))
     with server:
+        server.supply_office = office
+        if office and office.setup:
+            print(json.dumps({"setup": office.setup}), flush=True)
         if args.stop_on_eof:
             def watch_parent():
                 while sys.stdin.buffer.read(1):

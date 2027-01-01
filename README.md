@@ -1,5 +1,7 @@
 # EDWall Hub
 
+**Local candidate · Локальная проверка.** See [Server access and recovery](docs/SERVER.md) for R01–R20, R23, R24 and EPC. В распакованной серверной сборке откройте SERVER.md. Portable работает с локальными файлами и не применяет серверный отзыв прав.
+
 [Русский](#русский) · [Help](SUPPORT.md) · [Releases](https://github.com/Kivian-hub/EDWall-Hub/releases/latest)
 
 EDWall helps engineering teams take equipment data from the owner’s requirements through supplier review to delivery. **Hub is the project directory for that work.** Open the right application, find the document behind an equipment tag and check whether a colleague received the revision you sent.

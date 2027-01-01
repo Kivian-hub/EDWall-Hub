@@ -35,6 +35,7 @@ function validate(data) {
   return records.every((record) =>
     record && [record.tag, record.document, record.attribute, record.revision, record.evidence].every(validText)
     && localized(record.name) && moduleIds.has(record.module)
+    && (record.equipment === undefined || validText(record.equipment))
     && (record.aliases === undefined || (Array.isArray(record.aliases) && record.aliases.length <= 16
       && record.aliases.every(validText) && unique(record.aliases))));
 }
@@ -96,7 +97,7 @@ function suggestRecords(records, query, limit = 8) {
   if (!needle || query.length > maxFieldLength) return [];
   const choices = new Set();
   for (const row of records) {
-    if ([row.tag, row.document, row.attribute, row.name.en, row.name.ru, ...(row.aliases ?? []), ...sourceKeys(row)]
+    if ([row.tag, row.document, row.attribute, row.equipment ?? "", row.name.en, row.name.ru, ...(row.aliases ?? []), ...sourceKeys(row)]
         .some(value => fold(value).includes(needle))) choices.add(sourceRows.get(row)?.tag ?? row.tag);
     if (choices.size >= limit) break;
   }
@@ -106,6 +107,6 @@ function suggestRecords(records, query, limit = 8) {
 function searchRecords(records, query) {
   if (!query) return records;
   if (query.length > maxFieldLength) return [];
-  return records.filter(item => item.tag === query || item.document === query || item.attribute === query ||
+  return records.filter(item => item.tag === query || item.document === query || item.attribute === query || item.equipment === query ||
     (sourceRows.has(item) && sourceKeys(item).includes(query)));
 }

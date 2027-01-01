@@ -70,6 +70,9 @@ class Store:
                 COMMIT;
             """)
 
+        from .assignments import initialize
+        initialize(self)
+
     @contextmanager
     def connect(self):
         connection = sqlite3.connect(self.database, timeout=5)
@@ -84,7 +87,8 @@ class Store:
     def add_user(self, name, role, password, *, project=None, scope=None, recipient=None):
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,47}", name):
             raise ValueError("Use a 1–48 character account name")
-        if role not in ("coordinator", "reader", "engineer") or not 12 <= len(password) <= 256:
+        from .assignment_inventory import PROFILES
+        if role not in ("coordinator", "reader", "engineer", *PROFILES) or not 12 <= len(password) <= 256:
             raise ValueError("Specify a role and a 12–256 character password")
         assignment = (project, scope, recipient)
         if role != "engineer" and any(field is not None for field in assignment):
@@ -94,6 +98,8 @@ class Store:
         with self.connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
             connection.execute("INSERT INTO users VALUES (?, ?, ?, ?)", (name, role, salt, secret))
+            if role in PROFILES:
+                connection.execute("INSERT OR REPLACE INTO principals VALUES(?,?,1)", (name, secrets.token_hex(16)))
             connection.execute("DELETE FROM task_views WHERE account=?", (name,))
             connection.execute("DELETE FROM follow_up_access WHERE account=?", (name,))
             if role == "engineer":
@@ -128,6 +134,11 @@ class Store:
             row = connection.execute("SELECT role FROM users WHERE name=? AND (? IS NULL OR salt=?)",
                                      (user, account, account)).fetchone()
         return row[0] if row else None
+
+    def full_reader_key(self, user):
+        with self.connect() as db:
+            row = db.execute("SELECT salt FROM users WHERE name=? AND role='reader'", (user,)).fetchone()
+        return hmac.digest(row[0], b"full reader", "sha256").hex() if row else None
 
     def authenticate(self, name, password):
         return self.authenticated_account(name, password) is not None
