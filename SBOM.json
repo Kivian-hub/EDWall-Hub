@@ -2,8 +2,8 @@
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
   "version": "0.3.5",
-  "generatedAt": "2027-01-01T17:18:30.355334+00:00",
-  "baseCommit": "a500e07cf9ee5dfede2c202b1ba98e6e91c394bd",
+  "generatedAt": "2027-01-01T17:22:27.306824+00:00",
+  "baseCommit": "472acf7bee63bc0f573a25933e4647d0a8e5efba",
   "scope": "Source inventory for Hub and its examples. This inventory is not a certified SPDX or CycloneDX document.",
   "applicationLicense": {
     "name": "Apache-2.0",
@@ -81,8 +81,8 @@
     ]
   },
   "fileInventory": {
-    "count": 318,
-    "aggregateSha256": "954ba7bed93e36e80e7b9fd823483da214a2d9ab9bbac646d61b750e432755be",
+    "count": 320,
+    "aggregateSha256": "8899442c2ca0ca9fc44780aa937fca0c6edfa6f056334a009719158a3840163a",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -1001,6 +1001,16 @@
         "sha256": "d0dcaeb50d861e774b0043bc39ebb88227e1390c132e5659d25104c631504836"
       },
       {
+        "path": "src/server/_wire/e04-0.2.0.json",
+        "bytes": 1542,
+        "sha256": "a7f35a094937686f8372212ea6e2574ac57fce9b1a2e3d3b986840b34ead68e6"
+      },
+      {
+        "path": "src/server/_wire/e04-0.3.0.json",
+        "bytes": 294,
+        "sha256": "c2ea60af6b5c35141caeaa2f8adb4ca9108e6c9a46f6259527ffaf5cdec61e02"
+      },
+      {
         "path": "src/server/_wire/profiles-0.1.6.json",
         "bytes": 7443,
         "sha256": "e228d4df8ab3e466f90725dc1611fe19921f0038545e8fb4fe36643d4774a6dd"
@@ -1662,8 +1672,8 @@
       },
       {
         "path": "src/tests/test_supply_portal.py",
-        "bytes": 2344,
-        "sha256": "e60da79fb55384061facd6c233b33a605e47e354cb89f38d68fc1861b4411fd8"
+        "bytes": 2675,
+        "sha256": "a87b38533d0bba331154c484874a9a5f18a151aa5a504e7e88e3f5d30923b006"
       },
       {
         "path": "src/tests/test_supply_setup.py",
