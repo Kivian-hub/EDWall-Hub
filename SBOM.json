@@ -2,8 +2,8 @@
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
   "version": "0.3.5",
-  "generatedAt": "2027-01-01T22:12:14+00:00",
-  "baseCommit": "0d0a17fc505a9241b3a182884fb0c5ecb4ad85b8",
+  "generatedAt": "2027-01-01T22:40:27+00:00",
+  "baseCommit": "33e9113717b7b4437a20343bd66c5c946a6b40f3",
   "scope": "Source inventory for Hub and its examples. This inventory is not a certified SPDX or CycloneDX document.",
   "applicationLicense": {
     "name": "Apache-2.0",
@@ -57,10 +57,9 @@
     },
     {
       "name": "playwright-core",
-      "version": "1.65.2",
-      "license": "Apache-2.0",
-      "source": "local verification harness only; outside repository; not bundled/not redistributed",
-      "role": "local browser automation for evidence"
+      "version": "not-configured",
+      "license": "unknown",
+      "note": "optional local verification harness; set EDWALL_PLAYWRIGHT_PACKAGE_JSON to include"
     }
   ],
   "runtimeDependencies": [
@@ -85,7 +84,7 @@
   },
   "fileInventory": {
     "count": 328,
-    "aggregateSha256": "ca540bc7292be05e443a476c56f78318cfa6a0cfa1595d64ae4328c6450939b9",
+    "aggregateSha256": "e16ddd0d67e8c8f58ca046ae4deae26ab2344b0017dd4294e0a988564bdde610",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -725,8 +724,8 @@
       },
       {
         "path": "scripts/check_portable_suite.cjs",
-        "bytes": 23840,
-        "sha256": "9bc9e9a6b7373ba7dfb88f1b785cb2ecc97607237303eaaa14567bbcf7c1f8ff"
+        "bytes": 24053,
+        "sha256": "ccbca534f5e823ca664cb27e3f6333f5a84f84632370f3bd10f5fab418b8306a"
       },
       {
         "path": "scripts/check_server_workflows.cjs",
@@ -835,8 +834,8 @@
       },
       {
         "path": "scripts/suite_inventory.cjs",
-        "bytes": 5241,
-        "sha256": "15b1c6ef7bf8c281d8c67e8c6e553d1fa3b9feb87c0720093a3a236af8c29c5f"
+        "bytes": 5619,
+        "sha256": "8196b2c2c0e24a85e459921f64570f03b5fb78d2e4ca44829820a8f261a06903"
       },
       {
         "path": "scripts/test_assigned_labels.cjs",
