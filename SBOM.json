@@ -2,8 +2,8 @@
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
   "version": "0.3.5",
-  "generatedAt": "2027-01-01T15:00:03.634001+00:00",
-  "baseCommit": "045e8ac9c366811a5fa2a9d6ff77e90c49da48ac",
+  "generatedAt": "2027-01-01T15:37:06.179315+00:00",
+  "baseCommit": "75de9ef65bcb8b08ad56194166ad6e4b4af599d0",
   "scope": "Source inventory for Hub and its examples. This inventory is not a certified SPDX or CycloneDX document.",
   "applicationLicense": {
     "name": "Apache-2.0",
@@ -82,7 +82,7 @@
   },
   "fileInventory": {
     "count": 272,
-    "aggregateSha256": "b63d69a1624c9535098648806e32f490fbc38ac80dfd0dd1b390add5d13f63c5",
+    "aggregateSha256": "19fd8c3ae26d2f129e59fb8ca32e9f121e72daca30c5e34ccee143a5efd10619",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -197,8 +197,8 @@
       },
       {
         "path": "docs/TRAINING.md",
-        "bytes": 4208,
-        "sha256": "eff18ec7d67e3a68b142619259a15e1081268befd0a8db9ce55ffc31ac85d1b3"
+        "bytes": 6161,
+        "sha256": "f100dfcc895034f03f78b8112ae191c49005bd6d9dbbf4128fa2b25e42d082fa"
       },
       {
         "path": "docs/TRANSFERS.md",
@@ -707,8 +707,8 @@
       },
       {
         "path": "scripts/check_pdf_review.cjs",
-        "bytes": 7538,
-        "sha256": "77487ef076df20226c9e869c83070975b30572205f1c4367d7243a36c8563a58"
+        "bytes": 8341,
+        "sha256": "02c19e28a65742eec643f194b380f935240d34e3524efdea4e67ac112d3d8e78"
       },
       {
         "path": "scripts/check_portable_suite.cjs",

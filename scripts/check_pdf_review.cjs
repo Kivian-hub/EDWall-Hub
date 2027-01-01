@@ -82,7 +82,21 @@ async function run() {
     const dialog = page.locator("[data-pdf-review=Audit] dialog[open]");
     const button = name => dialog.getByRole("button",{name,exact:true});
     await button("Choose folder").click();
-    await dialog.locator("article").nth(3).waitFor();
+    // New scans focus the last document. Check its findings, then view the whole folder.
+    await dialog.getByText("Drawings · Files checked: 2", {exact:true}).waitFor();
+    const document = dialog.getByRole("combobox", {name:"Document", exact:true});
+    const findings = dialog.locator(".worklist article");
+    await findings.nth(1).waitFor();
+    assert.equal(await findings.count(), 2);
+    assert((await findings.first().innerText()).includes("Drawings/Sheet.pdf"));
+    await document.press("Home");
+    await findings.nth(3).waitFor();
+    assert.equal(await findings.count(), 4);
+    assert.equal(await document.inputValue(), "");
+    const locations = await findings.allInnerTexts();
+    for (const name of ["Drawings/Area/Sheet.PDF", "Drawings/Sheet.pdf"]) {
+      assert.equal(locations.filter(text => text.includes(name)).length, 2);
+    }
     const docs = () => page.evaluate(() => panel.current().documents);
     const before = await docs();
     assert.equal(before.length,2);
