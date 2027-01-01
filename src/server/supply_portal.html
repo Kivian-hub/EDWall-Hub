@@ -22,8 +22,6 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere}summary{color:var(--accent);font
 #status.error{color:var(--error)}[hidden]{display:none!important}
 #keys input{min-width:min(28em,100%)}hr{border:0;border-bottom:1px solid var(--rule)}
 *{box-sizing:border-box;min-width:0}
-:root[data-interface=eims]{--accent:#215abc}
-:root[data-interface=eims][data-theme=dark]{--accent:#9fc6ff}
 :root[data-interface=studio]{--paper:#f6f7f9;--ink:#09090b;--accent:#1354bb;--rule:#c8ced8}
 :root[data-interface=studio][data-theme=dark]{--paper:#13151b;--card:#1d1e25;--ink:#f3f4f6;--accent:#93bcff;--rule:#414757}
 [data-interface=studio] body{max-width:none;font-size:14px}
@@ -38,7 +36,6 @@ table{width:100%;table-layout:fixed;font-size:9pt}th{position:static}}
 <body data-site="@@PROJECT@@" data-enroll="@@ONBOARD@@">
 <header><strong id="heading">EDWall Hub &nbsp; / &nbsp; Supply &nbsp; / &nbsp; @@PROJECT@@</strong>
 <span id="who"></span><select id="language" aria-label="Language / Язык"><option value="ru">Русский</option><option value="en">English</option></select>
-<label><span id="ui-label">Интерфейс</span> <select id="interface"><option value="atlas">Atlas</option><option value="eims">EIMS</option><option value="studio">Spatial Studio</option></select></label>
 <select id="theme"><option value="auto"></option><option value="light"></option><option value="dark"></option></select><button id="leave" hidden>Выйти</button></header>
 <div id="status" role="status" aria-live="polite"></div>
 <main><div id="gate"></div><section id="keys" hidden></section><div id="desk"></div><div id="results"></div></main>

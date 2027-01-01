@@ -190,8 +190,8 @@ async function verify(browser, root, pins, language, width, theme, sample = fals
       await hub.waitForFunction(n=>document.getElementById("apps-status").textContent.endsWith(n+" / "+n),Object.keys(pins).length);
     }
     await hub.selectOption("#language", language);
-    const ui = language === "ru" ? "eims" : "atlas";
-    await hub.selectOption("#interface", ui);
+    const ui = "studio";
+    assert.equal(await hub.locator("#interface").count(), 0);
     await hub.keyboard.press("Control+k");
     assert.equal(await hub.evaluate(() => document.activeElement.id), "query");
     await hub.selectOption("#theme", theme);

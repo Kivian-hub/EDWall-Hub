@@ -116,7 +116,7 @@ async function lost(target,api,when) {
     page=await ctx.newPage();
     page.setDefaultTimeout(8000);
     page.on("pageerror",error=>errors.push(String(error)));
-    await page.goto(origin+"/?lang="+lang+"&ui="+(ru?"eims":"atlas")+"&theme="+(ru?"dark":"light"));
+    await page.goto(origin+"/?lang="+lang+"&ui="+"studio"+"&theme="+(ru?"dark":"light"));
     await el("#user").pressSequentially("coordinator");
     await press(el("#user"),"Tab");
     await page.keyboard.type(process.env.TRAINING_LOGIN);

@@ -17,7 +17,6 @@ $("disclaimer").textContent = tr("Training project. A separate approval is requi
 language.onchange = () => {
   try { localStorage.setItem("edwall.supply.language",language.value); } catch {}
   params.set("lang",language.value);
-  params.set("ui",$("interface").value);
   params.set("theme",preferences.mode);
   location.replace(location.pathname+"?"+params);
 };

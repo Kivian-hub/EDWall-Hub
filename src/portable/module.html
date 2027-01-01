@@ -12,9 +12,6 @@
 <header><div class="frame toolbar"><div class="brand"><strong>EDWall</strong><i>@@MODULE@@</i></div>
 <nav aria-label="Module navigation"><a href="@@HUB_URL@@" id="back-hub">Hub</a></nav>
 <div class="settings">
-      <label class="interface-choice"><span id="ui-label">Interface</span>
-        <select id="interface"><option value="atlas">Atlas</option><option value="eims">EIMS</option><option value="studio">Spatial Studio</option></select>
-      </label>
       <select id="theme" aria-label="Theme"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
 </div></header>
 <main class="frame" id="main-content">
@@ -39,7 +36,6 @@ function applyModuleTheme() {
     if (params.has(key)) saved.set(key, params.get(key));
   }
   saved.set("theme", currentTheme);
-  saved.set("ui", document.documentElement.dataset.interface);
   saved.set("lang", russian ? "ru" : "en");
   const back = document.getElementById("back-hub");
   back.href = "@@HUB_URL@@?" + saved;

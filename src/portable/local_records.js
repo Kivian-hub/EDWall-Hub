@@ -285,7 +285,7 @@ function mountLocalShowcases() {
         id: newId(), kind: $("lv-kind").value, name: $("lv-name").value.trim(),
         owner: role, allowedRecipients: loadedData && loadedData.allowedRecipients,
         spec: { project: loadedData?.project || ($("projects") || {}).value || "local-project",
-          interface: ($("interface") || {}).value || "atlas", theme: ($("theme") || {}).value || "auto",
+          interface: "studio", theme: ($("theme") || {}).value || "auto",
           language: ($("language") || {}).value || "en", fields },
         data: loadedData ? { project: loadedData.project, rows: picked } : null
       });

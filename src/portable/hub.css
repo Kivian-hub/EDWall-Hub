@@ -203,27 +203,6 @@ dialog p, .actions { padding: 14px 16px; }
 
 /* Workspace surfaces are a screen preference. Reports keep their print palette. */
 @media screen {
-  :root[data-interface=eims] {
-    --paper:#eef2f7; --surface:#fff; --wash:#f3f6fb; --sheet:#f4f8fe; --tone:#d5e3f4;
-    --ink:#172339; --muted:#4d6079; --accent:#1555be; --on:#fff; --tint:#e0ecff;
-    --rule:#7488a3; --line:#ccd7e6; --link:#114fb1; --focus:#145dc4;
-    --active:#134ca6; --grid:#3c689014; --dim:#1659ae; --radius:8px; --serif:var(--sans);
-    --gutter:clamp(16px,2.6vw,46px);
-  }
-  :root[data-interface=eims][data-theme=dark] {
-    --paper:#0c1017; --surface:#141b26; --wash:#1b2331; --sheet:#101925; --tone:#293e5d;
-    --ink:#eef4ff; --muted:#b4c2d7; --accent:#94c1ff; --on:#071a34; --tint:#203a61;
-    --rule:#657d9d; --line:#35445a; --link:#a7ceff; --focus:#90c9ff;
-    --active:#a8ccff; --grid:#89b6f014; --dim:#9fcaff;
-  }
-  :root[data-interface=eims] :is(h1,h2,h3) { font-family:var(--sans); font-weight:650; letter-spacing:-.018em }
-  :root[data-interface=eims] h1 { font-size:clamp(1.5rem,2.2vw,2.25rem) }
-  :root[data-interface=eims] h2 { font-size:1.17rem }
-  :root[data-interface=eims] :is(button,input,textarea,select,.stamp,.status) { border-radius:var(--radius) }
-  :root[data-interface=eims] button.primary:not(:disabled) { background:#1f5fc8; color:white; border-color:transparent }
-  :root[data-interface=eims] button.primary:hover:not(:disabled) { background:#16489d }
-  :root[data-interface=eims] :is(.panel,.ledger,.sheet,.io-bar,.readiness,dialog) { border:1px solid var(--line); border-radius:12px; background:var(--surface) }
-  :root[data-interface=eims] .panel-head { background:var(--wash); border-radius:12px 12px 0 0 }
   .settings { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; max-width:100% }
   .settings select { max-width:100%; min-height:44px }
   :focus-visible { outline:3px solid var(--focus); outline-offset:2px }
@@ -242,33 +221,6 @@ dialog p, .actions { padding: 14px 16px; }
   .toolbar {gap:1rem 1.6rem}
   .toolbar nav a {min-height:44px;gap:.6rem}
   .toolbar kbd {border:1px solid var(--line);border-radius:4px;padding:.1rem .3rem;font: .78rem var(--mono); color:var(--muted)}
-  .interface-choice {display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;color:var(--muted)}
-  .interface-choice select {color:var(--ink)}
-  [data-interface=eims] header {border-color:var(--line)}
-  [data-interface=eims] .mark {color:var(--accent)}
-  [data-interface=eims] .brand i {font-style:normal}
-  [data-interface=eims] .context {padding-block:.75rem}
-  [data-interface=eims] .title {padding-block:1rem}
-  [data-interface=eims] .panel-head {padding-block:.7rem}
-  [data-interface=eims] .layout {gap:1rem}
-  [data-interface=eims] .module-grid {grid-template-columns:repeat(auto-fit,minmax(min(13rem,100%),1fr))}
-  [data-interface=eims] .module-grid article {margin:0;border-width:0 1px 1px 0}
-  [data-interface=eims] #workflow-steps button {margin:0;border-radius:0}
-  [data-interface=eims] #workflow-steps {grid-template-columns:repeat(auto-fit,minmax(min(11rem,100%),1fr))}
-  [data-interface=eims] #workflow-steps button[aria-pressed=true] {box-shadow:inset 3px 0 var(--accent);color:var(--accent)}
-  [data-interface=eims] .module-grid a {color:var(--link);font-weight:600}
-  @media (min-width:76rem) {
-    [data-interface=eims] body:has(#workspace) {padding-inline-start:13rem}
-    [data-interface=eims] .toolbar nav[aria-label=Hub] {position:fixed;inset:0 auto 0 0;width:13rem;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:stretch;gap:.25rem;padding:1rem .8rem;overflow:auto;flex-wrap:nowrap}
-    [data-interface=eims] .toolbar nav[aria-label=Hub]::before {content:"EDWall  /  Hub";padding:.25rem .8rem 1rem;color:var(--accent);font-weight:650;font-size:1.1rem}
-    [data-interface=eims] .toolbar nav a {padding:.6rem .8rem;border:none;border-radius:.45rem;justify-content:space-between}
-    [data-interface=eims] .toolbar nav a:is(:hover,:focus-visible),
-    [data-interface=eims] body:not(:has(:target)) a[href="#workspace"]:not(.skip-link),
-    [data-interface=eims] body:has(#workspace:target) nav a[href="#workspace"],
-    [data-interface=eims] body:has(#query:target) nav a[href="#query"],
-    [data-interface=eims] body:has(#exchange:target) nav a[href="#exchange"] {background:var(--tint);color:var(--accent)}
-    [data-interface=eims] .toolbar:has(nav[aria-label=Hub]) .brand {display:none}
-  }
   @media (max-width:740px), (pointer:coarse) {
     .toolbar nav a,.frame :is(button,select,input:not([type=checkbox])),.frame .module-grid a,.result a,#workflow-steps button {min-height:48px}
   }
@@ -292,7 +244,6 @@ dialog p, .actions { padding: 14px 16px; }
     .toolbar:has(#language) .settings {display:contents}
     .toolbar #language {grid-column:2;grid-row:1;justify-self:end}
     .toolbar .brand {grid-column:1;grid-row:1}
-    .toolbar:has(#language) .interface-choice {grid-column:1;grid-row:2}
     .toolbar:has(#language) #theme {grid-column:1 / -1;grid-row:3}
     .toolbar:has(#language) nav {grid-column:1 / -1}
   }
@@ -308,16 +259,6 @@ dialog p, .actions { padding: 14px 16px; }
 @media screen {
   #register button.mono { white-space:nowrap; min-width:9em; text-align:left }
   #modules { container-type:inline-size }
-  @media (min-width: 76rem) {
-    [data-interface=eims] #modules {grid-template-columns:repeat(2,minmax(0,1fr))}
-    [data-interface=eims] #modules article {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.2rem .65rem;align-items:center}
-    [data-interface=eims] #modules article :is(h3,p) {grid-column:1 / -1;margin:0}
-    [data-interface=eims] #modules article :is(button,a) {max-width:100%;margin:0}
-  }
-  @media (min-width:92rem) {
-    [data-interface=eims] #modules {grid-template-columns:repeat(4,minmax(0,1fr))}
-    [data-interface=eims] #modules article {display:flex;flex-direction:column;align-items:start;gap:.5rem}
-  }
   @media (max-width:740px) {
     #workflow-steps button:last-child:nth-child(odd) {grid-column:1 / -1}
     #register button.mono,.frame summary {min-height:48px}

@@ -31,7 +31,8 @@ async function verify(browser, previous, current, explicit, expected, language, 
     await page.goto(origin + "/" + (explicit ? "?theme=" + explicit : ""));
     async function checkSettings() {
       assert.equal(await page.locator("#theme").inputValue(), expected);
-      assert.equal(await page.locator("#interface").inputValue(), "eims");
+      assert.equal(await page.locator("#interface").count(), 0);
+      assert.equal(await page.locator("html").getAttribute("data-interface"), "studio");
       assert.equal(await page.locator("html").getAttribute("lang"), language);
       const persisted = await page.evaluate(() => localStorage.getItem("edwall.hub.scheme.v1"));
       assert.equal(persisted, current || (!explicit && ["light","dark"].includes(previous) ? previous : null));

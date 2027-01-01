@@ -38,7 +38,7 @@ def sample_project(modules):
 
 
 def style():
-    return "".join(SOURCE.joinpath(name).read_text(encoding="utf-8") for name in ("atlas.css", "hub.css"))
+    return "".join(SOURCE.joinpath(name).read_text(encoding="utf-8") for name in ("base.css", "hub.css"))
 
 
 def publications():

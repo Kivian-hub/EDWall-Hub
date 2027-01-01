@@ -15,7 +15,6 @@ const preferences = workspaceAppearance(params, saveAppearance);
 function saveAppearance() {
   params.set("lang",language.value);
   params.set("theme",preferences.mode);
-  params.set("ui",get("interface").value);
   const url = new URL(location.href);
   if (url.search) url.search=params.toString();
   history.replaceState({...history.state,hub:params.toString(),scheme:preferences.mode},"",url);
@@ -30,7 +29,6 @@ function button(label, handler) {
 }
 function clear() {
   serial++;
-  get("interface").onchange=null;
   window.onbeforeprint=null;
   for (const id of ["records","tools","pending","project","heading","notice"]) get(id).replaceChildren();
 }
@@ -644,7 +642,6 @@ function auditTools(row){
 }
 async function load() {
   const id = ++serial;
-  get("interface").onchange=null;
   window.onbeforeprint=null;
   project = get("project").value;
   get("records").replaceChildren();
@@ -914,14 +911,8 @@ function showRows(rows,offset=0,report=false) {
     if(!cards.has(row)) cards.set(row,card(row));
     return cards.get(row);
   }
-  const paint = () => {
-    if (get("interface").value === "studio" && visible.length) studioQueue(visible,list,cardFor,report);
-    else list.replaceChildren(...visible.map(cardFor));
-  };
-  paint();
-  get("interface").onchange = () => {
-    if (!stopped && list.childElementCount) paint();
-  };
+  if (visible.length) studioQueue(visible,list,cardFor,report);
+  else list.replaceChildren();
   window.onbeforeprint = () => {
     if (!stopped && list.querySelector(".studio-assignments")) {
       const host = list.firstElementChild;
@@ -1066,7 +1057,6 @@ async function viewTools(id,rows,canSuggest) {
     get("records").replaceChildren();
     get("pages")?.remove();
     window.onbeforeprint=null;
-    get("interface").onchange=null;
     get("notice").textContent=t("Open the selected report to see its filters and records.",
                                 "Откройте выбранный отчёт, чтобы увидеть его фильтры и записи.");
   });
@@ -1076,7 +1066,6 @@ async function viewTools(id,rows,canSuggest) {
     if (id!==serial || role==="R17") return;
     ++version;
     get("records").replaceChildren();
-    get("interface").onchange=null;
     window.onbeforeprint=null;
     get("pages")?.remove();
     chart.replaceChildren();

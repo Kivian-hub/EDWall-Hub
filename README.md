@@ -1,6 +1,6 @@
 # EDWall Hub
 
-[First steps · Первые шаги](docs/FIRST-STEPS.md) · [Linux v2027.01.01.2](https://github.com/Kivian-hub/EDWall-Hub/releases/tag/v2027.01.01.2)
+[First steps · Первые шаги](docs/FIRST-STEPS.md) · [Linux v2027.01.02.1](https://github.com/Kivian-hub/EDWall-Hub/releases/tag/v2027.01.02.1)
 
 **Local candidate · Локальная проверка.** See [Server access and recovery](docs/SERVER.md) for R01–R20, R23, R24 and EPC. В распакованной серверной сборке откройте SERVER.md. Portable работает с локальными файлами и не применяет серверный отзыв прав.
 
@@ -46,7 +46,7 @@ A receipt confirms which file was checked. The customer’s decision on its cont
 
 [Project journal](docs/images/hub-journal-en.png) · [Follow a register through the four applications](docs/TRANSFERS.md)
 
-The smaller [Hub-only ZIP](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Hub-Portable.zip) includes sample pages for exploring the catalog. For a local server, [download Hub Server](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.01.2/EDWall-Hub-Server.zip) and follow [the first steps](docs/FIRST-STEPS.md) with Python 3.11 or later and SQLite. Back up the database before updating.
+The smaller [Hub-only ZIP](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Hub-Portable.zip) includes sample pages for exploring the catalog. For a local server, [download Hub Server](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.1/EDWall-Hub-Server.zip) and follow [the first steps](docs/FIRST-STEPS.md) with Python 3.11 or later and SQLite. Back up the database before updating.
 
 [Checksums](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/SHA256SUMS.txt) · [Server guide](docs/SERVER.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [License](LICENSE)
 
@@ -90,7 +90,7 @@ EDWall помогает собрать сведения об оборудова�
 
 [Журнал проекта](docs/images/hub-journal-ru.png) · [Обзор работы (GIF)](docs/images/demo-walkthrough-ru.gif) · [Подробнее о передаче](docs/TRANSFERS.md#русский)
 
-В [малом архиве Hub](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Hub-Portable.zip) вместо приложений открываются страницы с примерами. Для [сервера](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.01.2/EDWall-Hub-Server.zip) нужны Python 3.11 или новее и SQLite. См. [первые шаги](docs/FIRST-STEPS.md). Перед обновлением сделайте резервную копию базы.
+В [малом архиве Hub](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Hub-Portable.zip) вместо приложений открываются страницы с примерами. Для [сервера](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.1/EDWall-Hub-Server.zip) нужны Python 3.11 или новее и SQLite. См. [первые шаги](docs/FIRST-STEPS.md). Перед обновлением сделайте резервную копию базы.
 
 [Стартовый экран](docs/images/hub-ru.png) · [Настройка сервера](docs/SERVER.md#раздельные-получатели-на-одном-компьютере) · [Контрольные суммы](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/SHA256SUMS.txt) · [Помощь](SUPPORT.md)
 

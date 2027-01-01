@@ -297,7 +297,7 @@ async function exercise(browser,lang,ui,theme) {
 (async()=>{
   const browser=await chromium.launch({channel:"msedge",headless:true,args:["--disable-background-networking","--host-resolver-rules=MAP * ~NOTFOUND"]});
   try {
-    for(const lang of ["en","ru"]) for(const ui of ["atlas","eims"]) for (const theme of ["light","dark"]) {
+    for(const lang of ["en","ru"]) for(const ui of ["studio"]) for (const theme of ["light","dark"]) {
       await exercise(browser,lang,ui,theme);
     }
   } finally {await browser.close();}
