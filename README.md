@@ -1,5 +1,7 @@
 # EDWall Hub
 
+[First steps · Первые шаги](docs/FIRST-STEPS.md) · [Linux v2027.01.01.2](https://github.com/Kivian-hub/EDWall-Hub/releases/tag/v2027.01.01.2)
+
 **Local candidate · Локальная проверка.** See [Server access and recovery](docs/SERVER.md) for R01–R20, R23, R24 and EPC. В распакованной серверной сборке откройте SERVER.md. Portable работает с локальными файлами и не применяет серверный отзыв прав.
 
 [Русский](#русский) · [Help](SUPPORT.md) · [Releases](https://github.com/Kivian-hub/EDWall-Hub/releases/latest)
