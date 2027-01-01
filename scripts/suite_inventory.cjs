@@ -9,6 +9,10 @@ const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 // Trust anchors are maintained outside the extracted tree. Never discover
 // entry points or digests from editable project data.
 const releases = {
+  // Verified workflow suites with the revised PDF document cards and local reports.
+  "cfd0dd2df6571a1203e3cf6046d43ef216755e4556221836f4fba24a0786f632": "Workflow", // current
+  "4cbb55409746c0c7f2f47014c0d89792f836684890d0dc9d79105a430858be96": "Workflow", // previous-maintenance
+  "131e4c93fe2a7e12f3887f07e852f3835b755646e5b09e2e78e24e2c31806fbc": "Workflow", // previous
   "c3062c1761c7ba3d49a8f76bddfc96ca43534d5163ef1ce19aedd7d10e4d330c": "Portable",
   "3c1699daad4b55d95f3e694dcff72744e15b90c4d63be1969ade0b3261ba87cc": "Workflow",
   "56111892a6c8fa61bc937d6cbcb9acd9d329164c5d862f461aeed2ac9104782b": "Workflow",
