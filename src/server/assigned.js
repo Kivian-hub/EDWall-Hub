@@ -207,6 +207,7 @@ function requestDetails(row,request) {
     count:["Counts","Количество"],export:["Export","Выгрузка"],snapshot:["Snapshot","Снимок"],history:["History","История"],
     background:["Background tasks","Фоновые задачи"],cache:["Local cache","Локальная копия"],
     epcFile:["Source document","Исходный документ"],epcHistory:["Assignment history","История поручения"],
+    exchangeExtract:["Exchange addressed extracts","Обмен адресными выписками"],
     diagnose:["Diagnostics","Диагностика"],distribute:["Assign","Назначать"],escalate:["Refer to manager","Передавать руководителю"],
     report:["Report","Отчёт"],chart:["Chart","Диаграмма"],view:["Saved view","Представление"],
     close_finding:["Close finding","Закрыть замечание"], technical_decision:["Technical decision","Техническое решение"],
@@ -563,6 +564,7 @@ function riskTools(article,ref) {
 }
 function fieldLabel(key) {
   const names = {
+    desk:["Exchange journal","Журнал обменов"],
     DN:["Nominal diameter (DN)","Номинальный диаметр (DN)"],guid:["Model identifier (GUID)","Идентификатор модели (GUID)"],
     checkId:["Check number","Номер проверки"],propertyId:["Property code","Код свойства"],classId:["Class code","Код класса"],
     protocol:["Report checksum","Контрольная сумма протокола"],

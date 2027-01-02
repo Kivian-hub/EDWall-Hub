@@ -111,6 +111,12 @@ def records(db, project, staff):
         record = json.loads(content)
         allowed(digest(record) == checksum)
         yield dict(
+            # A sender must see that a prerequisite is missing without learning
+            # the identity or contents of another desk's correspondence.
+            waiting=not issued and any(
+                not prior(db, project, item, "receive")
+                for item in DEPENDENCIES.get(code, ())
+            ),
             record=record,
             sha256=checksum,
             issued=issued,
@@ -136,10 +142,7 @@ def command(db, profile, body):
         allowed(doc["sender"] == staff and not row["issued"] and body["parent"] is None)
         receiver = identity(db, project + "-" + doc["recipient"])
         allowed(authorize(db, receiver, project) == doc["recipient"])
-        if any(
-            not prior(db, project, item, "receive")
-            for item in DEPENDENCIES.get(code, ())
-        ):
+        if row["waiting"]:
             return dict(waiting=True)
         kind = "issue"
     else:

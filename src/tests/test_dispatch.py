@@ -105,6 +105,9 @@ def test_hidden_until_addressed_and_parent_checked(roster):
         with pytest.raises(Forbidden):
             act(store, user, "dispatchDesk", **opts)
     first, blocked = act(store, "North-R05", "dispatchDesk")["rows"]
+    assert first["waiting"] is False
+    assert blocked["waiting"] is True
+    assert "07.11" not in str(blocked) and "08.06" not in str(blocked)
     assert act(
         store,
         "North-R05",
