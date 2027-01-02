@@ -424,7 +424,7 @@ a[role=button] { cursor:pointer; }
 <header>
   <div class="frame toolbar">
     <div class="brand"><span aria-hidden="true" class="mark"></span><strong>EDWall</strong><i>Hub</i></div>
-    <nav aria-label="Hub"><a href="#workspace" data-text="projects"></a><a href="#query" aria-keyshortcuts="Control+k Meta+k"><span id="find-project">Search</span><kbd>Ctrl K</kbd></a><a href="#exchange" data-text="exchange"></a><a id="registered-receipts-link" href="#registered-handover-exchange" hidden></a></nav>
+    <nav aria-label="Hub"><a href="#workspace" data-text="projects"></a><a href="#query" aria-keyshortcuts="Control+k Meta+k"><span id="find-project">Search</span></a><a href="#exchange" data-text="exchange"></a><a id="registered-receipts-link" href="#registered-handover-exchange" hidden></a></nav>
     <div class="settings">
       <select id="theme" aria-label="Theme"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select>
       <label class="sr" for="language" data-text="language"></label>
@@ -6328,6 +6328,7 @@ function render() {
   for (const item of document.querySelectorAll("[data-text]")) item.textContent = tr(item.dataset.text);
   byId("recovery").hidden = !recovering;
   byId("workspace").hidden = recovering;
+  document.querySelector('nav a[href="#query"]').hidden = recovering;
   const workspaceKind = tr(active.packet ? "indexMode" : active.filename ? "fileMode" : "trainingMode");
   byId("workspace-kind").textContent = [workspaceKind, active.data.project.id,
     profile.server ? "Server" : tr("copyBoundary")].join(" · ");
@@ -6393,9 +6394,15 @@ function notice(key, translate = false) {
 }
 
 document.addEventListener("keydown", event => {
-  if (recovering || (!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey ||
-      event.code !== "KeyK" || document.querySelector("dialog[open]")) return;
+  if ((!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey ||
+      event.code !== "KeyK") return;
+  // Never forward a project search to the browser while the index is unavailable.
   event.preventDefault();
+  if (document.querySelector("dialog[open]")) return;
+  if (recovering) {
+    byId("recovery-title").focus();
+    return;
+  }
   byId("query").focus();
   byId("query").select();
 });

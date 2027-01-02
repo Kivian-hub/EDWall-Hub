@@ -402,6 +402,10 @@ async function verify(browser, root, pins, language, width, theme, sample = fals
       await returned.locator("#recovery").waitFor();
       assert(!await returned.locator("#workspace").isVisible());
       assert.equal(await returned.innerText("#results"), "");
+      assert(!await returned.locator('nav a[href="#query"]').isVisible());
+      await returned.locator("#recover-demo").focus();
+      await returned.keyboard.press("Control+k");
+      assert(await returned.locator("#recovery-title:focus").count());
       await capture(returned, "Hub-recovery");
       await returned.click("#recover-demo");
       assert(await returned.locator("#workspace").isVisible());

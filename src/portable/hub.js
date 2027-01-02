@@ -846,6 +846,7 @@ function render() {
   for (const item of document.querySelectorAll("[data-text]")) item.textContent = tr(item.dataset.text);
   byId("recovery").hidden = !recovering;
   byId("workspace").hidden = recovering;
+  document.querySelector('nav a[href="#query"]').hidden = recovering;
   const workspaceKind = tr(active.packet ? "indexMode" : active.filename ? "fileMode" : "trainingMode");
   byId("workspace-kind").textContent = [workspaceKind, active.data.project.id,
     profile.server ? "Server" : tr("copyBoundary")].join(" · ");
@@ -911,9 +912,15 @@ function notice(key, translate = false) {
 }
 
 document.addEventListener("keydown", event => {
-  if (recovering || (!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey ||
-      event.code !== "KeyK" || document.querySelector("dialog[open]")) return;
+  if ((!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey ||
+      event.code !== "KeyK") return;
+  // Never forward a project search to the browser while the index is unavailable.
   event.preventDefault();
+  if (document.querySelector("dialog[open]")) return;
+  if (recovering) {
+    byId("recovery-title").focus();
+    return;
+  }
   byId("query").focus();
   byId("query").select();
 });

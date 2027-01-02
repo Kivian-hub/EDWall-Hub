@@ -6,6 +6,10 @@
 
 **[Скачать для Windows](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Hub-Server.zip) · [Запустить без установки](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Hub-Portable.zip) · [Все пять приложений](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Portable.zip) · [Другие версии](docs/DOWNLOADS.md) · [Первый запуск](docs/FIRST-STEPS.md#ru)**
 
+[![Для M-102 показан документ PS-01-M102-DS, редакция C02, страница 4. Для STD-05 ещё нет квитанции от Audit. Применена STD-04.](docs/images/windows-practice-ru.png)](docs/FIRST-STEPS.md#ru)
+
+Для M-102 показан документ PS-01-M102-DS, редакция C02, страница 4. Для STD-05 ещё нет квитанции от Audit. Применена STD-04.
+
 В отдельном Hub есть примеры. Для запуска полных приложений выберите общий комплект.
 
 ### Find a document and follow its delivery
@@ -13,6 +17,10 @@
 Start with an equipment tag or document number. Search for motor M-102, check the revision and see whether the recipient confirmed delivery.
 
 **[Download for Windows](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Hub-Server.zip) · [Run without installing](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Hub-Portable.zip) · [All five applications](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Portable.zip) · [Other versions](docs/DOWNLOADS.md) · [First steps](docs/FIRST-STEPS.md#en)**
+
+[![M-102 links to document PS-01-M102-DS, revision C02, page 4. STD-05 still awaits a receipt from Audit. STD-04 is in use.](docs/images/windows-practice-en.png)](docs/FIRST-STEPS.md#en)
+
+M-102 links to document PS-01-M102-DS, revision C02, page 4. STD-05 still awaits a receipt from Audit. STD-04 is in use.
 
 The small Hub download includes examples. Choose the suite to open all five applications.
 
@@ -36,7 +44,7 @@ The four applications also work independently. Each keeps its own engineering re
 
 1. Extract the whole ZIP. Open `EDWall.html` and leave the `Apps` folder next to it.
 2. Select **Connect Apps folder** and choose that `Apps` folder. When the counter reads **4 / 4**, you can open all four applications. If your browser offers **Check a folder copy** instead, select the folder again after any changes.
-3. Use **Ctrl+K** to search the open register by equipment tag or document. Open a result to see the source, its revision and the application that holds the record.
+3. Select **Search** in Hub. Check that the project search field has focus before entering a tag or document number.
 4. Open **Project files, tasks and snapshots** to start your own journal. Create a project, select the sending and receiving applications, add the file revision and assign a task.
 
 ![Pump station project with four applications available in Hub](docs/images/hub-light.png)
@@ -82,7 +90,7 @@ EDWall помогает собрать сведения об оборудова�
 
 1. Распакуйте весь архив. Откройте `EDWall.html`, оставив рядом папку `Apps`. В списке **Language** выберите **RU**.
 2. Нажмите **Подключить папку Apps** и укажите эту папку. Проверьте, что совпали **4 из 4** приложений. Если доступна только команда **Проверить копию папки**, после каждого изменения выбирайте папку заново.
-3. Нажмите **Ctrl+K** и введите тег оборудования или номер документа из открытого реестра. В результатах видны источник, редакция и приложение, где ведётся запись.
+3. Нажмите **Поиск** в Hub. Убедитесь, что курсор в поле указателя проекта, и введите тег оборудования или номер документа. В результатах видны источник, редакция и приложение, где ведётся запись.
 4. Откройте **Файлы проекта, задания и срезы**. Создайте проект, выберите модули отправителя и получателя, укажите редакцию файла и назначьте ответственного.
 
 ![Поиск по реестру с указанием документа и страницы](docs/images/hub-ru-search.png)

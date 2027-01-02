@@ -15,10 +15,17 @@
 3. Выберите новую папку с правом записи.
 4. Откройте `EDWall-Hub-Portable/EDWall.html` в Microsoft Edge.
 5. Выберите русский язык.
-6. Нажмите **Ctrl+K**.
-7. Введите M-102.
-8. Нажмите **Enter**.
-9. Откройте результат. Сверьте источник, редакцию и название проекта.
+6. Нажмите **Открыть учебный пример**.
+7. Нажмите **Поиск** в Hub.
+8. Убедитесь, что курсор стоит в поле **Точный тег, изделие, документ или атрибут**. Если выделена адресная строка Edge, нажмите Esc и выберите поле внутри проекта.
+9. Введите `M-102`.
+10. Нажмите **Enter**.
+11. Сверьте документ и страницу в указателе.
+12. Проверьте последнюю квитанцию в сведениях о маршруте Standard → Audit.
+
+Для M-102 показан документ PS-01-M102-DS, редакция C02, страница 4. Для STD-05 ещё нет квитанции от Audit. Применена STD-04.
+
+![Для M-102 показан документ PS-01-M102-DS, редакция C02, страница 4. Для STD-05 ещё нет квитанции от Audit. Применена STD-04.](images/windows-practice-ru.png)
 
 В разделе **Файлы проекта, задания и срезы** сохраните журнал в JSON (файл с записями). Для продолжения откройте этот журнал. Исходные документы храните отдельно. Передайте коллеге разрешённый файл и соответствующую запись. Попросите проверить контрольную сумму и вернуть квитанцию.
 
@@ -66,10 +73,17 @@ Start with an equipment tag or document number. Search for motor M-102, check th
 2. In File Explorer, choose **Extract All**.
 3. Choose a new writable folder.
 4. Open `EDWall-Hub-Portable/EDWall.html` in Microsoft Edge.
-5. Press **Ctrl+K**.
-6. Type M-102.
-7. Press **Enter**.
-8. Open the result. Check its source, revision and project name.
+5. Select **Open the training example**.
+6. Select **Search** in Hub.
+7. Check that **Exact tag, equipment, document or attribute** has focus. If Edge highlights the address bar, press Esc and click the field inside the project.
+8. Type `M-102`.
+9. Press **Enter**.
+10. Check the document and page in the project index.
+11. Check the latest receipt in the Standard → Audit route details.
+
+M-102 links to document PS-01-M102-DS, revision C02, page 4. STD-05 still awaits a receipt from Audit. STD-04 is in use.
+
+![M-102 links to document PS-01-M102-DS, revision C02, page 4. STD-05 still awaits a receipt from Audit. STD-04 is in use.](images/windows-practice-en.png)
 
 In **Project files, tasks and snapshots**, save the journal as JSON (a file of records). Open that journal to resume. Store the documents separately. Send the permitted file and the matching transfer record. Ask the recipient to verify the checksum and return a receipt.
 

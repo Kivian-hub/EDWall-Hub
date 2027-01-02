@@ -2,8 +2,8 @@
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
   "version": "0.3.5",
-  "generatedAt": "2027-01-02T07:36:52+00:00",
-  "baseCommit": "14884c33880d57abe3db49003a7c065430828aa2",
+  "generatedAt": "2027-01-02T07:42:23+00:00",
+  "baseCommit": "231fd95c421a503b7e3c6be49af508aaeafa9900",
   "scope": "Source inventory for Hub and its examples. This inventory is not a certified SPDX or CycloneDX document.",
   "applicationLicense": {
     "name": "Apache-2.0",
@@ -84,8 +84,8 @@
     ]
   },
   "fileInventory": {
-    "count": 331,
-    "aggregateSha256": "309c9ace6fec40c41e4cc78600af676848181d1eda84b179d89e3568ad5acf4f",
+    "count": 333,
+    "aggregateSha256": "24cc69d6341ba036c9b887a59ce1fd6f3705c5c8d2228412f27ff36c982dbb46",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -170,8 +170,8 @@
       },
       {
         "path": "README.md",
-        "bytes": 30160,
-        "sha256": "78fcd2cd4648dd1e68ac39e2ca19c5fee9076be7d47e0fd6022b0a6b2b501281"
+        "bytes": 30926,
+        "sha256": "fdf952ba625f8424692c19cb5781bd3acbe65a6a8716acece2e0dccc35940c63"
       },
       {
         "path": "SECURITY.md",
@@ -190,8 +190,8 @@
       },
       {
         "path": "docs/FIRST-STEPS.md",
-        "bytes": 13810,
-        "sha256": "5d6f88e42ed21e7917f6062f8da14e4de191d32d4f7d6934fe9c5c36b5377825"
+        "bytes": 15213,
+        "sha256": "1d4cf02a60a1840e278cc1beecef8b485f95e2948964e08dc8e36276d08c017c"
       },
       {
         "path": "docs/PORTABLE-SUITE.txt",
@@ -277,6 +277,16 @@
         "path": "docs/images/hub-search.png",
         "bytes": 78628,
         "sha256": "c4694f952249bacca9c1bc1701e4759a038a491b971e964d4e4400b01f65f273"
+      },
+      {
+        "path": "docs/images/windows-practice-en.png",
+        "bytes": 88517,
+        "sha256": "18573efc1ef2c2b4a5c9e563e9e3c3712d2699d78cb4c0a7f333804d1049f3f8"
+      },
+      {
+        "path": "docs/images/windows-practice-ru.png",
+        "bytes": 95110,
+        "sha256": "3559773f0b792d453ea0ec3f31fe233def54b4bf3d04fcb522037b10b7ade72a"
       },
       {
         "path": "fixtures/assigned-example.json",
@@ -690,8 +700,8 @@
       },
       {
         "path": "portable/EDWall.html",
-        "bytes": 6131987,
-        "sha256": "291f297a2c45c7140fb8291923b7b780ea517832f503aa81915cd7673a34a333"
+        "bytes": 6132193,
+        "sha256": "532c8685fd57b042ecc56b30bf77c85e3f3bd6fb6ecd452a55c6e22e75be17b0"
       },
       {
         "path": "portable/Standard.html",
@@ -730,8 +740,8 @@
       },
       {
         "path": "scripts/check_portable_suite.cjs",
-        "bytes": 24094,
-        "sha256": "23abf6c1c479cec8d1486aabf875cd180b12bf8e1d2e440aaf471c5943b20ab8"
+        "bytes": 24345,
+        "sha256": "f5f9023ab76ce4f8a8416bb3b3f3075959952e1dbb8fb1e72517135be123dd16"
       },
       {
         "path": "scripts/check_server_workflows.cjs",
@@ -945,13 +955,13 @@
       },
       {
         "path": "src/portable/hub.html",
-        "bytes": 9456,
-        "sha256": "37498e7a220b016f54e50d84922533d426cb7bc1868fbb05b1099b3c373eb187"
+        "bytes": 9439,
+        "sha256": "1cb5e357e2398a025685448ea87108c172ec12e52d6dd29a42977e2e26f235b7"
       },
       {
         "path": "src/portable/hub.js",
-        "bytes": 46052,
-        "sha256": "6519853fd1d9004df63004caae6a518bcba71deb128484df50c05ff4d50737aa"
+        "bytes": 46275,
+        "sha256": "e8515998faeeec0c627ca9f3e0f154ce458e9a8ab6758a509a93b39b16255474"
       },
       {
         "path": "src/portable/local_journal.html",
@@ -1020,8 +1030,8 @@
       },
       {
         "path": "src/portable/suite.py",
-        "bytes": 5811,
-        "sha256": "30e98c5230787591c25b0c33fa2640660ee1f97c71658e35bac9993ab9b26e3a"
+        "bytes": 6698,
+        "sha256": "0fb8cdd4bc5ac1f7ca569cab93f812825ff722e4a406a847dcf30c6020c47eaa"
       },
       {
         "path": "src/server/__main__.py",
@@ -1645,8 +1655,8 @@
       },
       {
         "path": "src/tests/HB01/test_suite.py",
-        "bytes": 6173,
-        "sha256": "881f5e636b61cedaedc140bcf6130af5e3dd6533092fab09bb2f29cb1404c44d"
+        "bytes": 7061,
+        "sha256": "0950d6215f8e289a7b08d591c568e8ee96c34f6ef19a4ec50b00796548d65cb6"
       },
       {
         "path": "src/tests/HB01/test_transfer.py",
