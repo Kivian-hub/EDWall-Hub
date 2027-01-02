@@ -197,6 +197,12 @@ async function verify(browser, root, pins, language, width, theme, sample = fals
     await hub.selectOption("#theme", theme);
     await hub.press("#review-transfer summary", "Enter");
     assert(await hub.locator("#review-transfer ol").isVisible());
+    // Reach the technical view through the keyboard path exposed to the engineer.
+    if (await hub.locator("#manual-exchange").count()) {
+      assert.equal(await hub.locator("#exchange").isVisible(), false);
+      await hub.press('nav a[href="#exchange"]', "Enter");
+      assert(await hub.locator("#exchange").isVisible());
+    }
     if (evidence) {
       await hub.press('#diagram [data-operation="OP-042-005"]', "Enter");
       const last = await hub.innerText("#route");
