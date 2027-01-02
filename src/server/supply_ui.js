@@ -207,6 +207,8 @@ function renderSupplyThreadPanel() {
 }
 
 function enhanceSupplyTools() {
+  // Clearing the page also triggers this observer. Never rebuild revoked controls.
+  if (stopped || !project) return;
   renderAvailabilityPanel();
   renderSupplyThreadPanel();
 }

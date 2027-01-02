@@ -38,6 +38,10 @@ function accessNotice() {
 }
 function end() {
   stopped = true;
+  project = null;
+  generation = null;
+  riskRefs.clear();
+  riskLinks = {};
   for (const name of Object.keys(sessionStorage)) {
     if (name === sessionKey || name.startsWith(sessionKey+".")) sessionStorage.removeItem(name);
   }
@@ -63,6 +67,7 @@ async function run(work) {
   }
 }
 async function post(body) {
+  if (stopped) throw Error();
   const headers = {"Content-Type":"application/json","X-Hub-Account":user,"X-Hub-Role":role};
   if (role === "R10" && body.action === "supplyReply") headers["X-Hub-Upload"] = "passport";
   const response = await fetch("/api/assigned", {method:"POST", cache:"no-store",

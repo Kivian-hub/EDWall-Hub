@@ -50,3 +50,25 @@ for (const lang of ["ru","en"]) {
     assert.match(notice.textContent,value==="ru"?/^Нет доступа.*менеджера/:/^Access unavailable.*manager/);
   }
 }
+
+// Clearing the tools host triggers the same observer as a newly loaded project.
+{
+  const supply=fs.readFileSync(require.resolve("../src/server/supply_ui.js"),"utf8");
+  const observers=[];
+  const context={stopped:false, project:"A", get:()=>({}),
+    MutationObserver:class { constructor(fn){observers.push(fn);} observe(){} },
+    renderAvailabilityPanel(){calls.push("availability");},
+    renderSupplyThreadPanel(){calls.push("thread");}
+  };
+  const calls=[];
+  vm.runInNewContext(supply.slice(supply.indexOf("function enhanceSupplyTools()"),
+    supply.indexOf("function addSupplyTools()")),context);
+  assert.deepEqual(calls,["availability","thread"]);
+  calls.length=0;
+  context.stopped=true;
+  observers[0]();
+  context.stopped=false;
+  context.project=null;
+  observers[0]();
+  assert.deepEqual(calls,[]);
+}

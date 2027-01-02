@@ -281,3 +281,9 @@ def test_browser_offers_actual_file_and_reports_contract_pause():
     assert 'type = "file"' in messages and 'ask("supplyFile"' in messages
     assert "SHA-256" in messages and "arrayBuffer()" in messages
     assert "MODULE_DISABLED" in transport and "X-Hub-Upload" in transport
+
+
+def test_find_and_export_keep_their_row_when_results_are_cleared():
+    src = pathlib.Path(__file__).resolve().parents[1] / "server"
+    page = (src / "assigned.html").read_text(encoding="utf-8")
+    assert "html {scrollbar-gutter:stable}" in page

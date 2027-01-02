@@ -36,6 +36,8 @@ main input,main select{max-width:100%;min-width:0}
 .report-controls,.report-controls label {display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 .report-controls {column-gap:24px;margin-block:12px}
 @media screen {
+ /* Keep Find and Export in place when filtering clears a long list. */
+ html {scrollbar-gutter:stable}
  [data-interface=studio] #tools>.actions {padding:0;margin-block:4px}
  [data-interface=studio] #tools #analytics {background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
  [data-interface=studio] #analytics>.actions {margin:0;padding:0;align-items:end;gap:12px}
