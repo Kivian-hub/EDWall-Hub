@@ -32,3 +32,21 @@ for (const lang of ["ru","en"]) {
   for(const item of ["registryOnly","modelOnly"])assert.notEqual(displayValue("direction",item),item);
   for(const item of ["parsed","matched","findings","repeat","new","clear","fulfilled","review"])assert.notEqual(displayValue("state",item),item);
 }
+
+// An inactive account can change the language without reloading project data.
+{
+  const language={value:"en"}, notice={};
+  const context={
+    language, stopped:true,
+    t:(en,ru)=>language.value==="ru"?ru:en,
+    localStorage:{setItem(){}}, saveAppearance(){}, labels(){},
+    get(id){assert.equal(id,"notice");return notice;}
+  };
+  vm.runInNewContext(js.slice(js.indexOf("function accessNotice()"),js.indexOf("function end()"))+
+    js.slice(js.indexOf("language.onchange ="),js.indexOf('get("logout").onclick =')),context);
+  for (const value of ["ru","en"]) {
+    language.value=value;
+    language.onchange();
+    assert.match(notice.textContent,value==="ru"?/^Нет доступа.*менеджера/:/^Access unavailable.*manager/);
+  }
+}

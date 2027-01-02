@@ -32,6 +32,10 @@ function clear() {
   window.onbeforeprint=null;
   for (const id of ["records","tools","pending","project","heading","notice"]) get(id).replaceChildren();
 }
+function accessNotice() {
+  get("notice").textContent = t("Access unavailable. Ask the project manager to check approval and activation, then sign in again.",
+    "Нет доступа. Попросите менеджера проверить согласование и применение заявки, затем войдите снова.");
+}
 function end() {
   stopped = true;
   for (const name of Object.keys(sessionStorage)) {
@@ -40,8 +44,7 @@ function end() {
   clear();
   catalog = null;
   get("project").hidden = get("pick").hidden = true;
-  get("notice").textContent = t("Access unavailable. Ask the project manager to check approval and activation, then sign in again.",
-    "Нет доступа. Попросите менеджера проверить согласование и применение заявки, затем войдите снова.");
+  accessNotice();
   get("logout").focus();
 }
 async function run(work) {
@@ -733,10 +736,9 @@ language.onchange = () => {
   localStorage.setItem("hub-language", language.value);
   saveAppearance();
   labels();
-  if (!stopped) {
-    if (direct.has("report")) run(openMenu);
-    else { pending(); run(load); }
-  }
+  if (stopped) return accessNotice();
+  if (direct.has("report")) run(openMenu);
+  else { pending(); run(load); }
 };
 get("logout").onclick = async () => {
   end();
