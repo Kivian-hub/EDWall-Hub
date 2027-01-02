@@ -2,8 +2,8 @@
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
   "version": "0.3.5",
-  "generatedAt": "2027-01-02T11:29:53+00:00",
-  "baseCommit": "03287d117fb585d7435fb18f96170fbfce9f8ba3",
+  "generatedAt": "2027-01-02T12:53:41+00:00",
+  "baseCommit": "9e1219f5b3c8950cc8fe5f787df7949d50687ba0",
   "scope": "Source inventory for Hub and its examples. This inventory is not a certified SPDX or CycloneDX document.",
   "applicationLicense": {
     "name": "Apache-2.0",
@@ -38,6 +38,13 @@
       "license": "Apache-2.0",
       "role": "Offline text recognition",
       "source": "tesseract.js-core"
+    },
+    {
+      "name": "core-js",
+      "version": "3.51.0",
+      "license": "MIT",
+      "source": "pdfjs-dist legacy build",
+      "role": "PDF worker browser compatibility"
     },
     {
       "name": "PDF.js",
@@ -84,8 +91,8 @@
     ]
   },
   "fileInventory": {
-    "count": 340,
-    "aggregateSha256": "5923fcc4050dcee6a905f49353ed6c49f36dbedfff5e51bb5353848371499252",
+    "count": 343,
+    "aggregateSha256": "978d324c70f4afb5933e98b57039fa93a04c5326c251cccc3c286d9d63d30330",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -165,8 +172,8 @@
       },
       {
         "path": "NOTICE",
-        "bytes": 2532,
-        "sha256": "a65b8885c8cb97202b6fd988cc209487a4b1f65c00635d7ccf34710996693d36"
+        "bytes": 2680,
+        "sha256": "d29ea0b875ae0aafcd847d2426760e050da99cbee2bfb065b1ad236bdff2a6be"
       },
       {
         "path": "README.md",
@@ -190,8 +197,8 @@
       },
       {
         "path": "docs/FIRST-STEPS.md",
-        "bytes": 15213,
-        "sha256": "1d4cf02a60a1840e278cc1beecef8b485f95e2948964e08dc8e36276d08c017c"
+        "bytes": 17907,
+        "sha256": "c37bffd0f5926eaf87abfc353a97ac95e75f8f276bdf6d906bc3b2b039dfd1b0"
       },
       {
         "path": "docs/PORTABLE-SUITE.txt",
@@ -695,18 +702,18 @@
       },
       {
         "path": "portable/Audit.html",
-        "bytes": 46048,
-        "sha256": "69e307d4048ca2289818923380f2c4b58355bf00d70ec69324f16b2654d5c083"
+        "bytes": 47184,
+        "sha256": "4515a9dfb51c06ef9dced96621ed37b0947bda761008c59d5a64252b08725dfc"
       },
       {
         "path": "portable/EDWall.html",
-        "bytes": 6132193,
-        "sha256": "532c8685fd57b042ecc56b30bf77c85e3f3bd6fb6ecd452a55c6e22e75be17b0"
+        "bytes": 6205944,
+        "sha256": "fffd819a11689d1847c3a56f463df2b0f3077ee07585e0b83d559d98ab8dfbfa"
       },
       {
         "path": "portable/Standard.html",
-        "bytes": 46060,
-        "sha256": "09ad3455bb6f8b08c41520144f885b02ab200892eb30ea157f31d9db68628ae2"
+        "bytes": 47196,
+        "sha256": "5e7fe4d62d3950b41914349dd643aed7eb676686638f107c4fdb51e3f1b53f0c"
       },
       {
         "path": "pyproject.toml",
@@ -730,8 +737,8 @@
       },
       {
         "path": "scripts/build_sbom.py",
-        "bytes": 6715,
-        "sha256": "b6026e9425a592cc169c7ebf797397eb15b640d8d920954dd20cfcb374c06630"
+        "bytes": 6858,
+        "sha256": "b835566d2ff171c54d0c92700ec18c72ef07f9d673d4d09c2cddd1739bbf6d93"
       },
       {
         "path": "scripts/check_pdf_review.cjs",
@@ -860,8 +867,8 @@
       },
       {
         "path": "scripts/test_document_register.cjs",
-        "bytes": 5075,
-        "sha256": "86565b9eef959496edd20aadd5fdda6fea628b7b845fbc498abc1ba76c4649c5"
+        "bytes": 7770,
+        "sha256": "330bd295a704016095b9b0bff608ac9677dfc14951753dde77471a634ae9a33a"
       },
       {
         "path": "scripts/test_local_records.cjs",
@@ -960,8 +967,8 @@
       },
       {
         "path": "src/portable/build.py",
-        "bytes": 6692,
-        "sha256": "c6e3baad9201e202542cc0545f68f1c0eba92600fe165a0991be4591c6c01646"
+        "bytes": 6809,
+        "sha256": "95bd4ca9eeb0ac587f51f9dbca0136eb0899f7b11affa32a835ab11ae20b018e"
       },
       {
         "path": "src/portable/document-register.js",
@@ -985,13 +992,13 @@
       },
       {
         "path": "src/portable/hub.html",
-        "bytes": 9439,
-        "sha256": "1cb5e357e2398a025685448ea87108c172ec12e52d6dd29a42977e2e26f235b7"
+        "bytes": 9857,
+        "sha256": "31cbf1bfbf20424349e658851fb658a741f33b925b0175719d082d6321e08e86"
       },
       {
         "path": "src/portable/hub.js",
-        "bytes": 46275,
-        "sha256": "e8515998faeeec0c627ca9f3e0f154ce458e9a8ab6758a509a93b39b16255474"
+        "bytes": 48044,
+        "sha256": "c7b30a9aafbd453e0a191e56770828167d18358f92f437dc5a9acc17e2b3345c"
       },
       {
         "path": "src/portable/local_journal.html",
@@ -1030,8 +1037,8 @@
       },
       {
         "path": "src/portable/pdf-reader.js",
-        "bytes": 675781,
-        "sha256": "384bc63827c0136fae6d564a628876191b363c24d37ac653f2b3e8a6f70d2a79"
+        "bytes": 728696,
+        "sha256": "89602c2e31a02248ee1590e39109a181ee38e7630e57bcd387376aec7f833a17"
       },
       {
         "path": "src/portable/pdf-review.js",
@@ -1054,9 +1061,24 @@
         "sha256": "b7f2c63283f3a87d60d015f9205f1549ccafa1a09e135f0a7d059804575bad38"
       },
       {
+        "path": "src/portable/register-index.js",
+        "bytes": 5353,
+        "sha256": "c98d4d38c9b7b758b64c6cca73901f58257970d218235b2ca8ec4b672114350e"
+      },
+      {
+        "path": "src/portable/register-view.css",
+        "bytes": 1136,
+        "sha256": "93b7741388d92cf0aa2bd41e64ea6255d8229f4cf7b710ffe338aa8a6a2e70b8"
+      },
+      {
+        "path": "src/portable/register-view.js",
+        "bytes": 12047,
+        "sha256": "845463c694d7a54897500c37444e9f8f8958e1eed8b6eb7e518f5334cb9555a9"
+      },
+      {
         "path": "src/portable/strings.js",
-        "bytes": 24891,
-        "sha256": "cf274d1914c8e5370b020e6bd93ff39ed14bfdf9e48c8ca62fb44fb75c630fe8"
+        "bytes": 25002,
+        "sha256": "c1dbb442fe5b9bc0290269d83a6238b9a51535f0c1b1408625d875b2ea376ecf"
       },
       {
         "path": "src/portable/suite.py",

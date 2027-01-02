@@ -13,7 +13,7 @@
 <header>
   <div class="frame toolbar">
     <div class="brand"><span aria-hidden="true" class="mark"></span><strong>EDWall</strong><i>Hub</i></div>
-    <nav aria-label="Hub"><a href="#workspace" data-text="projects"></a><a href="#query" aria-keyshortcuts="Control+k Meta+k"><span id="find-project">Search</span></a><a href="#exchange" data-text="exchange"></a><a id="registered-receipts-link" href="#registered-handover-exchange" hidden></a></nav>
+    <nav aria-label="Hub"><a href="#workspace" data-text="projects"></a><a href="#query" aria-keyshortcuts="Control+k Meta+k"><span id="find-project">Search</span></a><a href="#modules-title" data-text="modules"></a><a href="#exchange" data-text="exchange"></a><a id="registered-receipts-link" href="#registered-handover-exchange" hidden></a></nav>
     <div class="settings">
       <select id="theme" aria-label="Theme"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select>
       <label class="sr" for="language" data-text="language"></label>
@@ -52,10 +52,24 @@
     <p><code id="handover-checksum"></code></p>
   </details>
   <p id="notice" role="status" hidden></p>
+  <section class="panel block" aria-labelledby="index-title">
+    <div class="panel-head"><h2 id="index-title" data-text="index"></h2></div>
+    <div class="search">
+      <label for="query" data-text="query"></label><input id="query" type="search" aria-describedby="count" autocomplete="off">
+      <span id="count" class="mono" role="status"></span>
+    </div>
+    <div class="actions"><span id="im-load" hidden><button type="button" id="im-trigger"></button>
+      <input id="im-picker" type="file" accept=".csv" multiple hidden>
+      <span id="im-message" role="status"></span></span><span id="hub-links"></span><span id="hub-pdfs"></span></div>
+    <div class="actions" id="linked-documents"></div>
+    <div class="im-card" id="im-card" hidden></div>
+    <div id="pager" hidden></div>
+    <div id="suggestions" class="actions" hidden></div>
+    <div id="results" tabindex="-1" aria-describedby="count"></div>
+  </section>
   @@LOCAL_JOURNAL@@
   <section class="panel block" id="handover-tasks" aria-labelledby="tasks-heading" hidden></section>
   <div id="server-panel" hidden></div>
-  <div class="actions" id="attention" hidden></div>
   <details id="portable-workflow" class="panel" hidden><summary data-text="viewStep"></summary>
     <div class="panel-head">
       <h2 id="workflow-title" data-text="workflow"></h2>
@@ -121,19 +135,10 @@
   <section class="panel block" id="registered-handover-exchange"
            aria-labelledby="registered-handover-title" hidden></section>
   <section class="panel block" id="registered-deliveries" aria-labelledby="registered-deliveries-title" hidden></section>
-  <section class="panel block" aria-labelledby="index-title">
-    <div class="panel-head"><h2 id="index-title" data-text="index"></h2></div>
-    <div class="search">
-      <label for="query" data-text="query"></label><input id="query" type="search" aria-describedby="count" autocomplete="off">
-      <span id="count" class="mono" role="status"></span>
-    </div>
-    <div class="actions"><span id="hub-links"></span><span id="hub-pdfs"></span></div>
-    <div class="actions" id="linked-documents"></div>
-    <div id="pager" hidden></div>
-    <div id="suggestions" class="actions" hidden></div>
-    <div id="results" tabindex="-1" aria-describedby="count"></div>
-  </section>
-  <div class="layout exchange" id="exchange">
+  <details id="manual-exchange" class="panel block">
+    <summary data-text="technical"></summary>
+    <div class="actions" id="attention" hidden></div>
+    <div class="layout exchange" id="exchange">
     <section class="panel" aria-labelledby="flow-title">
       <div class="actions" id="flow-switch">
         <button id="show-diagram" data-text="flow" aria-controls="diagram" aria-pressed="true"></button>
@@ -154,6 +159,7 @@
       <div id="route" aria-live="polite"></div>
     </section>
   </div>
+  </details>
 </main>
 <footer class="frame"><span>EDWall Hub · 0.3.5 · @@EDITION@@</span><span data-text="demo"></span></footer>
 <dialog id="preview" aria-labelledby="preview-title">

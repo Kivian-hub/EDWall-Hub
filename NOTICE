@@ -45,3 +45,6 @@ The optional Windows project tools use openpyxl 3.1.5 and et_xmlfile 2.0.0
 under the MIT license. Windows distributions including these libraries
 carry the license texts in their corresponding app/packages/*.dist-info
 directories. The et_xmlfile distribution also contains LICENCE.python.
+
+The PDF.js compatibility build includes core-js 3.51.0 (MIT). The PDF reader
+includes the copyright and permission notice with the bundled worker.

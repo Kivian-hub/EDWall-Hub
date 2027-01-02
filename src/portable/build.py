@@ -38,7 +38,7 @@ def sample_project(modules):
 
 
 def style():
-    return "".join(SOURCE.joinpath(name).read_text(encoding="utf-8") for name in ("base.css", "hub.css"))
+    return "".join(SOURCE.joinpath(name).read_text(encoding="utf-8") for name in ("base.css", "hub.css", "register-view.css"))
 
 
 def publications():
@@ -73,7 +73,8 @@ def render_hub(project, modules, server=None, *, applications=None):
             inline_script(SOURCE.joinpath(name).read_text(encoding="utf-8"))
             for name in ("local_records.js", "local_journal.js")
         ),
-        "APP": inline_script(SOURCE.joinpath("hub.js").read_text(encoding="utf-8")),
+        "APP": "\n".join(inline_script(SOURCE.joinpath(name).read_text(encoding="utf-8"))
+                         for name in ("register-index.js", "register-view.js", "hub.js")),
         "PROFILE": inline_script(json.dumps(profile, ensure_ascii=False)),
         "ROUTES": inline_script(json.dumps(ROUTE_MATRIX)),
         "EDITION": "Server" if server is not None else "Portable",

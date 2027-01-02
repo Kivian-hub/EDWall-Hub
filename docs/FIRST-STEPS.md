@@ -39,6 +39,17 @@
 6. Оставьте окно запуска открытым. Откроется учебный проект для просмотра.
 7. После работы нажмите **Ctrl+C** в окне запуска. Сохраните папку `app\.local\Training`.
 
+### Как открыть исходную ячейку по тегу в Portable
+
+В рабочем пространстве проекта под поиском нажмите **Открыть реестры CSV**. Выберите вместе `Tags.csv`, `Equipment.csv`, `Documents.csv` и `Links.csv` одной поставки. Для файлов нужен UTF-8, разделитель — точка с запятой. Общий размер до 32 МиБ.
+
+1. Введите полный тег или номер изделия. Если совпадений несколько, сверьте проект, модуль и ID позиции.
+2. Откройте карточку. Нажмите на значение, чтобы увидеть исходную строку, имя файла и адрес выбранной ячейки.
+3. Раскройте **Связи**. При спорной ссылке сравните обе записи. Выберите **Связи с документами**, чтобы проверить привязки к листам. Для просмотра PDF из описи нужен сам файл.
+4. Для сравнения откройте ещё один набор и переключайте срезы. Короткий код среза зависит от содержимого четырёх файлов.
+
+Срез доступен до закрытия вкладки. Сохраните исходные файлы отдельно. Открытие среза не даёт права выдавать документы и не меняет серверный проект. Обмен файлами и квитанции доступны в разделе обмена.
+
 ### [Все пять приложений](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Portable.zip)
 
 1. Распакуйте EDWall-Portable.zip в отдельную папку.
@@ -96,6 +107,17 @@ In **Project files, tasks and snapshots**, save the journal as JSON (a file of r
 5. Sign in as `reader`.
 6. Leave the launch window open. A read-only training workspace should open.
 7. When finished, press **Ctrl+C** in that window. Keep the `app\.local\Training` folder.
+
+### Open a source cell by tag in Portable
+
+Under project search, select **Open CSV registers**. Choose `Tags.csv`, `Equipment.csv`, `Documents.csv` and `Links.csv` from one delivery. Use semicolon-separated UTF-8 files up to 32 MiB in total.
+
+1. Enter a full tag or equipment number. If there are several matches, check the project, module and position ID.
+2. Open the card. Select a value to see the source row, file and cell address.
+3. Expand **Links**. Check both records for ambiguous links. Use **Document links** to inspect sheet references. You need the original PDF to view a listed file.
+4. To compare deliveries, open another set and switch snapshots. The short snapshot ID depends on all four files.
+
+The snapshot lasts until you close the tab. Keep a separate copy of the source files. Opening a snapshot gives no issue rights and leaves the server project unchanged. File transfers and receipts are in the exchange section.
 
 ### [All five applications](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Portable.zip)
 

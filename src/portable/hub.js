@@ -676,6 +676,7 @@ const documentDesk = (() => {
     entry.documentLinks = entry.documentLinks ? L.merge(entry.documentLinks,links) : L.validate(links);
     if (!profile.server) window.dispatchEvent(new Event("hub-document-change"));
     search();
+    if (entry.register) registers.render();
   }
   function reset() {
     panel?.destroy();
@@ -749,15 +750,54 @@ const documentDesk = (() => {
     await pdf.scan({file,name:file.name,revision});
     live(current);
   }
-  return {sync,search,reset,scanFile};
+  function documents(host,entry,row,open) {
+    if (active.register === entry && panel && pdf) {
+      registerDocuments(host,entry,row,open,panel,pdf,state(active),language === "ru");
+    }
+  }
+  return {sync,search,reset,scanFile,documents};
 })();
 
+
+byId("im-load").hidden = !!profile.server;
+const registers = profile.server ? null : registerView({
+  host:byId("im-card"), input:byId("query"), picker:byId("im-picker"), trigger:byId("im-trigger"),
+  message:byId("im-message"), language:()=>language, current:()=>active.register, documents:documentDesk.documents,
+  select(register) {
+    const {project:id,digest} = register.index;
+    let entry = catalog.find(item=>item.register?.index.digest === digest);
+    if (!entry) {
+      const project = {id, site:id, revision:"CSV "+digest.slice(0,12), name:{en:id,ru:id}, timezone:"—",
+        scope:{en:"Local registers · source revisions by row",ru:"Локальные реестры · редакции в исходных строках"}};
+      entry = {register, data:{project,modules:fixture.modules.map(m=>({...m,demoEntry:false})),routes:[],records:[]},
+        filename:"CSV",query:""};
+      catalog.push(entry);
+    }
+    if (active.provenance) cancelLookup(active);
+    active = entry;
+    notice();
+    render();
+  }
+});
+document.querySelector('nav a[href="#exchange"]').addEventListener("click",()=>{
+  byId("manual-exchange").open = true;
+});
 
 function renderSearch() {
   documentDesk.search();
   if (recovering) return;
   byId("verify-apps").querySelector("[data-back-source]")?.remove();
   const query = active.query;
+  registers?.render();
+  byId("results").hidden = !!active.register;
+  if (active.register) {
+    byId("count").textContent = "";
+    byId("pager").hidden = byId("suggestions").hidden = true;
+    byId("results").replaceChildren();
+    byId("query").setAttribute("aria-invalid",String(query.length > maxFieldLength));
+    syncLaunchContext();
+    return;
+  }
   const records = searchRecords(active.data.records, query);
   byId("count").textContent = records.length + " / " + active.data.records.length;
   const size = 50;
