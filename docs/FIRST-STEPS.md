@@ -1,4 +1,113 @@
-# EDWall Hub · First steps
+# EDWall Hub · Первый запуск / First steps
+
+[Русский](#ru) · [English](#en) · [Все версии / All downloads](DOWNLOADS.md) · [Windows & Portable v2027.01.02.2](https://github.com/Kivian-hub/EDWall-Hub/releases/tag/v2027.01.02.2)
+
+<a id="ru"></a>
+
+## Найдите документ и проверьте передачу
+
+Начните с тега оборудования или номера документа. Например, найдите двигатель M-102, сверьте редакцию и проверьте, получил ли коллега файл.
+
+### Первая задача в Portable
+
+1. Скачайте [архив Portable](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Hub-Portable.zip).
+2. В Проводнике нажмите **Извлечь все**.
+3. Выберите новую папку с правом записи.
+4. Откройте `EDWall-Hub-Portable/EDWall.html` в Microsoft Edge.
+5. Выберите русский язык.
+6. Нажмите **Ctrl+K**.
+7. Введите M-102.
+8. Нажмите **Enter**.
+9. Откройте результат. Сверьте источник, редакцию и название проекта.
+
+В разделе **Файлы проекта, задания и срезы** сохраните журнал в JSON (файл с записями). Для продолжения откройте этот журнал. Исходные документы храните отдельно. Передайте коллеге разрешённый файл и соответствующую запись. Попросите проверить контрольную сумму и вернуть квитанцию.
+
+### [Windows x64](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Hub-Server.zip)
+
+1. Распакуйте весь архив сервера в папку с правом записи.
+2. Откройте `EDWall-Hub/Start.cmd`.
+3. Задайте отдельный учебный пароль длиной от 12 символов.
+4. Повторите пароль.
+5. Войдите как `reader`.
+6. Оставьте окно запуска открытым. Откроется учебный проект для просмотра.
+7. После работы нажмите **Ctrl+C** в окне запуска. Сохраните папку `app\.local\Training`.
+
+### [Все пять приложений](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Portable.zip)
+
+1. Распакуйте EDWall-Portable.zip в отдельную папку.
+2. Откройте EDWall.html рядом с папкой Apps.
+3. Нажмите **Подключить папку Apps**.
+4. В окне выбора укажите соседнюю папку Apps. Проверьте, что найдены четыре приложения.
+5. Откройте нужное приложение из Hub. Если доступна только **Проверить копию папки**, повторите проверку после каждого изменения.
+
+Audit.html и Standard.html в корне открывают примеры. Не переименовывайте папки в Apps. У Audit имя папки rc8 сохранено для переходов из 3D. Само приложение в этом комплекте имеет версию rc10.
+
+### Если что-то пошло не так
+
+Если виден текст страницы, выберите **Открыть с помощью → Microsoft Edge**. Если файл не найден, распакуйте весь архив заново. Проверьте **Загрузки** через **Ctrl+J**. При отказе в доступе сообщите администратору проект и редакцию. Пароль или ключ не пересылайте.
+
+### Совместная проверка и обновление
+
+Portable работает без сети после скачивания. Для именного решения нужен доступ к серверу организации. Передайте разрешённый файл через согласованный канал. Получатель входит под своим именем, сверяет проект и редакцию, возвращает квитанцию и отдельное решение. Сохраните их вместе с исходной редакцией. Отзыв серверных прав не удаляет скачанные копии.
+
+Перед обновлением закройте приложение. Скопируйте рабочие данные отдельно. Распакуйте новую версию в другую папку. Откройте копию и сверьте знакомый тег, редакцию и вложение. Сохраните прежнюю версию для возврата. Чтобы удалить Portable, удалите только папку программы после проверки копии.
+
+[Администратору](SERVER.md) · [Разработчику](../CONTRIBUTING.md)
+
+<a id="en"></a>
+
+## Find a document and follow its delivery
+
+Start with an equipment tag or document number. Search for motor M-102, check the revision and see whether the recipient confirmed delivery.
+
+### First task in Portable
+
+1. Download the [Portable ZIP](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Hub-Portable.zip).
+2. In File Explorer, choose **Extract All**.
+3. Choose a new writable folder.
+4. Open `EDWall-Hub-Portable/EDWall.html` in Microsoft Edge.
+5. Press **Ctrl+K**.
+6. Type M-102.
+7. Press **Enter**.
+8. Open the result. Check its source, revision and project name.
+
+In **Project files, tasks and snapshots**, save the journal as JSON (a file of records). Open that journal to resume. Store the documents separately. Send the permitted file and the matching transfer record. Ask the recipient to verify the checksum and return a receipt.
+
+### [Windows x64](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Hub-Server.zip)
+
+1. Extract the server ZIP to a writable folder.
+2. Open `EDWall-Hub/Start.cmd`.
+3. Choose a training password of at least 12 characters.
+4. Repeat the password.
+5. Sign in as `reader`.
+6. Leave the launch window open. A read-only training workspace should open.
+7. When finished, press **Ctrl+C** in that window. Keep the `app\.local\Training` folder.
+
+### [All five applications](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Portable.zip)
+
+1. Extract EDWall-Portable.zip to a separate folder.
+2. Open EDWall.html beside Apps.
+3. Select **Connect Apps folder**.
+4. Choose the adjacent Apps folder. Check that all four applications appear.
+5. Open an application from Hub. If only **Check a folder copy** is available, repeat the check after any changes.
+
+Audit.html and Standard.html at the top level are examples. Keep the Apps folder names intact. The rc8 folder name preserves the link from 3D. The bundled Audit application is rc10.
+
+### Troubleshooting
+
+If the file opens as text, choose **Open with → Microsoft Edge**. For missing files extract the full ZIP again. Check **Downloads** with **Ctrl+J**. If access is denied, tell your administrator the project and revision. Keep passwords and keys private.
+
+### Review and updates
+
+Portable works offline after download. Named decisions require access to your organization’s server. Use the approved channel to send the permitted file. The recipient signs in, checks the project and revision, and returns a receipt and a separate decision. Keep both with the source revision. Revoking server access cannot recall downloaded copies.
+
+Close the app before updating. Back up working data separately. Extract the new version to a different folder. Open a copy and check a known tag, revision and attachment. Keep the original version for recovery. To uninstall Portable, remove only the program folder after checking the backup.
+
+[Administration](SERVER.md) · [Development](../CONTRIBUTING.md)
+
+---
+
+## Linux · v2027.01.02.1
 
 **v2027.01.02.1 · Linux PC · Edge or Chrome · Training data only**
 

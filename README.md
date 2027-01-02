@@ -1,8 +1,26 @@
 # EDWall Hub
 
-[First steps · Первые шаги](docs/FIRST-STEPS.md) · [Linux v2027.01.02.1](https://github.com/Kivian-hub/EDWall-Hub/releases/tag/v2027.01.02.1)
+### Найдите документ и проверьте передачу
 
-**Local candidate · Локальная проверка.** See [Server access and recovery](docs/SERVER.md) for R01–R20, R23, R24 and EPC. В распакованной серверной сборке откройте SERVER.md. Portable работает с локальными файлами и не применяет серверный отзыв прав.
+Начните с тега оборудования или номера документа. Например, найдите двигатель M-102, сверьте редакцию и проверьте, получил ли коллега файл.
+
+**[Скачать для Windows](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Hub-Server.zip) · [Запустить без установки](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Hub-Portable.zip) · [Все пять приложений](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Portable.zip) · [Другие версии](docs/DOWNLOADS.md) · [Первый запуск](docs/FIRST-STEPS.md#ru)**
+
+В отдельном Hub есть примеры. Для запуска полных приложений выберите общий комплект.
+
+### Find a document and follow its delivery
+
+Start with an equipment tag or document number. Search for motor M-102, check the revision and see whether the recipient confirmed delivery.
+
+**[Download for Windows](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Hub-Server.zip) · [Run without installing](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Hub-Portable.zip) · [All five applications](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Portable.zip) · [Other versions](docs/DOWNLOADS.md) · [First steps](docs/FIRST-STEPS.md#en)**
+
+The small Hub download includes examples. Choose the suite to open all five applications.
+
+**Инженеру** — [пример](docs/FIRST-STEPS.md#ru) и [файлы всех версий](docs/DOWNLOADS.md). **Администратору** — [настройка доступа](docs/SERVER.md). **Разработчику** — [сборка и проверки](CONTRIBUTING.md). Для запуска не нужны исходники, тесты или файлы автоматизации.
+
+**Engineers** can use the [worked example](docs/FIRST-STEPS.md#en). **Administrators** manage [server access](docs/SERVER.md). **Developers** use [build and test instructions](CONTRIBUTING.md). Source files, tests and automation are optional for engineers.
+
+[Linux v2027.01.02.1](https://github.com/Kivian-hub/EDWall-Hub/releases/tag/v2027.01.02.1)
 
 [Русский](#русский) · [Help](SUPPORT.md) · [Releases](https://github.com/Kivian-hub/EDWall-Hub/releases/latest)
 
