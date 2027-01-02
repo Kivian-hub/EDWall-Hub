@@ -471,9 +471,18 @@ function card(row) {
     form.append(node("summary", role === "R09" ? t("Request information","Запросить сведения") :
       t("Send notice","Отправить уведомление")));
     const inputs = [t("Recipient login","Учётная запись получателя"), t("Due date","Срок"), t("Message","Сообщение")]
-      .map(label => {const input=node("input"); input.placeholder=label; input.setAttribute("aria-label",label); return input;});
-    inputs[1].type = "date";
-    form.append(...inputs, button(t("Send","Отправить"), async () => {
+      .map((label, index) => {
+        const line = node("label", label);
+        line.className = "supply-field";
+        const input = node(index === 2 ? "textarea" : "input");
+        input.setAttribute("aria-label", label);
+        if (index === 1) input.type = "date";
+        else input.maxLength = 256;
+        line.append(input);
+        form.append(line);
+        return input;
+      });
+    form.append(button(t("Send","Отправить"), async () => {
       const response = await ask(command,{ref:row.ref,to:inputs[0].value,due:inputs[1].value,note:inputs[2].value});
       get("notice").textContent = t("Sent","Отправлено")+" · "+response.id.slice(0,12);
     }));

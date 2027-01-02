@@ -113,6 +113,8 @@ def test_supply_reply_review_and_vendor_isolation(tmp_path):
     g_v1 = _gen(st, "P-R10-V01")
     msgs = _exec(st, "P-R10-V01", generation=g_v1, action="supplyThread")["messages"]
     assert len(msgs) == 1 and msgs[0]["id"] == mid
+    assert msgs[0]["fromParticipant"] == {"role": "R09", "vendor": ""}
+    assert msgs[0]["toParticipant"] == {"role": "R10", "vendor": "V01"}
     r00 = _exec(st, "P-R10-V01", generation=g_v1, action="supplyReply",
                 messageId=mid, revision="00", evidence="Passport_R00.pdf", note="Serial SN-OLD", content=_document("00"))
     # R10 cannot review own reply
@@ -130,6 +132,9 @@ def test_supply_reply_review_and_vendor_isolation(tmp_path):
     assert rev_acc["decision"] == "accepted"
     thread = _exec(st, "P-R09", generation=g09, action="supplyThread")["messages"]
     assert [r["decision"] for r in thread[0]["replies"]] == ["returned", "accepted"]
+    for reply in thread[0]["replies"]:
+        assert reply["repliedBy"] == msgs[0]["toParticipant"]
+        assert reply["reviewedBy"] == msgs[0]["fromParticipant"]
     for day, counts in [("2000-01-01", (0, 0, 0)), (rev_acc["at"][:10], (2, 1, 1))]:
         summary = _exec(st, "P-R09", generation=g09, action="supply", date=day)
         assert summary["passports"] == dict(zip(("received", "returned", "accepted"), counts))

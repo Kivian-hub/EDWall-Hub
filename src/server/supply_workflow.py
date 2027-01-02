@@ -41,6 +41,19 @@ def is_module_enabled(db, project, module=CONTRACT_MODULE):
     return True if row is None else bool(row[0])
 
 
+def _participant(db, person):
+    """Label only a participant of an already authorized event. Keep opaque keys for audit."""
+    if not person:
+        return None
+    row = db.execute(
+        "SELECT role, name FROM principals JOIN users USING(name) WHERE person=?", (person,)
+    ).fetchone()
+    if not row:
+        return None
+    vendor = row[1].rsplit("-", 1)[-1]
+    return dict(role=row[0], vendor=vendor if row[0] == "R10" and re.fullmatch(r"V[0-9]{2}", vendor) else "")
+
+
 def _module_status(db, project):
     rows = db.execute(
         """SELECT id, requested_enabled, requester, reason, requested_at,
@@ -51,6 +64,7 @@ def _module_status(db, project):
     events = [
         dict(id=r[0], enabled=bool(r[1]), requester=r[2], reason=r[3],
              requestedAt=r[4], state=r[5], operator=r[6],
+             requestedBy=_participant(db, r[2]), appliedBy=_participant(db, r[6]),
              applyReason=r[7], appliedAt=r[8])
         for r in rows
     ]
@@ -137,11 +151,13 @@ def _visible_messages(db, actor, generation, role, project):
         ).fetchall()
         replies = [
             dict(id=x[0], actor=x[1], role=x[2], revision=x[3], evidence=x[4], note=x[5], at=x[6],
+                 repliedBy=_participant(db, x[1]), reviewedBy=_participant(db, x[8]),
                  decision=x[7], reviewer=x[8], reviewReason=x[9], reviewedAt=x[10], sha256=x[11], size=x[12])
             for x in rep_rows
         ]
         result.append(dict(
             id=mid, sender=sender, sourceRef=src, recipient=recip, recipientRef=rref,
+            fromParticipant=_participant(db, sender), toParticipant=_participant(db, recip),
             kind=kind, at=sent, due=due, note=note, replies=replies,
         ))
     return result

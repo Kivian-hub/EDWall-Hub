@@ -75,3 +75,16 @@ for (const lang of ["ru","en"]) {
   observers[0]();
   assert.deepEqual(calls,[]);
 }
+
+for (const lang of ["ru", "en"]) {
+  const t=(en,ru)=>lang==="ru"?ru:en;
+  const supply=fs.readFileSync(require.resolve("../src/server/supply_ui.js"),"utf8");
+  const body=js.slice(js.indexOf("function employeeTitle"),js.indexOf("function displayValue"))+
+    supply.slice(supply.indexOf("function supplyParticipant"),supply.indexOf("function supplyUiAvailabilityRow"));
+  const participant=vm.runInNewContext(body+"\nsupplyParticipant", {document:{documentElement:{lang}},t});
+  assert.equal(participant({role:"R10",vendor:"V01"}), t("Equipment supplier · V01","Поставщик оборудования · V01"));
+  assert.equal(participant({role:"R09"}),t("Procurement specialist","Специалист по закупкам"));
+  for (const old of [null,undefined,{role:"R00"},{}]) {
+    assert.equal(participant(old),t("Former participant","Прежний участник"));
+  }
+}

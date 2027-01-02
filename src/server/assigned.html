@@ -18,6 +18,9 @@
 #records .hit {background:var(--tint);font-weight:bold}
 #records article:only-child{max-width:860px}
 #records details {padding-block:10px}
+.supply-field {display:grid;gap:4px;min-width:0;margin-block:10px;overflow-wrap:anywhere}
+.supply-field :is(input,textarea) {box-sizing:border-box;width:100%;min-width:0}
+.supply-field textarea {font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);min-height:5em;resize:vertical;padding:8px}
 #records summary {cursor:pointer;color:var(--link)}
 #records button, .inset button {margin:4px 5px 4px 0}
 #pending details {margin:12px 0}

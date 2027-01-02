@@ -2,8 +2,8 @@
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
   "version": "0.3.5",
-  "generatedAt": "2027-01-02T09:00:53+00:00",
-  "baseCommit": "1a432c72ebf90ae295a6ff8f64c291ef26b0b900",
+  "generatedAt": "2027-01-02T09:17:54+00:00",
+  "baseCommit": "2eedcad9a33852b1ef0047f8e64ef7eb7b03235b",
   "scope": "Source inventory for Hub and its examples. This inventory is not a certified SPDX or CycloneDX document.",
   "applicationLicense": {
     "name": "Apache-2.0",
@@ -85,7 +85,7 @@
   },
   "fileInventory": {
     "count": 333,
-    "aggregateSha256": "921add15cce68718b8fdf632dc63c820fdf6f4d048837c2a76f6744f665b3d79",
+    "aggregateSha256": "8ca930e44088bbc421d3970a76044635f1455621e334cd0ebc619c357092da17",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -855,8 +855,8 @@
       },
       {
         "path": "scripts/test_assigned_labels.cjs",
-        "bytes": 4586,
-        "sha256": "b6656421b4fd962f3cfde3dbb8db8492ea7762f613a2df50cfb7fd3c56bb0f92"
+        "bytes": 5478,
+        "sha256": "7876ada7b57ffe7db73bac49d2f3b094c7ad67370df8bb9918a38f3f7ce62bfd"
       },
       {
         "path": "scripts/test_document_register.cjs",
@@ -1275,13 +1275,13 @@
       },
       {
         "path": "src/server/assigned.html",
-        "bytes": 7060,
-        "sha256": "84cec81e8f9242293ea4c6c7d6647381409e7162a96455715ac66dc2c2c462ca"
+        "bytes": 7409,
+        "sha256": "0cf567c4aa21a0b6d6353876aef4636e5b8000a5145c48dd671fcce8446a28af"
       },
       {
         "path": "src/server/assigned.js",
-        "bytes": 85137,
-        "sha256": "d1d648c1e0afb27be4eaf2ca9442d8adc7d334b46fd9df74f0c238759c51a95e"
+        "bytes": 85364,
+        "sha256": "8141c099f0d5b1892b7cb7b508192fda6d67d086e30d1395625dfeaa2ddb76d1"
       },
       {
         "path": "src/server/assigned_intake.py",
@@ -1535,13 +1535,13 @@
       },
       {
         "path": "src/server/supply_ui.js",
-        "bytes": 12270,
-        "sha256": "b4cc537af605beb5b5d00e509e52a25368edb01b72f2d390e9a82b2dad531099"
+        "bytes": 12730,
+        "sha256": "6a259669cd6e52a06a9d9ed76cec5de0cb8024d9f7b920de4f9b6005540c6a3a"
       },
       {
         "path": "src/server/supply_workflow.py",
-        "bytes": 13800,
-        "sha256": "d3e09151e72057a3de4d8a8a15f126b7fcac5ba13bc8d08ea1c2e152c3676c9b"
+        "bytes": 14545,
+        "sha256": "5a925640b463350c76dab8a32c294348d39eac75be5a24b7d36ec6e2977274d8"
       },
       {
         "path": "src/server/support.js",
@@ -1745,8 +1745,8 @@
       },
       {
         "path": "src/tests/test_supply_workflow_ui.py",
-        "bytes": 13729,
-        "sha256": "4f8a1dffa2ccd0f6f90d5195a06ecba9654b29960e28b0b4c8ad342d40f8010b"
+        "bytes": 14038,
+        "sha256": "dc191afae70816d8c1cfb257ea0d064419cec898c45f606d6032d7fa53fa5ebf"
       },
       {
         "path": "src/tests/test_supply_xlsx.py",
