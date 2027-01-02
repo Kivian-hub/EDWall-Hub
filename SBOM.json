@@ -2,8 +2,8 @@
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
   "version": "0.3.5",
-  "generatedAt": "2027-01-01T23:32:36+00:00",
-  "baseCommit": "045d8a0d59bcc5fb4820f8cd2eb71b53af6f11e3",
+  "generatedAt": "2027-01-02T07:36:52+00:00",
+  "baseCommit": "14884c33880d57abe3db49003a7c065430828aa2",
   "scope": "Source inventory for Hub and its examples. This inventory is not a certified SPDX or CycloneDX document.",
   "applicationLicense": {
     "name": "Apache-2.0",
@@ -84,8 +84,8 @@
     ]
   },
   "fileInventory": {
-    "count": 330,
-    "aggregateSha256": "323eb14d57be217eabd55097f0e09db0725f6384d10a88f2a2a855b8e809bb54",
+    "count": 331,
+    "aggregateSha256": "309c9ace6fec40c41e4cc78600af676848181d1eda84b179d89e3568ad5acf4f",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -170,8 +170,8 @@
       },
       {
         "path": "README.md",
-        "bytes": 28183,
-        "sha256": "6ce9530add43864518193fb79252537cb9803aced888662d7f488d776cb28f13"
+        "bytes": 30160,
+        "sha256": "78fcd2cd4648dd1e68ac39e2ca19c5fee9076be7d47e0fd6022b0a6b2b501281"
       },
       {
         "path": "SECURITY.md",
@@ -184,9 +184,14 @@
         "sha256": "b4affb3920f795879599801c220bc7baaf7568de18456cf8df12ffaaba8ab3d0"
       },
       {
+        "path": "docs/DOWNLOADS.md",
+        "bytes": 18838,
+        "sha256": "a64ca8aaa17e35ad7fd316e1e7e9adb18000a126ebddb99dde8d16cb985b919d"
+      },
+      {
         "path": "docs/FIRST-STEPS.md",
-        "bytes": 5458,
-        "sha256": "4bbec92a14afaf52aba92cbaa75e3fc66808bec35e9286bdb681ea3ec5b75813"
+        "bytes": 13810,
+        "sha256": "5d6f88e42ed21e7917f6062f8da14e4de191d32d4f7d6934fe9c5c36b5377825"
       },
       {
         "path": "docs/PORTABLE-SUITE.txt",
