@@ -40,3 +40,8 @@ IN THE SOFTWARE.
 EDWall in-package exchange
 Copyright 2026 EDWall contributors. Adapted from EDWall Contracts under
 the Apache License, Version 2.0. Imports and packaging are module-local.
+
+The optional Windows project tools use openpyxl 3.1.5 and et_xmlfile 2.0.0
+under the MIT license. Windows distributions including these libraries
+carry the license texts in their corresponding app/packages/*.dist-info
+directories. The et_xmlfile distribution also contains LICENCE.python.

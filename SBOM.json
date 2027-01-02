@@ -2,8 +2,8 @@
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
   "version": "0.3.5",
-  "generatedAt": "2027-01-02T09:17:54+00:00",
-  "baseCommit": "2eedcad9a33852b1ef0047f8e64ef7eb7b03235b",
+  "generatedAt": "2027-01-02T09:46:57+00:00",
+  "baseCommit": "f3d2223cc31f517bc3a49b0d21260efc9cf2c41b",
   "scope": "Source inventory for Hub and its examples. This inventory is not a certified SPDX or CycloneDX document.",
   "applicationLicense": {
     "name": "Apache-2.0",
@@ -68,7 +68,7 @@
     "Tesseract.js-core 7.0.0",
     "@tesseract.js-data/eng and /rus 1.0.0",
     "EDWall exchange profiles (bundled)",
-    "Supply only: pypdf >=6.0, reportlab >=4.0, XlsxWriter 3.2.9 (legacy Node.js 24 optional)"
+    "Supply and project setup: pypdf >=6.0, reportlab >=4.0, XlsxWriter 3.2.9, openpyxl 3.1.5, et_xmlfile 2.0.0 (legacy Node.js 24 optional)"
   ],
   "transitiveDependencies": {
     "runtime": "Contracts subset uses Python stdlib only",
@@ -84,8 +84,8 @@
     ]
   },
   "fileInventory": {
-    "count": 333,
-    "aggregateSha256": "8ca930e44088bbc421d3970a76044635f1455621e334cd0ebc619c357092da17",
+    "count": 340,
+    "aggregateSha256": "dce4a0cf2bb413c30a36054134c78d9af34854fdb1d9c3f6fb56b5471938ecc5",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -165,8 +165,8 @@
       },
       {
         "path": "NOTICE",
-        "bytes": 2242,
-        "sha256": "5d8ba36c149d95932340a8dc906d23d86877ec37a6c5b94eeedbe839b7431ff5"
+        "bytes": 2532,
+        "sha256": "a65b8885c8cb97202b6fd988cc209487a4b1f65c00635d7ccf34710996693d36"
       },
       {
         "path": "README.md",
@@ -725,13 +725,13 @@
       },
       {
         "path": "requirements-supply.txt",
-        "bytes": 44,
-        "sha256": "6698d976444286f31349a422322b3503c08ed75ad3fd2a64120e6ded2b62eedb"
+        "bytes": 78,
+        "sha256": "82e87d184a31b80857912c279a588dea3f1155086a74e624c95e1a72c2c55053"
       },
       {
         "path": "scripts/build_sbom.py",
-        "bytes": 6668,
-        "sha256": "112f53f2e5e85a1dab6b1739759e763b96696d55dbd1f6b744efff9998cec30c"
+        "bytes": 6715,
+        "sha256": "b6026e9425a592cc169c7ebf797397eb15b640d8d920954dd20cfcb374c06630"
       },
       {
         "path": "scripts/check_pdf_review.cjs",
@@ -917,6 +917,36 @@
         "path": "scripts/verify_training.py",
         "bytes": 2598,
         "sha256": "04278c531e0870e0d74a3f7b194675883804f180368a3debab946f62cccc28cb"
+      },
+      {
+        "path": "scripts/windows/New Analytics.cmd",
+        "bytes": 210,
+        "sha256": "05f951e6a3fe5b6995101e0f9a71575422358ee09e92816b048c7b2cfe7d1ad8"
+      },
+      {
+        "path": "scripts/windows/New Exchange.cmd",
+        "bytes": 209,
+        "sha256": "94239b2b6fb307bdd62823e192d0b68017f90d0684f1f74974099b849071da97"
+      },
+      {
+        "path": "scripts/windows/New Supply.cmd",
+        "bytes": 207,
+        "sha256": "474a7e1ecfa462582f5133d7bd6d2ad0b8849a2590cf18c4eed59eae7c97fbd4"
+      },
+      {
+        "path": "scripts/windows/Open Project.cmd",
+        "bytes": 205,
+        "sha256": "31a62aa0837a48b400fabb89753156b3a5c1c5ec6c063eeda7618d0280ad280b"
+      },
+      {
+        "path": "scripts/windows/README.md",
+        "bytes": 5515,
+        "sha256": "403b91de7b7351f5a3c5e0a1a0cc5e6ffd46c72f6c45cc5a4a0a2d7bf603a41b"
+      },
+      {
+        "path": "scripts/windows_projects.py",
+        "bytes": 6040,
+        "sha256": "ccd820077e7cd1dc5375f17f8839eca530bca9b9bedb93cf24c34301c12aac67"
       },
       {
         "path": "src/portable/appearance.js",
@@ -1752,6 +1782,11 @@
         "path": "src/tests/test_supply_xlsx.py",
         "bytes": 1577,
         "sha256": "05fcb99f84e2ca180666691caf18cad55757f82c5b7747e0fc1d2e0e409f869a"
+      },
+      {
+        "path": "src/tests/test_windows_projects.py",
+        "bytes": 2203,
+        "sha256": "9a2d1c336f9fbc147aebe1a5e1e7047c388c090bc201a5391e0106ef824434bc"
       }
     ]
   },
