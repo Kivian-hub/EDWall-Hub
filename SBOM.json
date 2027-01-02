@@ -2,8 +2,8 @@
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
   "version": "0.3.5",
-  "generatedAt": "2027-01-01T22:40:27+00:00",
-  "baseCommit": "33e9113717b7b4437a20343bd66c5c946a6b40f3",
+  "generatedAt": "2027-01-01T23:32:36+00:00",
+  "baseCommit": "045d8a0d59bcc5fb4820f8cd2eb71b53af6f11e3",
   "scope": "Source inventory for Hub and its examples. This inventory is not a certified SPDX or CycloneDX document.",
   "applicationLicense": {
     "name": "Apache-2.0",
@@ -57,9 +57,10 @@
     },
     {
       "name": "playwright-core",
-      "version": "not-configured",
-      "license": "unknown",
-      "note": "optional local verification harness; set EDWALL_PLAYWRIGHT_PACKAGE_JSON to include"
+      "version": "1.65.2",
+      "license": "Apache-2.0",
+      "source": "local verification harness only; outside repository; not bundled/not redistributed",
+      "role": "local browser automation for evidence"
     }
   ],
   "runtimeDependencies": [
@@ -67,7 +68,7 @@
     "Tesseract.js-core 7.0.0",
     "@tesseract.js-data/eng and /rus 1.0.0",
     "EDWall exchange profiles (bundled)",
-    "Supply only: pypdf >=6.0, reportlab >=4.0, Node.js 24"
+    "Supply only: pypdf >=6.0, reportlab >=4.0, XlsxWriter 3.2.9 (legacy Node.js 24 optional)"
   ],
   "transitiveDependencies": {
     "runtime": "Contracts subset uses Python stdlib only",
@@ -83,8 +84,8 @@
     ]
   },
   "fileInventory": {
-    "count": 328,
-    "aggregateSha256": "e16ddd0d67e8c8f58ca046ae4deae26ab2344b0017dd4294e0a988564bdde610",
+    "count": 330,
+    "aggregateSha256": "323eb14d57be217eabd55097f0e09db0725f6384d10a88f2a2a855b8e809bb54",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -184,8 +185,8 @@
       },
       {
         "path": "docs/FIRST-STEPS.md",
-        "bytes": 5510,
-        "sha256": "eed3a23419b55684e21c96ec973b4fa3e18c5ffd9b774faddad86721c18b3b93"
+        "bytes": 5458,
+        "sha256": "4bbec92a14afaf52aba92cbaa75e3fc66808bec35e9286bdb681ea3ec5b75813"
       },
       {
         "path": "docs/PORTABLE-SUITE.txt",
@@ -709,13 +710,13 @@
       },
       {
         "path": "requirements-supply.txt",
-        "bytes": 26,
-        "sha256": "46f56b35dd6a5a56710217779e1894eb672a0763c778ebca1586851c6e884218"
+        "bytes": 44,
+        "sha256": "6698d976444286f31349a422322b3503c08ed75ad3fd2a64120e6ded2b62eedb"
       },
       {
         "path": "scripts/build_sbom.py",
-        "bytes": 6633,
-        "sha256": "d1e459b5fabec77fe8ec19a873fd3f5994b0f8c80a1fea0bd4addf2a4624662a"
+        "bytes": 6668,
+        "sha256": "112f53f2e5e85a1dab6b1739759e763b96696d55dbd1f6b744efff9998cec30c"
       },
       {
         "path": "scripts/check_pdf_review.cjs",
@@ -724,8 +725,8 @@
       },
       {
         "path": "scripts/check_portable_suite.cjs",
-        "bytes": 24053,
-        "sha256": "ccbca534f5e823ca664cb27e3f6333f5a84f84632370f3bd10f5fab418b8306a"
+        "bytes": 24094,
+        "sha256": "23abf6c1c479cec8d1486aabf875cd180b12bf8e1d2e440aaf471c5943b20ab8"
       },
       {
         "path": "scripts/check_server_workflows.cjs",
@@ -764,8 +765,8 @@
       },
       {
         "path": "scripts/prepare_suite.py",
-        "bytes": 3776,
-        "sha256": "bd71cfe471a265b878eec874ff187db3a4ca6a5162caefca8dc2076b59cc3001"
+        "bytes": 4145,
+        "sha256": "59a0ed3176cdebb5ae4ac249b89e5043b85bd045838d814452ff100b4aec9e9d"
       },
       {
         "path": "scripts/read_epc.py",
@@ -834,8 +835,8 @@
       },
       {
         "path": "scripts/suite_inventory.cjs",
-        "bytes": 5619,
-        "sha256": "8196b2c2c0e24a85e459921f64570f03b5fb78d2e4ca44829820a8f261a06903"
+        "bytes": 5930,
+        "sha256": "2e0ba406e3e34e626a18a683f35903eb10d55c3bf5d2b929278f6af428776862"
       },
       {
         "path": "scripts/test_assigned_labels.cjs",
@@ -1194,8 +1195,8 @@
       },
       {
         "path": "src/server/_wire/supply_cycle.py",
-        "bytes": 23912,
-        "sha256": "be0eb3b3372a885c3dccdc8aac740ee3275514d39f5c24b0dbe668fd1549ee5e"
+        "bytes": 24176,
+        "sha256": "50a7bfdb72729800ca661e2410efd5fe65054f9cf35f48d7f8c5ea64cdb6984c"
       },
       {
         "path": "src/server/_wire/supply_dossier.py",
@@ -1241,6 +1242,11 @@
         "path": "src/server/_wire/supply_tasks.py",
         "bytes": 8363,
         "sha256": "1bc50795000c8d907ae4434f503a3d83a4e332a1b3741e450662552a3feed366"
+      },
+      {
+        "path": "src/server/_wire/supply_xlsx.py",
+        "bytes": 4130,
+        "sha256": "22958048effd7ca4794db6026086b72346d6abb347e6dddde8709241b16e9df3"
       },
       {
         "path": "src/server/_wire/transfer.py",
@@ -1726,6 +1732,11 @@
         "path": "src/tests/test_supply_workflow_ui.py",
         "bytes": 13479,
         "sha256": "a3f41cbc86d61142f24042de8c54787bf36e7a7adf107b6d7145b0a7d01a334d"
+      },
+      {
+        "path": "src/tests/test_supply_xlsx.py",
+        "bytes": 1577,
+        "sha256": "05fcb99f84e2ca180666691caf18cad55757f82c5b7747e0fc1d2e0e409f869a"
       }
     ]
   },

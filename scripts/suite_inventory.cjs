@@ -9,6 +9,8 @@ const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 // Trust anchors are maintained outside the extracted tree. Never discover
 // entry points or digests from editable project data.
 const releases = {
+  "2e4fa5e188a383bb90c1e847d38b1fc23fc62a9d45efab61eeb68f50fa2b1efc": "Spatial Studio", // Spatial Studio 2027.01.02.2
+  "350d8a5ed5ffe94bfbfee3d4a2e3a85744748072b5bc5c143dac982722c6d168": "Spatial Studio", // HTML only
   // Spatial Studio launches the same pinned Portable applications from the new Hub.
   "079322d1476a81e741564a7cdd5db5237919c0d7fe72612eef8475778c681975": "Workflow", // current
   "572aea9e0ddb1dd858b478c429285a7795a2b06fa85c4eda8f81146ffaed443b": "Workflow", // previous-maintenance
@@ -82,6 +84,7 @@ function readInventory(root, expected) {
 function verifySuite(root) {
   const {channel, files} = readInventory(root, releases);
   const apps = structuredClone(pins);
+  if (channel === "Spatial Studio") Object.defineProperty(apps, "spatial", {value: true});
   if (channel === "Test") {
     assert(!files.has("applications.json"));
     apps.Audit.entry = "Portable/Audit-Portable.html";

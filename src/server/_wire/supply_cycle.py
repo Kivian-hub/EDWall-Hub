@@ -1,6 +1,7 @@
 # EDWall contributors, Apache-2.0. Adapted for in-package exchange.
 """Typed reply, recheck and preparation for Audit. No approval of commissioning or DS."""
 from collections import Counter
+from importlib.util import find_spec
 from pathlib import Path
 import shutil,datetime,subprocess,json,sys
 from uuid import uuid4
@@ -8,11 +9,17 @@ from .supply_store import raw,emit,read,sha,digest,ContractError
 from .supply_dossier import inputs,prepare,package,resolve_key,writecsv
 from .supply_source import csvrows,PdfReader
 from .registers import screen_asset,check_obligation
+def local_books():
+    return find_spec("xlsxwriter") is not None
+
+
 def spreadsheet(node, *args):
     """The host can own a blocking shutdown reader. Never share that pipe with Node."""
+    program = ([sys.executable, "-B", str(Path(__file__).with_name("supply_xlsx.py"))]
+               if local_books() else [str(node), str(Path(__file__).with_name("supply_books.mjs"))])
     try:
         return subprocess.run(
-            [str(node), str(Path(__file__).with_name("supply_books.mjs")), *args],
+            [*program, *args],
             stdin=subprocess.DEVNULL, capture_output=True,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             timeout=25 if args == ("--check",) else 180)
@@ -222,7 +229,7 @@ class Cycle:
         must(self._intact() and len(self.info['received'])==len(self.queue),'DIGEST_MISMATCH')
         test = spreadsheet(node, "--check")
         if test.returncode:
-            raise RuntimeError("Local spreadsheet runtime is unavailable. Check EDWALL_NODE before retrying.")
+            raise RuntimeError("Install the spreadsheet libraries listed in requirements-supply.txt and try again.")
         published=self.work/'review'
         must(not published.exists(),'STATE_CONFLICT')
         root=self.work/("assembly-"+uuid4().hex)
@@ -262,7 +269,7 @@ class Cycle:
                         if name=='Срезы' and x==10 and y and value=='':continue
                         if not (isinstance(cell,(float,int)) and abs(float(value)-cell)<1e-8):
                             raise ValueError((path,name,y,x,cell,value))
-                if sys.platform.startswith("linux"):
+                if local_books() or sys.platform.startswith("linux"):
                     from .supply_preview import preview
                     vendor = "all" if v == "current" else v.split("-")[0]
                     preview(root / "previews" / f"{self.p}-{vendor}-{name}.png", observed)
