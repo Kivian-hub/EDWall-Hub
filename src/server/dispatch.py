@@ -15,7 +15,18 @@ CREATE TABLE IF NOT EXISTS dispatch_history (
     project TEXT, code TEXT, kind TEXT, data TEXT, PRIMARY KEY(project,code,kind));
 """
 
-DEPENDENCIES = {"07.12": ("07.11", "08.06"), "08.07": ("07.12",), "08.10": ("09.12",)}
+DEPENDENCIES = {
+    "07.12": ("07.11", "08.06"),
+    "08.07": ("07.12",),
+    "08.10": ("09.12",),
+    # Each transfer within the change request needs the previous recipient's
+    # acknowledgement. The preceding site supervision record stays in Audit.
+    "09.05": ("09.04",),
+    "09.06": ("09.05",),
+    "09.07": ("09.06",),
+    "09.08": ("09.07",),
+    "09.09": ("09.08",),
+}
 
 
 def prepare(store, project, desk):

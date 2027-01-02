@@ -22,7 +22,7 @@ def act(store, account, action, **extra):
 
 
 @pytest.fixture
-def roster(tmp_path):
+def roster(tmp_path, request):
     store = Store(tmp_path / "dispatch.sqlite3")
     catalog = dict(
         project="North", authorities=["owner", "admin"], records=[], proposals=[]
@@ -42,7 +42,7 @@ def roster(tmp_path):
             recipient="R08",
             project="North",
         )
-        for code in ("01.01", "07.12")
+        for code in getattr(request, "param", ("01.01", "07.12"))
     ]
     desk = {}
     for role in ("R05", "R08"):
@@ -146,3 +146,36 @@ def test_recipient_must_remain_authorized(roster):
         )
     with pytest.raises(Forbidden):
         act(store, "North-R08", "dispatchDesk")
+
+
+@pytest.mark.parametrize(
+    "roster",
+    [tuple(f"09.{k:02}" for k in range(4, n + 1)) for n in range(5, 10)],
+    indirect=True,
+)
+def test_change_request_needs_the_previous_receipt(roster):
+    store, _ = roster
+
+    def current():
+        return act(store, "North-R05", "dispatchDesk")["rows"]
+
+    def send(row):
+        return act(store, "North-R05", "dispatchIssue", code=row["record"]["code"],
+                   parent=None, sha256=row["sha256"])
+
+    *earlier, previous, following = current()
+    assert send(following) == {"waiting": True}
+    assert current()[-1]["waiting"]
+
+    def acknowledge(row, issued):
+        return act(store, "North-R08", "dispatchReceive", code=row["record"]["code"],
+                   parent=issued["id"], sha256=row["sha256"])
+
+    for row in earlier:
+        acknowledge(row, send(row))
+    issued = send(previous)
+    assert send(following) == {"waiting": True}
+    assert current()[-1]["waiting"]
+    acknowledge(previous, issued)
+    assert current()[-1]["waiting"] is False
+    assert send(following)["id"]

@@ -2,8 +2,8 @@
   "schema": "ew08-hub-sbom-1",
   "application": "EDWall Hub",
   "version": "0.3.5",
-  "generatedAt": "2027-01-02T09:52:22+00:00",
-  "baseCommit": "d0689299d2ba9227672967297757bc5af3fbe449",
+  "generatedAt": "2027-01-02T11:29:53+00:00",
+  "baseCommit": "03287d117fb585d7435fb18f96170fbfce9f8ba3",
   "scope": "Source inventory for Hub and its examples. This inventory is not a certified SPDX or CycloneDX document.",
   "applicationLicense": {
     "name": "Apache-2.0",
@@ -85,7 +85,7 @@
   },
   "fileInventory": {
     "count": 340,
-    "aggregateSha256": "59eece8694508ad386f54bf9505eb6b09a49c1acb29a988207e66493292d23b2",
+    "aggregateSha256": "5923fcc4050dcee6a905f49353ed6c49f36dbedfff5e51bb5353848371499252",
     "algorithm": "SHA-256 over newline-joined lines of sha256 + two spaces + path",
     "files": [
       {
@@ -1370,8 +1370,8 @@
       },
       {
         "path": "src/server/dispatch.py",
-        "bytes": 6467,
-        "sha256": "8f38acf21c005ead64a984ad79de5dc59d90c023a1fcfdf5bda5ae69561df32c"
+        "bytes": 6761,
+        "sha256": "7bd74a5a3386a307b412a5cdb19cd134433c5da0eb8a94d6692bc020db7c1eb6"
       },
       {
         "path": "src/server/document_editions.py",
@@ -1715,8 +1715,8 @@
       },
       {
         "path": "src/tests/test_dispatch.py",
-        "bytes": 5000,
-        "sha256": "3b8cfc5c16f9b57814d5c29a98d669d57d84d182e229163aa202a541d4388516"
+        "bytes": 6095,
+        "sha256": "054b36427a3f4fbfe5d7dd2fa5c726a48544fd86c1d9d392574f9d022fa1d181"
       },
       {
         "path": "src/tests/test_epc.py",
