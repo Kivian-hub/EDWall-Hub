@@ -40,12 +40,20 @@ CANDIDATE_ARCHIVES = {
 }
 
 
+SPATIAL_20270102 = {
+    "Standard": "45eb120af4f717bf54253a261af61b2e4eb3642954157b92fa98e8cd7fc8faf6",
+    "Audit": "bf11e5fcf3a946254d0a51c267d53238811ef84ede3a9f278b81901fdf27fa57",
+    "3D": "de6bf02d25a399722aff9c011dc33b1594b3115b3602edb71cd6bcb24a91cb9d",
+    "Handover": "a121dc3166c48c4855c415fd18775f5002d4aa57f77765e0c98c5f79a04ddd41"
+}
+
+
 def build(source, target):
     target.mkdir()
     entries = {}
     digests = {name: hashlib.sha256((source / f"EDWall-{name}-Portable.zip").read_bytes()).hexdigest()
                for name in PINS}
-    if digests not in (ARCHIVES, CURRENT_ARCHIVES, PRIOR_ARCHIVES, RELEASE_20261230_1, CANDIDATE_ARCHIVES):
+    if digests not in (ARCHIVES, CURRENT_ARCHIVES, PRIOR_ARCHIVES, RELEASE_20261230_1, CANDIDATE_ARCHIVES, SPATIAL_20270102):
         raise ValueError("Supply the complete set of Portable archives listed for this suite")
     for name in PINS:
         archive = source / f"EDWall-{name}-Portable.zip"
