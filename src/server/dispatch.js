@@ -25,7 +25,7 @@ function dispatchDesk(epoch) {
     const entry=row.record, item=node("details");
     item.className="inset";
     const latest=row.received||row.issued;
-    const state=row.received?t("Received","Получено"):row.issued?t("Sent","Отправлено"):t("Ready","Подготовлено");
+    const state=row.waiting?t("Waiting for receipts","Ожидаются квитанции"):row.received?t("Received","Получено"):row.issued?t("Sent","Отправлено"):t("Ready","Подготовлено");
     item.append(node("summary",[entry.id,participant(entry.sender)+" → "+participant(entry.recipient),state].join(" · ")),
       node("h3",entry.title),node("p",entry.basis),node("p",entry.condition));
     for(const ref of entry.references)item.append(node("p",ref.file+" · "+ref.sha256));
@@ -34,7 +34,18 @@ function dispatchDesk(epoch) {
     for(const event of [row.issued,row.received].filter(Boolean))
       item.append(node("p",[participant(event.actor),actionLabel(event.kind),event.at,event.id].join(" · ")));
     const send=staff===entry.sender;
-    if(send?!row.issued:!row.received){
+    const next={
+      "09.04":["Before sending, verify the supervision entry in Audit → Exchange journal","Перед отправкой сверьте запись надзора в Audit → Журнал обменов","0903",true],
+      "09.09":["After receipt and remeasurement, check the notification in Audit → Exchange journal","После получения и повторного замера сверьте уведомление в Audit → Журнал обменов","0910",false],
+      "09.12":["Before sending, verify the reinspection entry in Audit → Exchange journal","Перед отправкой проверьте запись повторного осмотра в Audit → Журнал обменов","0911",true],
+      "10.02":["After receipt and checking the attachments, open Audit → Exchange journal","После получения и проверки приложений откройте Audit → Журнал обменов","1003",false]
+    }[entry.code];
+    if(next && send===next[3])item.append(node("p",t(next[0],next[1])+" · "+project+"-EPC-"+next[2]));
+    if(row.waiting){
+      item.append(node("p",t("Check the required receipts with the coordinator. Reopen Exchange journal after confirmation.",
+        "Сверьте обязательные квитанции с координатором. После подтверждения снова откройте журнал обменов.")));
+    }
+    if(!row.waiting && (send?!row.issued:!row.received)){
       const check=node("input"), label=node("label");
       check.type="checkbox";
       label.append(check,document.createTextNode(t("I checked the address, basis and version","Проверены адресат, основание и версия")));
@@ -78,9 +89,14 @@ function dispatchDesk(epoch) {
   }
   async function load(){
     const next=++turn;
-    const data=await ask("dispatchDesk");
+    let data;
+    try {data=await ask("dispatchDesk");}
+    catch(error){
+      if(current() && next===turn){cards.replaceChildren();status.textContent="";}
+      throw error;
+    }
     if(!current()||next!==turn)return;
-    cards.replaceChildren(node("h2",text+" · "+project+"-"+data.staff+" · "+data.rows.length),
+    cards.replaceChildren(node("h2",text+" · "+project+" · "+participant(data.staff)+" · "+data.rows.length),
         ...data.rows.map(row=>card(row,data.staff)));
     status.textContent="";
   }

@@ -416,6 +416,21 @@ a[role=button] { cursor:pointer; }
 [data-interface=studio] #records .report-entry .source-shortcut {
   text-align:center;color:var(--link);font-weight:600;padding:.375rem;
 }
+.im-card,.im-original {overflow-wrap:anywhere;min-width:0;scroll-margin-top:5rem}
+.im-card {padding:1rem}
+.im-card :is(h2,h3,p,details) {margin:.65rem 0}
+.im-actions, .im-list {display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.im-list {display:grid;grid-template-columns:minmax(0,1fr)}
+.im-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(13rem,100%),1fr));gap:.5rem}
+.im-card :is(.im-grid,.im-list) > button {display:grid;text-align:start;white-space:normal;gap:.25rem;height:auto;border-radius:.6rem;padding:.65rem}
+.im-card small {color:inherit}
+.im-card summary {cursor:pointer}
+.im-original {width:min(40rem,95vw);max-height:85vh;border-radius:1rem;border:1px solid currentColor;padding:1.25rem;background:var(--surface,Canvas);color:var(--ink,CanvasText)}
+.im-original::backdrop {background:#14212888}
+.im-original dl div {display:grid;gap:.35rem;grid-template-columns:2fr 3fr;border-block-end:1px solid var(--line,GrayText);padding:.32rem}
+.im-original dd {margin:0;white-space:pre-wrap}
+.im-original code {white-space:normal}
+@media print {.im-card .im-actions,#im-trigger,#im-picker {display:none}}
 </style>
 </head>
 <body>

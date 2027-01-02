@@ -197,6 +197,12 @@ async function verify(browser, root, pins, language, width, theme, sample = fals
     await hub.selectOption("#theme", theme);
     await hub.press("#review-transfer summary", "Enter");
     assert(await hub.locator("#review-transfer ol").isVisible());
+    // Reach the technical view through the keyboard path exposed to the engineer.
+    if (await hub.locator("#manual-exchange").count()) {
+      assert.equal(await hub.locator("#exchange").isVisible(), false);
+      await hub.press('nav a[href="#exchange"]', "Enter");
+      assert(await hub.locator("#exchange").isVisible());
+    }
     if (evidence) {
       await hub.press('#diagram [data-operation="OP-042-005"]', "Enter");
       const last = await hub.innerText("#route");
@@ -402,6 +408,10 @@ async function verify(browser, root, pins, language, width, theme, sample = fals
       await returned.locator("#recovery").waitFor();
       assert(!await returned.locator("#workspace").isVisible());
       assert.equal(await returned.innerText("#results"), "");
+      assert(!await returned.locator('nav a[href="#query"]').isVisible());
+      await returned.locator("#recover-demo").focus();
+      await returned.keyboard.press("Control+k");
+      assert(await returned.locator("#recovery-title:focus").count());
       await capture(returned, "Hub-recovery");
       await returned.click("#recover-demo");
       assert(await returned.locator("#workspace").isVisible());

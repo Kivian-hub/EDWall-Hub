@@ -32,14 +32,23 @@ function clear() {
   window.onbeforeprint=null;
   for (const id of ["records","tools","pending","project","heading","notice"]) get(id).replaceChildren();
 }
+function accessNotice() {
+  get("notice").textContent = t("Access unavailable. Ask the project manager to check approval and activation, then sign in again.",
+    "Нет доступа. Попросите менеджера проверить согласование и применение заявки, затем войдите снова.");
+}
 function end() {
   stopped = true;
+  project = null;
+  generation = null;
+  riskRefs.clear();
+  riskLinks = {};
   for (const name of Object.keys(sessionStorage)) {
     if (name === sessionKey || name.startsWith(sessionKey+".")) sessionStorage.removeItem(name);
   }
   clear();
   catalog = null;
-  get("notice").textContent = t("Access ended. Sign in again.", "Доступ прекращён. Войдите заново.");
+  get("project").hidden = get("pick").hidden = true;
+  accessNotice();
   get("logout").focus();
 }
 async function run(work) {
@@ -58,6 +67,7 @@ async function run(work) {
   }
 }
 async function post(body) {
+  if (stopped) throw Error();
   const headers = {"Content-Type":"application/json","X-Hub-Account":user,"X-Hub-Role":role};
   if (role === "R10" && body.action === "supplyReply") headers["X-Hub-Upload"] = "passport";
   const response = await fetch("/api/assigned", {method:"POST", cache:"no-store",
@@ -108,6 +118,22 @@ function displayValue(key,value) {
     if (value==="Build-B")return t("New version","Новая версия");
   }
   if (key==="source") return sourceLabel(value);
+  if (key==="notice" && value==="yes") return t("Yes","Да");
+  if (key==="sourceUnavailable") return value==="noPassport"?
+    t("No passport in this revision","В этой редакции нет паспорта"):
+    t("No authorized link in this revision","В этой редакции нет разрешённой связи");
+  if (key==="object_type") {
+    const kinds = {
+      service:["Service","Служба"], document:["Document","Документ"], finding:["Finding","Замечание"],
+      submission:["Submission","Выдача"], model:["Model","Модель"], publication:["Publication","Публикация"],
+      property:["Property","Характеристика"], standard:["Standard","Стандарт"], dashboard:["Dashboard","Витрина"],
+      supply:["Delivery","Поставка"], passport:["Passport","Паспорт"], installation:["Installation","Монтаж"],
+      dossier:["Dossier","Комплект"], asset:["Asset","Актив"], obligation:["Obligation","Обязательство"],
+      warehouse:["Warehouse","Склад"], works:["Works","Строительные работы"], inspection:["Inspection","Проверка"],
+      documentControl:["Document control","Документ-контроль"], commission:["Commissioning","Пусконаладка"]
+    };
+    if (Object.hasOwn(kinds,value)) return t(...kinds[value]);
+  }
   if (key==="registry") {
     const registers = {
       Tags:["Tags","Теги"],Equipment:["Equipment","Изделия"],
@@ -132,7 +158,7 @@ function displayValue(key,value) {
     if(value==="modelOnly")return t("Only in the model","Только в модели");
     if(value==="registryOnly")return t("Only in the register","Только в реестре");
   }
-  const states={restored:["Restored","Восстановлено"],parsed:["File read","Файл прочитан"],matched:["Matched","Совпадает"],
+  const states={active:["Active","Действует"],restored:["Restored","Восстановлено"],parsed:["File read","Файл прочитан"],matched:["Matched","Совпадает"],
     findings:["Findings","Есть замечания"],clear:["No findings","Без замечаний"],
     new:["New","Новое"],repeat:["Repeated","Повторное"],fulfilled:["Fulfilled","Исполнено"],
     review:["In review","На проверке"],approved:["Approved","Утверждено"],received:["Received","Получено"],
@@ -174,11 +200,14 @@ function epcActions(){
 }
 function requestDetails(row,request) {
   const rights = {
+    request:["Request information","Запросить сведения"],track:["Track","Отслеживать"],
+    notify:["Send notice","Отправить уведомление"],reply:["Reply","Ответить"],
     ...epcActions(), read:["Read","Чтение"], attachment:["Attachments","Вложения"], card:["Open record","Открыть запись"],
     search:["Search","Поиск"],filter:["Filter","Фильтр"],link:["Links","Связи"],suggest:["Suggestions","Подсказки"],
     count:["Counts","Количество"],export:["Export","Выгрузка"],snapshot:["Snapshot","Снимок"],history:["History","История"],
     background:["Background tasks","Фоновые задачи"],cache:["Local cache","Локальная копия"],
     epcFile:["Source document","Исходный документ"],epcHistory:["Assignment history","История поручения"],
+    exchangeExtract:["Exchange addressed extracts","Обмен адресными выписками"],
     diagnose:["Diagnostics","Диагностика"],distribute:["Assign","Назначать"],escalate:["Refer to manager","Передавать руководителю"],
     report:["Report","Отчёт"],chart:["Chart","Диаграмма"],view:["Saved view","Представление"],
     close_finding:["Close finding","Закрыть замечание"], technical_decision:["Technical decision","Техническое решение"],
@@ -246,10 +275,13 @@ function pending() {
   for (const status of catalog.technical || []) {
     const log=node("details");
     log.className="inset";
+    if (status.opening) section.append(node("p",status.project+" · "+
+      t("You are assigned to apply approved access requests. Project opening receipt ",
+        "Вам поручено применить согласованные заявки на доступ. Номер открытия проекта ")+status.opening));
     log.append(node("summary",status.project+" · "+t("Access log","Журнал доступа")));
     log.append(node("p",t("Background requests","Фоновые запросы")+" · "+status.jobs));
     const actions={authorize:t("Approved","Согласовано"),apply:t("Applied","Применено"),revoke:t("Revoked","Отозвано"),restore:t("Reissue approved","Повторная выдача согласована")};
-    for (const event of status.events) log.append(node("p",event.at+" · "+actions[event.action]));
+    for (const event of status.events) log.append(node("p",event.at+" · "+event.request+" · "+actions[event.action]));
     log.append(button(t("Refresh","Обновить"),openMenu));
     section.append(log);
   }
@@ -381,9 +413,12 @@ function card(row) {
   for(const file of JSON.parse(row.fields.sourceFiles || "[]")){
     const mode=file.mode==="row"?t("Row","Строка"):file.mode==="sheet"?t("Sheet","Лист"):t("Original","Оригинал");
     const label=[mode,file.name,"R"+file.revision,t("page ","стр. ")+file.page].join(" · ");
-    const download=button(t("Open PDF","Открыть PDF")+" · "+label,async()=>{
+    const download=button(t("Download PDF","Скачать PDF")+" · "+label,async()=>{
       const source=await ask("sourceFile",{ref:row.ref,sha256:file.sha256});
       if(!article.isConnected || stopped)return;
+      const bytes=await crypto.subtle.digest("SHA-256",await source.arrayBuffer());
+      const digest=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");
+      if(digest!==file.sha256 || !article.isConnected || stopped)throw Error();
       const url=URL.createObjectURL(source),link=node("a");
       link.href=url;
       link.download=file.mode==="original"?file.name:project+"-"+code+"-"+file.page+"-"+file.name;
@@ -437,9 +472,18 @@ function card(row) {
     form.append(node("summary", role === "R09" ? t("Request information","Запросить сведения") :
       t("Send notice","Отправить уведомление")));
     const inputs = [t("Recipient login","Учётная запись получателя"), t("Due date","Срок"), t("Message","Сообщение")]
-      .map(label => {const input=node("input"); input.placeholder=label; input.setAttribute("aria-label",label); return input;});
-    inputs[1].type = "date";
-    form.append(...inputs, button(t("Send","Отправить"), async () => {
+      .map((label, index) => {
+        const line = node("label", label);
+        line.className = "supply-field";
+        const input = node(index === 2 ? "textarea" : "input");
+        input.setAttribute("aria-label", label);
+        if (index === 1) input.type = "date";
+        else input.maxLength = 256;
+        line.append(input);
+        form.append(line);
+        return input;
+      });
+    form.append(button(t("Send","Отправить"), async () => {
       const response = await ask(command,{ref:row.ref,to:inputs[0].value,due:inputs[1].value,note:inputs[2].value});
       get("notice").textContent = t("Sent","Отправлено")+" · "+response.id.slice(0,12);
     }));
@@ -448,6 +492,7 @@ function card(row) {
   return article;
 }
 function sourceLabel(value) {
+  if (value==="Supply / Notice") return t("Supply notice","Уведомление о поставке");
   if (value==="E10 / Profile") return t("Authorized model data","Разрешённая выборка модели");
   if (value==="Audit / E26") return t("Verified Audit delivery","Проверенная поставка Audit");
   if (value==="History / Risks") return t("Risk register","Реестр рисков");
@@ -519,6 +564,7 @@ function riskTools(article,ref) {
 }
 function fieldLabel(key) {
   const names = {
+    desk:["Exchange journal","Журнал обменов"],
     DN:["Nominal diameter (DN)","Номинальный диаметр (DN)"],guid:["Model identifier (GUID)","Идентификатор модели (GUID)"],
     checkId:["Check number","Номер проверки"],propertyId:["Property code","Код свойства"],classId:["Class code","Код класса"],
     protocol:["Report checksum","Контрольная сумма протокола"],
@@ -571,7 +617,7 @@ function fieldLabel(key) {
     format:"Формат",serial:"Заводской номер",currentSerial:"Текущий заводской номер по версии",term:"Условие",code:"Код",
     criterion:"Критерий",lateReceipt:"Получено поздно",lateCompletion:"Исполнено поздно",
     passportRevision:"Редакция паспорта",outstanding:"Без исполнения",missing:"Не хватает",
-    originRef:"Ссылка",notice:"Уведомление",owner:"Ответственный",risk:"Риск",applicable:"Применимо",
+    sourceFiles:"Файлы источника",sourceUnavailable:"Файл источника",originRef:"Идентификатор связи",notice:"Уведомление",owner:"Ответственный",risk:"Риск",applicable:"Применимо",
     filled:"Заполнено",valid:"Верно",checked:"Проверено",section:"Раздел",system:"Система",
     originalId:"Исходный код",assetClass:"Класс изделия",confirmedCount:"Подтверждено",confirmed:"Подтверждено",
     deviations:"Отклонения",acceptedCount:"Принято",receivedCount:"Получено",reviewedCount:"Проверено",
@@ -714,10 +760,9 @@ language.onchange = () => {
   localStorage.setItem("hub-language", language.value);
   saveAppearance();
   labels();
-  if (!stopped) {
-    if (direct.has("report")) run(openMenu);
-    else { pending(); run(load); }
-  }
+  if (stopped) return accessNotice();
+  if (direct.has("report")) run(openMenu);
+  else { pending(); run(load); }
 };
 get("logout").onclick = async () => {
   end();

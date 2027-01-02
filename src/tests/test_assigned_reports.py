@@ -511,3 +511,55 @@ def test_check_recipients_never_publishes_or_authorizes_forwarding(active):
     with pytest.raises(Forbidden):
         execute(store, "client", **action, recipients=["sender"])
     assert before == execute(store, "client", generation=1, action="views")
+
+
+def test_pbs_named_operator_and_independent_application(tmp_path):
+    store = Store(tmp_path / "separate.sqlite3")
+    cat = setup_catalog(store)
+    store.add_user("backup", "R17", token_urlsafe(20))
+    cat["authorities"].append("backup")
+    cat["startup"] = True
+    cat["records"][0]["fields"].update(source="PBS", module="M01", description="Module", sha256="a"*64)
+    scope = dict(dashboard("Health")["scope"], object_type="service", status="active")
+    cat["records"].append(dict(scope=scope, fields={"event": "Diagnostic"}))
+    cat["proposals"].append(dict(account="admin", role="R17", grants=[
+        dict(scope=scope, fields=["event"], actions=["diagnose"])]))
+    ids = assignments.stage(store, cat)
+    opening = execute(store, "owner", action="createProject", pbs="a"*64, matrix=digest(sorted(ids)),
+                      generation=1, operator="admin", release="Internal rules", exceptions="None")
+
+    def menu(who):
+        with store.connect() as db:
+            return assignments.command(db, assignments.identity(db, who), dict(action="menu"))
+
+    def manage(who, op, key):
+        return execute(store, who, action=op, proposal=key, reason="Private approval note")
+
+    for key in ids:
+        manage("owner", "authorize", key)
+    assert menu("admin")["technical"][0]["opening"] == opening["id"]
+    assert "opening" not in menu("backup")["technical"][0]
+    assert [p["id"] for p in menu("backup")["queue"]] == [ids[2]]
+    assert [p["id"] for p in menu("admin")["queue"]] == ids[:2]
+    for user, proposal in [("backup", ids[1]), ("admin", ids[2]), ("owner", ids[1])]:
+        with pytest.raises(Forbidden):
+            manage(user, "apply", proposal)
+    assert len(menu("admin")["technical"][0]["events"]) == 3
+    manage("backup", "apply", ids[2])
+    manage("admin", "apply", ids[1])
+    with pytest.raises(Forbidden):
+        manage("admin", "apply", ids[1])
+    manage("owner", "revoke", ids[1])
+    new = manage("owner", "restore", ids[1])["proposal"]
+    assert new != ids[1]
+    with pytest.raises(Forbidden):
+        manage("backup", "apply", new)
+    manage("admin", "apply", new)
+    reopened = Store(tmp_path / "separate.sqlite3")
+    with reopened.connect() as db:
+        admin = assignments.command(db, assignments.identity(db, "admin"), dict(action="menu"))
+    event = admin["technical"][0]["events"][0]
+    assert event["request"] == new[:12] and event["action"] == "apply"
+    assert set(event) == {"request", "action", "at"}
+    for private in ("Private approval note", "Internal rules", "client", "supplier", "sender"):
+        assert private not in str(admin)

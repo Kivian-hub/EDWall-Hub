@@ -123,3 +123,18 @@ def test_complete_suite_resolves_all_released_relative_targets(tmp_path, monkeyp
         receiver_path = tmp_path / "Apps" / receiver / pins[receiver]["entry"]
         assert (sender_path.parent / relative).resolve() == receiver_path
         assert receiver_path.relative_to(tmp_path).as_posix() in files
+
+
+def test_coordinated_release_uses_actual_audit_version_without_moving_its_entry():
+    pages = {name: b"<html>" for name in suite.MODULES}
+    pages["Audit"] = b'<meta name="application-version" content="0.1.0rc10">'
+    entry = suite.integrated_entries(pages)["Audit"]
+    assert entry["version"] == "0.1.0rc10"
+    assert entry["entry"] == "Apps/Audit/" + suite.PINS["Audit"]["entry"]
+    assert entry["sha256"] == sha256(pages["Audit"]).hexdigest()
+    assert suite.application_entry("Audit", pages["Audit"])["version"] == suite.PINS["Audit"]["version"]
+    for invalid in (b"no declaration", pages["Audit"] * 2, pages["Audit"].replace(b"rc10", b"<x>")):
+        with pytest.raises(ValueError, match="Audit application version"):
+            suite.integrated_entries({**pages, "Audit": invalid})
+    with pytest.raises(ValueError, match="four"):
+        suite.integrated_entries({})

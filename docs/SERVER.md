@@ -274,9 +274,9 @@ refresh after checking the assignment with the coordinator.
 
 ## Local training projects on a PC
 
-A catalog with startup set to true requires staged PBS records with a common sha256, module and description. An authorized R05 manager creates the project in Project and PBS before approving assignments. Check the module list and the digest of the pending proposal IDs. Specify an R17 operator, release rules and exceptions. The operator applies each approved proposal separately. Revocation invalidates saved links. A new R05 approval and R17 application are required to restore access.
+A catalog with startup set to true requires staged PBS records with a common sha256, module and description. An authorized R05 manager creates the project in Project and PBS before approving assignments. Check the module list and the digest of the pending proposal IDs. Specify an R17 operator, release rules and exceptions. Only the operator named at project opening applies each approved proposal. A separate authorized operator handles the named operator’s own request. Check the project opening receipt and match the request number with the access log. The technical view omits account names and approval notes. Revocation invalidates saved links. A new R05 approval and R17 application are required to restore access.
 
-Для учебного проекта с признаком startup руководитель R05 проверяет в разделе «Проект и структура PBS» модули, сумму исходного файла и матрицу назначений. Выбирает исполнителя R17, задаёт условия выпуска и исключения, создаёт проект. Затем согласует отдельные назначения. R17 применяет каждое согласованное назначение. После отзыва нужны повторное согласование и применение. Старые ссылки остаются недействительными.
+Для учебного проекта с признаком startup руководитель R05 проверяет в разделе «Проект и структура PBS» модули, сумму исходного файла и матрицу назначений. Выбирает исполнителя R17, задаёт условия выпуска и исключения, создаёт проект. Затем согласует отдельные назначения. Применять согласованные заявки может только назначенный при открытии администратор. Заявку самого администратора проводит другой уполномоченный администратор проекта. Сверьте номер открытия проекта и найдите номер заявки в журнале доступа. Технический журнал скрывает учётные записи и тексты согласований. После отзыва нужны повторное согласование и применение. Старые ссылки остаются недействительными.
 
 For an E26 intake stage a separate R03 assignment with card, link and reconcile on an Audit / E26 record. Include manifest (SHA-256), inventoryScope and policySha256 in the granted fields. Next to the database put inbox/<manifest>/E26 and inbox/<manifest>/parents/<package>. In approved/<manifest>.json supply the independently approved project, scope, manifest and sections. Each section holds the allowed canonical SHA-256 values for its individual entries. Include all payload keys, inputs and manifestLimitations. Use UTF-8 with sorted keys, compact separators and literal Unicode for digests. Verify policySha256 over that JSON. After approval and activation, R03 selects Receive Audit inventory. Each import verifies the complete parents and current local permission. This records a receipt and does not grant rights, release a DS or change old views.
 
@@ -316,7 +316,7 @@ On an assigned escalation R05 can close a resourced risk and the recipient R08 c
 
 ## First-time supply setup / Первый запуск поставок
 
-For synthetic training only. From the Hub server folder with openpyxl available locally, run
+For synthetic training only. From the Hub server folder with openpyxl and pypdf available locally, run
 `python -B scripts/setup_supply.py "PATH_TO_PROJECT" ".local/training.sqlite3"`.
 Use the folder named for the project, with the original manifest, PBS, Supply workbook and tag register.
 Open the displayed loopback address and enter the setup code within ten minutes. Only the operator
@@ -326,7 +326,7 @@ requests, a different R17 applies them. The additional accounts ending in -Acces
 assignments that cannot be self-approved. No business action is performed at installation.
 
 Только для учебной базы. Запустите команду из папки сервера Hub. Укажите каталог объекта с исходной
-описью, структурой, книгой поставок и реестром тегов. Требуется локальная библиотека openpyxl.
+описью, структурой, книгой поставок и реестром тегов. Нужны локальные библиотеки openpyxl и pypdf.
 Откройте показанный локальный адрес, введите код установки в течение десяти минут. Передайте каждому
 участнику только его пароль и закройте окно. Существующая база не заменяется. Запустите сервер с новой
 базой. R05 создаёт проект и согласует заявки, R17 применяет их. Для своих заявок используйте
@@ -342,10 +342,20 @@ R10 прикладывает к ответу PDF до 8 МиБ. Участник
 В Hub фиксируется решение по ответу. Проверка документа остаётся в Audit. Новая заявка на изменение
 доступности заменяет прежние ожидающие заявки. R17 применяет только действующую.
 
-R09 sees the source register and a separate count of PDF revisions received, returned and accepted
+The initial register starts with R00. It excludes later checks and approvals recorded in the workbook.
+The operator needs the original Passport_R00.pdf in each supplier folder. The wizard checks the inventory,
+delivery, contract, tag and equipment before proposing access to a single sheet. After approval and activation,
+procurement and the assigned supplier can choose **Download PDF** in the card. Missing sheets are identified
+in the card. No access to a complete collection or a later revision is implied.
+Procurement sees a separate count of PDF revisions received, returned and accepted
 in Hub through the selected UTC date. Engineering replies do not count as passports.
 
-Для R09 рядом с исходной ведомостью показаны полученные, возвращённые и принятые в Hub
+В начальной выдаче R00 не учитываются более поздние проверки и приёмки из книги.
+Оставьте исходный Passport_R00.pdf в папке каждого поставщика. Мастер сверит опись, строку поставки,
+договор, тег и изделие. После согласования и применения прав специалист по закупкам и назначенный
+поставщик могут нажать **Скачать PDF** в карточке. Выдаётся только соответствующий лист. Если его нет,
+в карточке появится пояснение. Следующие редакции и весь сборник по этому праву не выдаются.
+Для закупок отдельно показаны полученные, возвращённые и принятые в Hub
 редакции PDF на конец выбранного дня по UTC. Ответы инженеров в число паспортов не входят.
 
 ### Local EPC training intake

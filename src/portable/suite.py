@@ -3,6 +3,7 @@ import argparse
 from hashlib import sha256
 from io import BytesIO
 import json
+import re
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from stat import S_ISLNK
 from zipfile import BadZipFile, ZipFile, ZipInfo, ZIP_DEFLATED
@@ -42,6 +43,26 @@ def read_module(path, pin):
     return files
 
 
+def application_entry(name, page, *, integrated=False):
+    """Keep the published entry path even if the embedded Audit release changes."""
+    pin = PINS[name]
+    version = pin["version"]
+    if name == "Audit" and integrated:
+        labels = re.findall(rb'<meta name="application-version" content="([^"]*)">', page[:8192])
+        if len(labels) != 1 or not re.fullmatch(rb"[0-9]+[.][0-9]+[.][0-9]+(?:rc[0-9]+)?", labels[0]):
+            raise ValueError("Expected one valid Audit application version")
+        version = labels[0].decode("ascii")
+    return dict(entry=f"Apps/{name}/{pin['entry']}", version=version,
+                preferences=pin["preferences"], bytes=len(page), sha256=sha256(page).hexdigest())
+
+
+def integrated_entries(pages):
+    """Describe the exact checked standalone pages used by a coordinated release."""
+    if set(pages) != set(MODULES) or not all(pages.values()):
+        raise ValueError("Expected all four Portable applications")
+    return {name: application_entry(name, pages[name], integrated=True) for name in MODULES}
+
+
 def assemble(inputs, selected=MODULES):
     """Keep module files byte-identical and isolate their names under Apps/."""
     if not selected or len(set(selected)) != len(selected) or not set(selected) <= set(MODULES):
@@ -59,9 +80,7 @@ def assemble(inputs, selected=MODULES):
             archive = inputs / name / pin["zip"]
         members = read_module(archive, pin)
         files.update({folder + relative: data for relative, data in members.items()})
-        entries[name] = dict(entry=folder + pin["entry"], version=pin["version"],
-                             preferences=pin["preferences"], bytes=len(members[pin["entry"]]),
-                             sha256=sha256(members[pin["entry"]]).hexdigest())
+        entries[name] = application_entry(name, members[pin["entry"]])
     # These addresses are compiled into the neighboring releases. Never rewrite
     # their HTML to repair a missing relative entry point.
     locations = {

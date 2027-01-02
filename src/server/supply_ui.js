@@ -6,6 +6,13 @@ function supplyUiInput(placeholder) {
   return el;
 }
 
+function supplyParticipant(person) {
+  const title = person?.role && employeeTitle(person.role);
+  return title && title !== person.role
+    ? [title, person.vendor].filter(Boolean).join(" · ")
+    : t("Former participant", "Прежний участник");
+}
+
 function supplyUiAvailabilityRow(ev, refresh) {
   const row = node("div");
   row.className = "actions";
@@ -15,7 +22,7 @@ function supplyUiAvailabilityRow(ev, refresh) {
     ev.enabled ? t("Enable", "Включить") : t("Disable", "Отключить"),
     ev.state === "applied" ? t("Applied", "Применено") : ev.state === "superseded"
       ? t("Superseded", "Заменено новой заявкой") : t("Pending", "Ожидает применения"),
-    ev.requester, ev.reason, ev.operator, ev.applyReason,
+    supplyParticipant(ev.requestedBy), ev.reason, ev.operator && supplyParticipant(ev.appliedBy), ev.applyReason,
   ].filter(Boolean).join(" · ")));
   if (role === "R17" && ev.state === "pending") {
     const applyReason = supplyUiInput(t("Operator basis", "Основание применения"));
@@ -82,9 +89,9 @@ function supplyUiReplyBlock(rep, refresh) {
   const rbox = node("div");
   rbox.dataset.replyId = rep.id;
   rbox.append(node("p", [
-    t("Reply", "Ответ"), rep.actor, t("Revision ", "Редакция ") + rep.revision, rep.evidence, rep.note,
+    t("Reply", "Ответ"), supplyParticipant(rep.repliedBy), t("Revision ", "Редакция ") + rep.revision, rep.evidence, rep.note,
     rep.decision
-      ? [rep.decision === "accepted" ? t("Accepted", "Принято") : t("Returned", "Возвращено"), rep.reviewReason].filter(Boolean).join(" · ")
+      ? [rep.decision === "accepted" ? t("Accepted", "Принято") : t("Returned", "Возвращено"), supplyParticipant(rep.reviewedBy), rep.reviewReason].filter(Boolean).join(" · ")
       : t("Awaiting review", "Ожидает проверки"),
   ].filter(Boolean).join(" · ")));
   if (rep.sha256) {
@@ -130,7 +137,8 @@ function supplyUiMessageBox(m, refresh) {
   box.dataset.messageId = m.id;
   box.append(
     node("summary", [m.kind === "request" ? t("Request", "Запрос") : t("Notice", "Уведомление"),
-      m.sender + " → " + m.recipient, m.due, m.note].filter(Boolean).join(" · ")),
+      supplyParticipant(m.fromParticipant) + " → " + supplyParticipant(m.toParticipant),
+      t("Due ", "Срок ") + m.due, m.note].filter(Boolean).join(" · ")),
     node("p", [m.id.slice(0, 12), m.at].join(" · ")),
   );
   for (const rep of m.replies || []) box.append(supplyUiReplyBlock(rep, refresh));
@@ -207,6 +215,8 @@ function renderSupplyThreadPanel() {
 }
 
 function enhanceSupplyTools() {
+  // Clearing the page also triggers this observer. Never rebuild revoked controls.
+  if (stopped || !project) return;
   renderAvailabilityPanel();
   renderSupplyThreadPanel();
 }
@@ -234,11 +244,14 @@ function addSupplyTools() {
     bar.append(cutoff,button(t("Check deadlines","Проверить сроки"), async () => {
       const s = await ask("supply",{date:cutoff.value});
       output.textContent = role === "R09" ?
-        [t("Source register","Исходная ведомость"),t("Deliveries","Поставки"),s.deliveries,
+        [t("Assigned register","Назначенные записи"),t("Deliveries","Поставки"),s.deliveries,
           t("Received","Получено"),s.deliveryReceipts,t("Reviewed","Проверено"),s.reviewed,
           t("Accepted","Принято"),s.accepted].join(" · ") :
         [t("Obligations","Обязательства"),s.obligations,t("Received late","Поступило поздно"),s.lateReceipt,
          t("Completed late","Исполнено поздно"),s.lateCompletion,t("Open","Без исполнения"),s.outstanding].join(" · ");
+      if (role==="R09") output.append(node("p",t(
+        "The initial R00 training register excludes later reviews and approvals in the workbook.",
+        "В начальной учебной выдаче R00 более поздние проверки и приёмки из книги не учитываются.")));
       if(s.passports)output.append(node("div",[t("Passport revisions in Hub","Редакции паспортов в Hub"),
         t("Received","Получено"),s.passports.received,t("Returned","Возвращено"),s.passports.returned,
         t("Accepted","Принято"),s.passports.accepted].join(" · ")));

@@ -106,3 +106,58 @@ def test_epc_upload_must_match_approved_digest():
     for data in (b"", b"%PDF-changed", b"not a pdf"):
         with pytest.raises(ValueError):
             verify_upload(data, sha256(raw).hexdigest())
+
+
+
+def test_only_one_initial_delivery_per_passport_sheet():
+    from read_supply import verify_passport_page
+    fields = dict(line="A-S001", tag="P-1", equipment="EQ-1", contract="A-CT-01",
+                  package="A-PK-1", request="A-RQ-1", sourceId="A-T1", order="A-O1")
+    text = "Ред. 00\n" + " ".join(fields.values())
+    verify_passport_page(text, fields)
+    for wrong in (text.replace("00\n", "01\n"), text + " A-S002", text + " B-S001",
+                  text.replace("EQ-1", "EQ-11"), text.replace("A-CT-01", "B-CT-01")):
+        with pytest.raises(ValueError):
+            verify_passport_page(wrong, fields)
+
+
+def test_passport_is_a_separate_pending_permission():
+    from read_supply import draft
+    scope = dict(project="A", organization="V01", contract="C", discipline="ME",
+                 module="M01", package="P", revision="00", status="open",
+                 object_type="supply", object_id="A-S001")
+    fields = dict(id="A-S001", status="open", line="A-S001", supplier="V01",
+                  sourceFiles="[]", source="Supply / Deliveries")
+    catalog, people = draft("A", [dict(scope=scope, fields=fields)], {"M01":"A"}, "0"*64)
+    seen = set()
+    for request in catalog["proposals"]:
+        for grant in request["grants"]:
+            can_read = "attachment" in grant["actions"]
+            assert ("sourceFiles" in grant["fields"]) == can_read
+            if can_read:
+                seen.add(request["account"])
+    assert seen == {"A-R09", "A-R10-V01"}
+    assert "A-R10-V02" not in people
+
+
+def test_setup_does_not_substitute_a_different_release_or_book(tmp_path):
+    import sys
+    from types import SimpleNamespace
+    from unittest.mock import patch
+    from read_supply import passport_sheets
+    fields = dict(supplier="V01", document="", page="", passportRevision="")
+    entries = [dict(scope=dict(object_type="supply"), fields=fields)]
+    def unexpected(*args):
+        pytest.fail("A missing or changed file should never reach the PDF reader")
+    with patch.dict(sys.modules, pypdf=SimpleNamespace(PdfReader=unexpected, PdfWriter=unexpected)):
+        passport_sheets(tmp_path, {}, entries, tmp_path)
+        assert fields["sourceUnavailable"] == "noPassport" and "sourceFiles" not in fields
+        fields.update(document="Passport_R01.pdf", page=1, passportRevision="01")
+        with pytest.raises(ValueError):
+            passport_sheets(tmp_path, {}, entries, tmp_path)
+        fields.update(document="Passport_R00.pdf", passportRevision="00")
+        name = "11_Roles/Supply/V01/Passport_R00.pdf"
+        (tmp_path / name).parent.mkdir(parents=True)
+        (tmp_path / name).write_bytes(b"changed after the manifest")
+        with pytest.raises(ValueError):
+            passport_sheets(tmp_path, {name: "1"*64}, entries, tmp_path)

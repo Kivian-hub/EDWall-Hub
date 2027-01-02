@@ -15,7 +15,18 @@ CREATE TABLE IF NOT EXISTS dispatch_history (
     project TEXT, code TEXT, kind TEXT, data TEXT, PRIMARY KEY(project,code,kind));
 """
 
-DEPENDENCIES = {"07.12": ("07.11", "08.06"), "08.07": ("07.12",), "08.10": ("09.12",)}
+DEPENDENCIES = {
+    "07.12": ("07.11", "08.06"),
+    "08.07": ("07.12",),
+    "08.10": ("09.12",),
+    # Each transfer within the change request needs the previous recipient's
+    # acknowledgement. The preceding site supervision record stays in Audit.
+    "09.05": ("09.04",),
+    "09.06": ("09.05",),
+    "09.07": ("09.06",),
+    "09.08": ("09.07",),
+    "09.09": ("09.08",),
+}
 
 
 def prepare(store, project, desk):
@@ -111,6 +122,12 @@ def records(db, project, staff):
         record = json.loads(content)
         allowed(digest(record) == checksum)
         yield dict(
+            # A sender must see that a prerequisite is missing without learning
+            # the identity or contents of another desk's correspondence.
+            waiting=not issued and any(
+                not prior(db, project, item, "receive")
+                for item in DEPENDENCIES.get(code, ())
+            ),
             record=record,
             sha256=checksum,
             issued=issued,
@@ -136,10 +153,7 @@ def command(db, profile, body):
         allowed(doc["sender"] == staff and not row["issued"] and body["parent"] is None)
         receiver = identity(db, project + "-" + doc["recipient"])
         allowed(authorize(db, receiver, project) == doc["recipient"])
-        if any(
-            not prior(db, project, item, "receive")
-            for item in DEPENDENCIES.get(code, ())
-        ):
+        if row["waiting"]:
             return dict(waiting=True)
         kind = "issue"
     else:

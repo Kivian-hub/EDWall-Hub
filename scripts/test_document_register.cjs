@@ -95,3 +95,50 @@ function testRevisionOrder(L) {
   }
 }
 testRevisionOrder(L);
+
+// Real parser on synthetic registers. No application, project store or test accounts.
+async function checkRegisterIndex() {
+    const filename = path.resolve(__dirname, "../src/portable/register-index.js");
+    const {open} = vm.runInNewContext(fs.readFileSync(filename,"utf8") + "\nregisterIndex",
+        {TextDecoder, TextEncoder, crypto:require("node:crypto").webcrypto});
+    const tables = {
+        Tags:["ID;Тег;Код;Наименование;Класс;Area;Unit;System;Модуль;Раздел;A1;A2;A3;A4;A5;A6;A7;A8",
+            'S-01;P-1;P;"Pump; ""A""";P;1;1;A;M1;ME;28;;;;;;;',
+            'S-02;P-2;P;Pump;P;1;1;A;M1;ME;29;;;;;;;'],
+        Equipment:["ID;Изделие;Тег;Код;Наименование;Класс;Модуль;A1;A2;A3;A4;A5;A6;A7;A8",
+            'S-01;EQ;P-1;P;A;P;M1;;;;;;;;','S-02;EQ;P-2;P;B;P;M1;;;;;;;;'],
+        Links:["ID связи;Проект;Откуда;Вид связи;Куда;Модуль",
+            "S-L1;S;P-1;ref;P-2;M1","S-L2;S;P-1;ref;P-1;M1","S-L3;S;P-1;ref;EQ;M1"],
+        Documents:["Номер;Редакция;Код пары;Название;Стадия;Листов;Файл","S-10;00;C;Spec;D;1;spec.pdf"]
+    };
+    function files() {
+        return Object.entries(tables).map(([key,lines]) => {
+            const bytes = new TextEncoder().encode("\uFEFF"+lines.join("\r\n")+"\r\n");
+            return {name:key+".csv",size:bytes.length,arrayBuffer:async()=>bytes.buffer};
+        });
+    }
+    const index = await open(files());
+    const [a,b] = index.tables.Tags;
+    assert.equal(a.values[3],'Pump; "A"');
+    assert.equal(index.find("EQ").exact.length,2);
+    assert.equal(index.find("P-").exact.length,0);
+    assert.equal(index.find("28").exact[0],a);
+    assert.equal(index.find("S-10").exact[0].number,2);
+    assert.equal(index.parent(index.tables.Equipment[0]),a);
+    assert.equal(index.equipment(b).length,1);
+    const links=index.connections(a);
+    assert.equal(links[0].target,b);
+    assert.equal(links[1].target,null);
+    assert.equal(links[2].target,null);
+    assert.equal(index.connections(b)[0].target,a);
+    assert.equal((await open(files().reverse())).digest,index.digest);
+    tables.Links.push("S-L4;S;P-1;ref;P-2;M1");
+    const revised=await open(files());
+    assert.notEqual(revised.digest,index.digest);
+    assert.equal(revised.connections(revised.tables.Tags[0])[0].target,null);
+    assert.equal(index.connections(a)[0].target,b);
+    await assert.rejects(open(files().slice(1)),/files/);
+    tables.Links.push("Z-L9;Z;P-1;ref;P-2;M1");
+    await assert.rejects(open(files()),/project/);
+}
+checkRegisterIndex().catch(error=>{ console.error(error);process.exitCode=1; });

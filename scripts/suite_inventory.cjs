@@ -9,6 +9,14 @@ const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 // Trust anchors are maintained outside the extracted tree. Never discover
 // entry points or digests from editable project data.
 const releases = {
+  "051a0b34ea6758b888423d4fd6db77fcebda7ef900db71c1bfbce5faff64ba3f": "Workflow", // Register cards in Edge, previous
+  "ecd9f5bdde6787d4496a2a57ef803abd55897e8fd844f535f15e1a472c245452": "Workflow", // Register cards in Edge, previous-maintenance
+  "d2440fcf3afc60c21f8c03501abadd745bdfd653aeebabb519c47a884d08efef": "Workflow", // Register cards in Edge, current
+  "9dd79e6f5f579bcdc8c65dda4a210d1b9b7fb01a9d2dcff7a2af1f858978ef02": "Spatial Studio", // Register cards in Edge, spatial
+  "74c0bdc2e82975b9f7ea8ce05d81085f02bac7f86b164292e46dd4ae0bcb2e79": "Workflow", // Recovery keyboard focus, previous
+  "ef6fd08117d1fa6fd980fe1c2e76269485a8b60ce90a471df7828eae68b83451": "Workflow", // Recovery keyboard focus, previous-maintenance
+  "50f8db56635fa8784aa5e9b26340376190200a6d5fb65b3c26d5158bdd6c0dad": "Workflow", // Recovery keyboard focus, current
+  "cb6f0d9d5900dee2adf75ce22341b694fe76d2605ea7c133f1c96063cdac4fa4": "Spatial Studio", // Recovery keyboard focus, spatial
   "2e4fa5e188a383bb90c1e847d38b1fc23fc62a9d45efab61eeb68f50fa2b1efc": "Spatial Studio", // Spatial Studio 2027.01.02.2
   "350d8a5ed5ffe94bfbfee3d4a2e3a85744748072b5bc5c143dac982722c6d168": "Spatial Studio", // HTML only
   // Spatial Studio launches the same pinned Portable applications from the new Hub.

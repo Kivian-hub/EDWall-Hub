@@ -6,7 +6,7 @@ from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from portable.build import render_hub, render_module, sample_project
-from portable.suite import PINS
+from portable.suite import PINS, integrated_entries
 
 ARCHIVES = {
     "Standard": "d42f7eae7d4d5b2ca1b6ba547d9299981e151a86306eed48de5a66df68f135f1",
@@ -50,7 +50,7 @@ SPATIAL_20270102 = {
 
 def build(source, target):
     target.mkdir()
-    entries = {}
+    content = {}
     digests = {name: hashlib.sha256((source / f"EDWall-{name}-Portable.zip").read_bytes()).hexdigest()
                for name in PINS}
     if digests not in (ARCHIVES, CURRENT_ARCHIVES, PRIOR_ARCHIVES, RELEASE_20261230_1, CANDIDATE_ARCHIVES, SPATIAL_20270102):
@@ -66,8 +66,8 @@ def build(source, target):
         file = target / entry
         file.parent.mkdir(parents=True)
         file.write_bytes(data)
-        entries[name] = dict(entry=entry, version=pin["version"], preferences=pin["preferences"],
-                             bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
+        content[name] = data
+    entries = integrated_entries(content)
     demos = ("Standard", "Audit")
     for name in demos:
         (target / (name + ".html")).write_bytes(render_module(name).encode())
