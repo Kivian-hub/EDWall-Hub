@@ -82,7 +82,7 @@ class Setup(BaseHTTPRequestHandler):
         key = values.get("code",[""])[0]
         if not key.isascii() or not secrets.compare_digest(key,service.code) or values.get("confirm") != ["yes"]:
             return self.send(page(service.project,service.people,True),403)
-        logins = provision(service.path, service.catalog, service.people)
+        logins = provision(service.path, service.catalog, service.people, service.previews)
         self.complete(logins)
 
     def epc(self):
@@ -150,9 +150,14 @@ def main():
         parser.error("Use a new Hub/.local database and a training source directory named for the project")
     if args.epc_sha256 and not all(re.fullmatch("[a-f0-9]{64}",s) for s in args.epc_sha256):
         parser.error("Expected three SHA-256 digests")
-    catalog, people = (None,{}) if args.epc_sha256 else load_source(source,source.name)
     path.parent.mkdir(parents=True,exist_ok=True)
-    with HTTPServer(("127.0.0.1",0),Setup) as service:
+    with tempfile.TemporaryDirectory(dir=path.parent) as tmp, HTTPServer(("127.0.0.1",0),Setup) as service:
+        service.previews = Path(tmp)
+        try:
+            catalog, people = (None,{}) if args.epc_sha256 else load_source(source, source.name, service.previews)
+        except (ValueError, KeyError, IndexError, TypeError, OSError, ImportError):
+            parser.error(words("Check the project inventory, initial passports and setup dependencies.",
+                               "Проверьте опись проекта, исходные паспорта и библиотеки мастера."))
         service.pins, service.source = args.epc_sha256, source
         service.timeout = 1
         service.host = f"127.0.0.1:{service.server_port}"

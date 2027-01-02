@@ -236,11 +236,14 @@ function addSupplyTools() {
     bar.append(cutoff,button(t("Check deadlines","Проверить сроки"), async () => {
       const s = await ask("supply",{date:cutoff.value});
       output.textContent = role === "R09" ?
-        [t("Source register","Исходная ведомость"),t("Deliveries","Поставки"),s.deliveries,
+        [t("Assigned register","Назначенные записи"),t("Deliveries","Поставки"),s.deliveries,
           t("Received","Получено"),s.deliveryReceipts,t("Reviewed","Проверено"),s.reviewed,
           t("Accepted","Принято"),s.accepted].join(" · ") :
         [t("Obligations","Обязательства"),s.obligations,t("Received late","Поступило поздно"),s.lateReceipt,
          t("Completed late","Исполнено поздно"),s.lateCompletion,t("Open","Без исполнения"),s.outstanding].join(" · ");
+      if (role==="R09") output.append(node("p",t(
+        "The initial R00 training register excludes later reviews and approvals in the workbook.",
+        "В начальной учебной выдаче R00 более поздние проверки и приёмки из книги не учитываются.")));
       if(s.passports)output.append(node("div",[t("Passport revisions in Hub","Редакции паспортов в Hub"),
         t("Received","Получено"),s.passports.received,t("Returned","Возвращено"),s.passports.returned,
         t("Accepted","Принято"),s.passports.accepted].join(" · ")));

@@ -1,6 +1,9 @@
 """Convert an operator-reviewed Supply 1.1 workbook to inactive Hub records (optional openpyxl)."""
 import argparse
 import csv
+from hashlib import sha256
+import io
+import re
 import json
 from pathlib import Path
 from server.supply import records, index
@@ -14,6 +17,9 @@ def draft(project, entries, modules, pbs_hash):
 
     def add(record, person, actions):
         name = project+"-"+person
+        if "sourceFiles" in record["fields"]:
+            require(person == "R09" or person == "R10-" + record["scope"]["organization"])
+            actions += " attachment"
         people[name] = person[:3]
         data.append(record)
         rights.setdefault(name, []).append(dict(scope=record["scope"], fields=sorted(record["fields"]),
@@ -69,9 +75,58 @@ def first_issue(fields, row):
                 accepted="", reviewed="", status="open", editions="", queries="")
 
 
-def load_source(folder, project):
-    """Only the original supply workbook, PBS and tag keys are inputs."""
-    from hashlib import sha256
+def verify_passport_page(text, f):
+    tokens = set(text.split())
+    require("Ред. 00" in text and all(f[k] in tokens for k in
+            ("line", "tag", "equipment", "contract", "package", "request", "sourceId", "order")))
+    require([v for v in text.split() if re.fullmatch(r"[A-Za-z0-9-]+-S[0-9]{3,}", v)] == [f["line"]])
+
+
+def passport_sheets(folder, expected, entries, directory):
+    """Bind only a matching initial page to each delivery. Never grant the combined PDF."""
+    from pypdf import PdfReader, PdfWriter
+    books, used = {}, set()
+    for entry in entries:
+        if entry["scope"]["object_type"] != "supply":
+            continue
+        f = entry["fields"]
+        if not f["document"]:
+            require(not f["page"] and not f["passportRevision"])
+            f["sourceUnavailable"] = "noPassport"
+            continue
+        vendor, name, page = f["supplier"], f["document"], f["page"]
+        require(re.fullmatch(r"V[0-9]{2}", vendor) and name == "Passport_R00.pdf")
+        require(f["passportRevision"] == "00" and type(page) is int and page > 0)
+        relative = f"11_Roles/Supply/{vendor}/{name}"
+        if relative not in books:
+            path = folder / relative
+            require(path.resolve().is_relative_to(folder.resolve()) and path.stat().st_size <= 33554432)
+            raw = path.read_bytes()
+            require(sha256(raw).hexdigest() == expected.get(relative))
+            books[relative] = PdfReader(io.BytesIO(raw))
+        doc = books[relative]
+        require(page <= len(doc.pages) and (relative, page) not in used)
+        used.add((relative, page))
+        sheet = doc.pages[page-1]
+        require(not any(k in sheet for k in ("/Annots", "/AA", "/A", "/AF")))
+        text = sheet.extract_text()
+        verify_passport_page(text, f)
+        writer = PdfWriter()
+        writer.add_page(sheet)
+        out = io.BytesIO()
+        writer.write(out)
+        data = out.getvalue()
+        check = PdfReader(io.BytesIO(data))
+        require(len(check.pages) == 1 and check.pages[0].extract_text() == text)
+        pin = sha256(data).hexdigest()
+        (directory / (pin + ".pdf")).write_bytes(data)
+        link = dict(name=name, page=page, revision="00", category="passport",
+                    mode="sheet", original=expected[relative], sha256=pin)
+        f["sourceFiles"] = json.dumps([link], separators=(",", ":"))
+
+
+def load_source(folder, project, previews=None):
+    """Verify the register, PBS, tags and any initial passport sheets before preparing requests."""
     from openpyxl import load_workbook
     paths = ("02_PBS/PBS.xlsx", "11_Roles/Supply/Supply.xlsx", "03_Input/CSV/Tags.csv")
     expected = {}
@@ -88,7 +143,10 @@ def load_source(folder, project):
         require(modules and len(modules)==len(rows))
     finally:
         book.close()
-    return draft(project, read(folder,project,"00", initial=True),modules,expected[paths[0]])
+    entries = read(folder, project, "00", initial=True)
+    if previews is not None:
+        passport_sheets(folder, expected, entries, previews)
+    return draft(project, entries, modules, expected[paths[0]])
 
 
 def read(folder, project, edition, *, initial=False):

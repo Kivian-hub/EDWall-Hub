@@ -118,6 +118,10 @@ function displayValue(key,value) {
     if (value==="Build-B")return t("New version","Новая версия");
   }
   if (key==="source") return sourceLabel(value);
+  if (key==="notice" && value==="yes") return t("Yes","Да");
+  if (key==="sourceUnavailable") return value==="noPassport"?
+    t("No passport in this revision","В этой редакции нет паспорта"):
+    t("No authorized link in this revision","В этой редакции нет разрешённой связи");
   if (key==="object_type") {
     const kinds = {
       service:["Service","Служба"], document:["Document","Документ"], finding:["Finding","Замечание"],
@@ -408,9 +412,12 @@ function card(row) {
   for(const file of JSON.parse(row.fields.sourceFiles || "[]")){
     const mode=file.mode==="row"?t("Row","Строка"):file.mode==="sheet"?t("Sheet","Лист"):t("Original","Оригинал");
     const label=[mode,file.name,"R"+file.revision,t("page ","стр. ")+file.page].join(" · ");
-    const download=button(t("Open PDF","Открыть PDF")+" · "+label,async()=>{
+    const download=button(t("Download PDF","Скачать PDF")+" · "+label,async()=>{
       const source=await ask("sourceFile",{ref:row.ref,sha256:file.sha256});
       if(!article.isConnected || stopped)return;
+      const bytes=await crypto.subtle.digest("SHA-256",await source.arrayBuffer());
+      const digest=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");
+      if(digest!==file.sha256 || !article.isConnected || stopped)throw Error();
       const url=URL.createObjectURL(source),link=node("a");
       link.href=url;
       link.download=file.mode==="original"?file.name:project+"-"+code+"-"+file.page+"-"+file.name;
@@ -475,6 +482,7 @@ function card(row) {
   return article;
 }
 function sourceLabel(value) {
+  if (value==="Supply / Notice") return t("Supply notice","Уведомление о поставке");
   if (value==="E10 / Profile") return t("Authorized model data","Разрешённая выборка модели");
   if (value==="Audit / E26") return t("Verified Audit delivery","Проверенная поставка Audit");
   if (value==="History / Risks") return t("Risk register","Реестр рисков");
@@ -598,7 +606,7 @@ function fieldLabel(key) {
     format:"Формат",serial:"Заводской номер",currentSerial:"Текущий заводской номер по версии",term:"Условие",code:"Код",
     criterion:"Критерий",lateReceipt:"Получено поздно",lateCompletion:"Исполнено поздно",
     passportRevision:"Редакция паспорта",outstanding:"Без исполнения",missing:"Не хватает",
-    originRef:"Ссылка",notice:"Уведомление",owner:"Ответственный",risk:"Риск",applicable:"Применимо",
+    sourceFiles:"Файлы источника",sourceUnavailable:"Файл источника",originRef:"Идентификатор связи",notice:"Уведомление",owner:"Ответственный",risk:"Риск",applicable:"Применимо",
     filled:"Заполнено",valid:"Верно",checked:"Проверено",section:"Раздел",system:"Система",
     originalId:"Исходный код",assetClass:"Класс изделия",confirmedCount:"Подтверждено",confirmed:"Подтверждено",
     deviations:"Отклонения",acceptedCount:"Принято",receivedCount:"Получено",reviewedCount:"Проверено",

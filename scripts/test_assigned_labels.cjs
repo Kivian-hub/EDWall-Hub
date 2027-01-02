@@ -8,6 +8,9 @@ for (const lang of ["ru","en"]) {
   assert.equal(fieldLabel("checkId"),t("Check number","Номер проверки"));
   const {displayValue}=vm.runInNewContext(js.slice(js.indexOf("function employeeTitle"),js.indexOf("function labels()"))+
     "\n({displayValue})",{document:{documentElement:{lang}},t});
+  assert.equal(displayValue("notice","yes"),t("Yes","Да"));
+  assert.equal(displayValue("tag","yes"),"yes");
+  assert.equal(displayValue("sourceUnavailable","noPassport"),t("No passport in this revision","В этой редакции нет паспорта"));
   assert.equal(displayValue("status","active"),t("Active","Действует"));
   assert.equal(displayValue("object_type","service"),t("Service","Служба"));
   for (const key of ["document", "tag", "serial", "comment"]) {
