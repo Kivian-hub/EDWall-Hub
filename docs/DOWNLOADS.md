@@ -17,7 +17,7 @@ Older data formats, permissions and controls may differ. Keep the original app a
 | Скачать / Download | Размер / Size | Где открыть / Open with |
 |---|---:|---|
 | [Без установки / Portable](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Hub-Portable.zip) | 4.5 MB | Edge · `EDWall-Hub-Portable/EDWall.html` |
-| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Portable.zip) | 29.4 MB | Edge · `Apps/3D/EDWall-3D.html` |
+| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Portable.zip) | 29.4 MB | Edge · `EDWall.html` |
 | [Сервер / Server](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Hub-Server.zip) | 26.8 MB | Windows x64 · `EDWall-Hub/Start.cmd` |
 | [Первые шаги / First steps](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/FIRST-STEPS.md) | 4 kB | FIRST-STEPS.md |
 | [Контрольные суммы / Checksums](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/SHA256SUMS.txt) | 1 kB | SHA256SUMS.txt |
@@ -61,7 +61,7 @@ Older data formats, permissions and controls may differ. Keep the original app a
 | Скачать / Download | Размер / Size | Где открыть / Open with |
 |---|---:|---|
 | [Без установки / Portable](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.30.2/EDWall-Hub-Portable.zip) | 4.6 MB | Edge · `EDWall-Hub-Portable/EDWall.html` |
-| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.30.2/EDWall-Portable.zip) | 29.5 MB | Edge · `Apps/3D/EDWall-3D.html` |
+| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.30.2/EDWall-Portable.zip) | 29.5 MB | Edge · `EDWall.html` |
 | [Сервер для администратора / Admin package](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.30.2/EDWall-Hub-Server.zip) | 4.8 MB | Python 3 · `EDWall-Hub-Server/START-HERE.txt` |
 | [Контрольные суммы / Checksums](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.30.2/SHA256SUMS.txt) | 1 kB | SHA256SUMS.txt |
 
@@ -72,7 +72,7 @@ Older data formats, permissions and controls may differ. Keep the original app a
 | Скачать / Download | Размер / Size | Где открыть / Open with |
 |---|---:|---|
 | [Без установки / Portable](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.30.1/EDWall-Hub-Portable.zip) | 4.6 MB | Edge · `EDWall-Hub-Portable/EDWall.html` |
-| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.30.1/EDWall-Portable.zip) | 29.5 MB | Edge · `Apps/3D/EDWall-3D.html` |
+| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.30.1/EDWall-Portable.zip) | 29.5 MB | Edge · `EDWall.html` |
 | [Сервер для администратора / Admin package](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.30.1/EDWall-Hub-Server.zip) | 4.8 MB | Python 3 · `EDWall-Hub-Server/START-HERE.txt` |
 | [Контрольные суммы / Checksums](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.30.1/SHA256SUMS.txt) | 1 kB | SHA256SUMS.txt |
 
@@ -83,7 +83,7 @@ Older data formats, permissions and controls may differ. Keep the original app a
 | Скачать / Download | Размер / Size | Где открыть / Open with |
 |---|---:|---|
 | [Без установки / Portable](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.29.9/EDWall-Hub-Portable.zip) | 4.6 MB | Edge · `EDWall-Hub-Portable/EDWall.html` |
-| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.29.9/EDWall-Portable.zip) | 29.5 MB | Edge · `Apps/3D/EDWall-3D.html` |
+| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.29.9/EDWall-Portable.zip) | 29.5 MB | Edge · `EDWall.html` |
 | [Сервер для администратора / Admin package](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.29.9/EDWall-Hub-Server.zip) | 4.8 MB | Python 3 · `EDWall-Hub-Server/START-HERE.txt` |
 | [Контрольные суммы / Checksums](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.29.9/SHA256SUMS.txt) | 1 kB | SHA256SUMS.txt |
 
@@ -94,7 +94,7 @@ Older data formats, permissions and controls may differ. Keep the original app a
 | Скачать / Download | Размер / Size | Где открыть / Open with |
 |---|---:|---|
 | [Без установки / Portable](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.29.6/EDWall-Hub-Portable.zip) | 4.5 MB | Edge · `EDWall-Hub-Portable/EDWall.html` |
-| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.29.6/EDWall-Portable.zip) | 29.4 MB | Edge · `Apps/3D/EDWall-3D.html` |
+| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.29.6/EDWall-Portable.zip) | 29.4 MB | Edge · `EDWall.html` |
 | [Сервер для администратора / Admin package](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.29.6/EDWall-Hub-Server.zip) | 4.7 MB | Python 3 · `EDWall-Hub-Server/START-HERE.txt` |
 | [Контрольные суммы / Checksums](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.29.6/SHA256SUMS.txt) | 1 kB | SHA256SUMS.txt |
 
@@ -105,7 +105,7 @@ Older data formats, permissions and controls may differ. Keep the original app a
 | Скачать / Download | Размер / Size | Где открыть / Open with |
 |---|---:|---|
 | [Без установки / Portable](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.29.3/EDWall-Hub-Portable.zip) | 0.6 MB | Edge · `EDWall-Hub-Portable/EDWall.html` |
-| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.29.3/EDWall-Portable.zip) | 14.2 MB | Edge · `Apps/3D/EDWall-3D.html` |
+| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.29.3/EDWall-Portable.zip) | 14.2 MB | Edge · `EDWall.html` |
 | [Сервер для администратора / Admin package](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.29.3/EDWall-Hub-Server.zip) | 0.8 MB | Python 3 · `EDWall-Hub-Server/START-HERE.txt` |
 | [Контрольные суммы / Checksums](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.29.3/SHA256SUMS.txt) | 1 kB | SHA256SUMS.txt |
 
@@ -116,7 +116,7 @@ Older data formats, permissions and controls may differ. Keep the original app a
 | Скачать / Download | Размер / Size | Где открыть / Open with |
 |---|---:|---|
 | [Без установки / Portable](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.29.1/EDWall-Hub-Portable.zip) | 80 kB | Edge · `EDWall-Hub-Portable/EDWall.html` |
-| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.29.1/EDWall-Portable.zip) | 12.5 MB | Edge · `Apps/3D/EDWall-3D.html` |
+| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.29.1/EDWall-Portable.zip) | 12.5 MB | Edge · `EDWall.html` |
 | [Сервер для администратора / Admin package](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.29.1/EDWall-Hub-Server.zip) | 0.3 MB | Python 3 · `EDWall-Hub-Server/START-HERE.txt` |
 | [Контрольные суммы / Checksums](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.29.1/SHA256SUMS.txt) | 1 kB | SHA256SUMS.txt |
 
@@ -127,7 +127,7 @@ Older data formats, permissions and controls may differ. Keep the original app a
 | Скачать / Download | Размер / Size | Где открыть / Open with |
 |---|---:|---|
 | [Без установки / Portable](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.29/EDWall-Hub-Portable.zip) | 72 kB | Edge · `EDWall-Hub-Portable/EDWall.html` |
-| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.29/EDWall-Portable.zip) | 12.5 MB | Edge · `Apps/3D/EDWall-3D.html` |
+| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.29/EDWall-Portable.zip) | 12.5 MB | Edge · `EDWall.html` |
 | [Сервер для администратора / Admin package](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.29/EDWall-Hub-Server.zip) | 0.3 MB | Python 3 · `EDWall-Hub-Server/START-HERE.txt` |
 | [Контрольные суммы / Checksums](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2026.12.29/SHA256SUMS.txt) | 1 kB | SHA256SUMS.txt |
 
@@ -138,7 +138,7 @@ Older data formats, permissions and controls may differ. Keep the original app a
 | Скачать / Download | Размер / Size | Где открыть / Open with |
 |---|---:|---|
 | [Без установки / Portable](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.5/EDWall-Hub-0.3.5-Portable.zip) | 59 kB | Edge · `EDWall-Hub-0.3.5-Portable/EDWall.html` |
-| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.5/EDWall-Hub-0.3.5-Portable-Suite.zip) | 19.0 MB | Edge · `EDWall-Hub-0.3.5-Suite/Apps/3D/EDWall-3D.html` |
+| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.5/EDWall-Hub-0.3.5-Portable-Suite.zip) | 19.0 MB | Edge · `EDWall-Hub-0.3.5-Suite/EDWall.html` |
 | [Сервер для администратора / Admin package](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.5/EDWall-Hub-0.3.5-Server.zip) | 0.2 MB | Python 3 · `EDWall-Hub-0.3.5-Server/START-HERE.txt` |
 | [Контрольные суммы / Checksums](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.5/SHA256SUMS.txt) | 1 kB | SHA256SUMS.txt |
 
@@ -149,7 +149,7 @@ Older data formats, permissions and controls may differ. Keep the original app a
 | Скачать / Download | Размер / Size | Где открыть / Open with |
 |---|---:|---|
 | [Без установки / Portable](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.4/EDWall-Hub-0.3.4-Portable.zip) | 58 kB | Edge · `EDWall-Hub-0.3.4-Portable/EDWall.html` |
-| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.4/EDWall-Hub-0.3.4-Portable-Suite.zip) | 19.0 MB | Edge · `EDWall-Hub-0.3.4-Suite/Apps/3D/EDWall-3D.html` |
+| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.4/EDWall-Hub-0.3.4-Portable-Suite.zip) | 19.0 MB | Edge · `EDWall-Hub-0.3.4-Suite/EDWall.html` |
 | [Сервер для администратора / Admin package](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.4/EDWall-Hub-0.3.4-Server.zip) | 0.2 MB | Python 3 · `EDWall-Hub-0.3.4-Server/START-HERE.txt` |
 | [Контрольные суммы / Checksums](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.4/SHA256SUMS.txt) | 1 kB | SHA256SUMS.txt |
 
@@ -160,7 +160,7 @@ Older data formats, permissions and controls may differ. Keep the original app a
 | Скачать / Download | Размер / Size | Где открыть / Open with |
 |---|---:|---|
 | [Без установки / Portable](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.3-ew08.1/EDWall-Hub-0.3.3-Portable.zip) | 50 kB | Edge · `EDWall-Hub-0.3.3-Portable/EDWall.html` |
-| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.3-ew08.1/EDWall-Hub-0.3.3-Portable-Suite.zip) | 15.8 MB | Edge · `EDWall-Hub-0.3.3-Suite/Apps/3D/EDWall-3D.html` |
+| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.3-ew08.1/EDWall-Hub-0.3.3-Portable-Suite.zip) | 15.8 MB | Edge · `EDWall-Hub-0.3.3-Suite/EDWall.html` |
 | [Сервер для администратора / Admin package](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.3-ew08.1/EDWall-Hub-0.3.3-Server.zip) | 0.2 MB | Python 3 · `EDWall-Hub-0.3.3-Server/START-HERE.txt` |
 | [Контрольные суммы / Checksums](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.3-ew08.1/SHA256SUMS.txt) | 1 kB | SHA256SUMS.txt |
 
@@ -171,7 +171,7 @@ Older data formats, permissions and controls may differ. Keep the original app a
 | Скачать / Download | Размер / Size | Где открыть / Open with |
 |---|---:|---|
 | [Без установки / Portable](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.2-ew08.1/EDWall-Hub-0.3.2-Portable.zip) | 45 kB | Edge · `EDWall-Hub-0.3.2-Portable/EDWall.html` |
-| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.2-ew08.1/EDWall-Hub-0.3.2-Portable-Suite.zip) | 15.8 MB | Edge · `EDWall-Hub-0.3.2-Suite/Apps/3D/EDWall-3D.html` |
+| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.2-ew08.1/EDWall-Hub-0.3.2-Portable-Suite.zip) | 15.8 MB | Edge · `EDWall-Hub-0.3.2-Suite/EDWall.html` |
 | [Сервер для администратора / Admin package](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.2-ew08.1/EDWall-Hub-0.3.2-Server.zip) | 0.2 MB | Python 3 · `EDWall-Hub-0.3.2-Server/START-HERE.txt` |
 | [Контрольные суммы / Checksums](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.2-ew08.1/SHA256SUMS.txt) | 1 kB | SHA256SUMS.txt |
 
@@ -182,7 +182,7 @@ Older data formats, permissions and controls may differ. Keep the original app a
 | Скачать / Download | Размер / Size | Где открыть / Open with |
 |---|---:|---|
 | [Без установки / Portable](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.1-ew08.1/EDWall-Hub-0.3.1-Portable.zip) | 43 kB | Edge · `EDWall-Hub-0.3.1-Portable/EDWall.html` |
-| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.1-ew08.1/EDWall-Hub-0.3.1-Portable-Suite.zip) | 15.7 MB | Edge · `EDWall-Hub-0.3.1-Suite/Apps/3D/EDWall-3D.html` |
+| [Все приложения / Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.1-ew08.1/EDWall-Hub-0.3.1-Portable-Suite.zip) | 15.7 MB | Edge · `EDWall-Hub-0.3.1-Suite/EDWall.html` |
 | [Сервер для администратора / Admin package](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.1-ew08.1/EDWall-Hub-0.3.1-Server.zip) | 0.2 MB | Python 3 · `EDWall-Hub-0.3.1-Server/START-HERE.txt` |
 | [Контрольные суммы / Checksums](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v0.3.1-ew08.1/SHA256SUMS.txt) | 1 kB | SHA256SUMS.txt |
 
