@@ -221,7 +221,9 @@ def manage(db, actor, role, body):
         allowed(state == "pending")
         db.execute("UPDATE proposals SET state='approved',approved=? WHERE id=?", (actor, key))
     elif op == "apply":
+        from .project_setup import assignment, may_apply
         allowed(state == "approved" and owner and owner != actor)
+        allowed(may_apply(assignment(db, project), actor, person))
         db.execute("UPDATE proposals SET state='active',applied=? WHERE id=?", (actor, key))
         from .reports import issue
         issue(db, key, owner)
@@ -241,14 +243,19 @@ def menu(db, actor, generation, role):
     projects = [x[0] for x in db.execute("""SELECT DISTINCT project FROM proposals
         WHERE person=? AND generation=? AND state='active' ORDER BY project""", (actor, generation))]
     queue = []
+    operators = {}
+    if role == "R17":
+        from .project_setup import assignment, may_apply
+        operators = {project: assignment(db, project) for project, in db.execute(
+            "SELECT project FROM authorities WHERE person=? AND duty='R17' ORDER BY project", (actor,))}
     if role in ("R05", "R17"):
-        for key, project, state, spec in db.execute("""SELECT id,p.project,state,spec FROM proposals p
+        for key, project, state, spec, target in db.execute("""SELECT id,p.project,state,spec,p.person FROM proposals p
             JOIN authorities a ON p.project=a.project JOIN principals t ON p.person=t.person
             WHERE a.person=? AND a.duty=? AND p.person<>a.person AND p.generation=t.generation
             AND state<>'revoked' ORDER BY p.rowid""", (actor, role)):
             if role == "R05":
                 queue.append(dict(id=key, project=project, state=state, request=json.loads(spec)))
-            elif state == "approved":
+            elif state == "approved" and may_apply(operators[project], actor, target):
                 queue.append(dict(id=key, project=project, state=state))
     if role == "R05":
         revoked = db.execute("""SELECT p.id,p.project,p.spec FROM proposals p
@@ -268,17 +275,21 @@ def menu(db, actor, generation, role):
         if plans:
             result["plans"] = plans
     if role == "R17":
-        result["technical"] = [technical_status(db, project) for project, in db.execute(
-            "SELECT project FROM authorities WHERE person=? AND duty='R17' ORDER BY project", (actor,))]
+        result["technical"] = []
+        for project, selected in operators.items():
+            status = technical_status(db, project)
+            if selected and selected[0] == actor:
+                status["opening"] = selected[1]
+            result["technical"].append(status)
     return result
 
 
 def technical_status(db, project):
     """Do not return account names, free text, document IDs or global log offsets."""
-    journal = db.execute("""SELECT l.at,l.operation FROM security_log l
+    journal = db.execute("""SELECT l.at,l.operation,substr(l.proposal,1,12) FROM security_log l
         JOIN proposals p ON p.id=l.proposal WHERE p.project=? ORDER BY l.id DESC LIMIT 100""", (project,))
     jobs = db.execute("SELECT count(*) FROM projection_jobs WHERE project=?", (project,)).fetchone()[0]
-    return dict(project=project, jobs=jobs, events=[dict(at=at, action=op) for at, op in journal])
+    return dict(project=project, jobs=jobs, events=[dict(at=at, action=op, request=ref) for at, op, ref in journal])
 
 
 def grants(db, person, generation, project, action, ref=None, fields=None):

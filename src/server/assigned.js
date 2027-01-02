@@ -39,7 +39,9 @@ function end() {
   }
   clear();
   catalog = null;
-  get("notice").textContent = t("Access ended. Sign in again.", "Доступ прекращён. Войдите заново.");
+  get("project").hidden = get("pick").hidden = true;
+  get("notice").textContent = t("Access unavailable. Ask the project manager to check approval and activation, then sign in again.",
+    "Нет доступа. Попросите менеджера проверить согласование и применение заявки, затем войдите снова.");
   get("logout").focus();
 }
 async function run(work) {
@@ -108,6 +110,18 @@ function displayValue(key,value) {
     if (value==="Build-B")return t("New version","Новая версия");
   }
   if (key==="source") return sourceLabel(value);
+  if (key==="object_type") {
+    const kinds = {
+      service:["Service","Служба"], document:["Document","Документ"], finding:["Finding","Замечание"],
+      submission:["Submission","Выдача"], model:["Model","Модель"], publication:["Publication","Публикация"],
+      property:["Property","Характеристика"], standard:["Standard","Стандарт"], dashboard:["Dashboard","Витрина"],
+      supply:["Delivery","Поставка"], passport:["Passport","Паспорт"], installation:["Installation","Монтаж"],
+      dossier:["Dossier","Комплект"], asset:["Asset","Актив"], obligation:["Obligation","Обязательство"],
+      warehouse:["Warehouse","Склад"], works:["Works","Строительные работы"], inspection:["Inspection","Проверка"],
+      documentControl:["Document control","Документ-контроль"], commission:["Commissioning","Пусконаладка"]
+    };
+    if (Object.hasOwn(kinds,value)) return t(...kinds[value]);
+  }
   if (key==="registry") {
     const registers = {
       Tags:["Tags","Теги"],Equipment:["Equipment","Изделия"],
@@ -132,7 +146,7 @@ function displayValue(key,value) {
     if(value==="modelOnly")return t("Only in the model","Только в модели");
     if(value==="registryOnly")return t("Only in the register","Только в реестре");
   }
-  const states={restored:["Restored","Восстановлено"],parsed:["File read","Файл прочитан"],matched:["Matched","Совпадает"],
+  const states={active:["Active","Действует"],restored:["Restored","Восстановлено"],parsed:["File read","Файл прочитан"],matched:["Matched","Совпадает"],
     findings:["Findings","Есть замечания"],clear:["No findings","Без замечаний"],
     new:["New","Новое"],repeat:["Repeated","Повторное"],fulfilled:["Fulfilled","Исполнено"],
     review:["In review","На проверке"],approved:["Approved","Утверждено"],received:["Received","Получено"],
@@ -174,6 +188,8 @@ function epcActions(){
 }
 function requestDetails(row,request) {
   const rights = {
+    request:["Request information","Запросить сведения"],track:["Track","Отслеживать"],
+    notify:["Send notice","Отправить уведомление"],reply:["Reply","Ответить"],
     ...epcActions(), read:["Read","Чтение"], attachment:["Attachments","Вложения"], card:["Open record","Открыть запись"],
     search:["Search","Поиск"],filter:["Filter","Фильтр"],link:["Links","Связи"],suggest:["Suggestions","Подсказки"],
     count:["Counts","Количество"],export:["Export","Выгрузка"],snapshot:["Snapshot","Снимок"],history:["History","История"],
@@ -246,10 +262,13 @@ function pending() {
   for (const status of catalog.technical || []) {
     const log=node("details");
     log.className="inset";
+    if (status.opening) section.append(node("p",status.project+" · "+
+      t("You are assigned to apply approved access requests. Project opening receipt ",
+        "Вам поручено применить согласованные заявки на доступ. Номер открытия проекта ")+status.opening));
     log.append(node("summary",status.project+" · "+t("Access log","Журнал доступа")));
     log.append(node("p",t("Background requests","Фоновые запросы")+" · "+status.jobs));
     const actions={authorize:t("Approved","Согласовано"),apply:t("Applied","Применено"),revoke:t("Revoked","Отозвано"),restore:t("Reissue approved","Повторная выдача согласована")};
-    for (const event of status.events) log.append(node("p",event.at+" · "+actions[event.action]));
+    for (const event of status.events) log.append(node("p",event.at+" · "+event.request+" · "+actions[event.action]));
     log.append(button(t("Refresh","Обновить"),openMenu));
     section.append(log);
   }

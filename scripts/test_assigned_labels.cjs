@@ -8,6 +8,12 @@ for (const lang of ["ru","en"]) {
   assert.equal(fieldLabel("checkId"),t("Check number","Номер проверки"));
   const {displayValue}=vm.runInNewContext(js.slice(js.indexOf("function employeeTitle"),js.indexOf("function labels()"))+
     "\n({displayValue})",{document:{documentElement:{lang}},t});
+  assert.equal(displayValue("status","active"),t("Active","Действует"));
+  assert.equal(displayValue("object_type","service"),t("Service","Служба"));
+  for (const key of ["document", "tag", "serial", "comment"]) {
+    assert.equal(displayValue(key,"active"),"active");
+    assert.equal(displayValue(key,"service"),"service");
+  }
   assert.equal(displayValue("version","Build-A"),t("Original version","Исходная версия"));
   assert.equal(displayValue("version","Build-B"),t("New version","Новая версия"));
   assert.equal(displayValue("file","restore-tests/"+"a".repeat(64)+"/Config.csv"),t("Restored settings","Восстановленные настройки")+" · Config.csv");

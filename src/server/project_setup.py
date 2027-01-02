@@ -37,6 +37,33 @@ def plans(db, actor):
     return result
 
 
+def assignment(db, project):
+    """Return the operator selected for this project and a safe receipt reference."""
+    row = db.execute("SELECT opening FROM project_plans WHERE project=?", (project,)).fetchone()
+    if not row:
+        return None  # Projects without a PBS opening use their existing authority list.
+    if not row[0]:
+        return (None, None)
+    opened = json.loads(row[0])
+    user = db.execute("""SELECT p.person FROM principals p JOIN users u USING(name)
+        JOIN authorities a USING(person)
+        WHERE p.name=? AND a.project=? AND a.duty='R17' AND u.role='R17'""",
+        (opened["operator"], project)).fetchone()
+    if not user or user[0] != opened.get("operatorPerson", user[0]):
+        return (None, None)
+    return (user[0], opened["id"])
+
+
+def may_apply(assignment, actor, recipient):
+    """Only the named operator can apply, except for their own request."""
+    if actor == recipient:
+        return False
+    if assignment is None:
+        return True
+    operator, _ = assignment
+    return operator is not None and operator in (actor, recipient)
+
+
 def create(db, identity, body):
     actor, epoch, role = identity
     allowed(role == "R05" and body.keys() == {"action", "project", "generation", "pbs", "matrix",
@@ -54,6 +81,9 @@ def create(db, identity, body):
         return prior
     staged = sorted(k for k, in db.execute("SELECT id FROM proposals WHERE project=? AND state='pending'", (project,)))
     allowed(digest(staged) == body["matrix"])
+    operator = db.execute("SELECT person FROM principals WHERE name=?", (body["operator"],)).fetchone()
+    allowed(operator)
+    event["operatorPerson"] = operator[0]
     event["at"] = stamp()
     event["id"] = digest(event)
     db.execute("UPDATE project_plans SET opening=? WHERE project=?", (encode(event), project))
